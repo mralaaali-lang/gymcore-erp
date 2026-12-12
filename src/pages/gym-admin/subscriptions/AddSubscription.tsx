@@ -37,7 +37,7 @@ const labelCls = 'block text-sm font-semibold text-gray-700 mb-1';
 export default function AddSubscription({ onClose, initialOfferId, initialSport, initialWeekly }: {
   onClose: () => void; initialOfferId?: string | null; initialSport?: string | null; initialWeekly?: string | null;
 }) {
-  const { language, gymProfile, branding } = useApp();
+  const { language, gymProfile, branding, can } = useApp();
   const rtl = language === 'ar';
   const currency = gymProfile?.currency;
   const { showToast } = useToast();
@@ -134,7 +134,7 @@ export default function AddSubscription({ onClose, initialOfferId, initialSport,
       coach_id: coachId || null,
       sport: sport || null,
       start_date: startDate,
-      end_date: endDate,
+      end_date: can('plans.manage') ? endDate : undefined,
       weekly_days: weekly.length ? weekly : undefined,
       amount_paid: payKind === 'full' ? price : payKind === 'debt' ? 0 : paidAmount,
       payment_method: method as 'cash',
@@ -278,7 +278,7 @@ export default function AddSubscription({ onClose, initialOfferId, initialSport,
               </div>
               <div>
                 <label className="text-xs text-gray-500">{rtl ? 'إلى' : 'To'}</label>
-                <input type="date" className={inputCls} value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} />
+                <input type="date" className={inputCls} value={endDate} disabled={!can('plans.manage')} min={startDate} onChange={(e) => setEndDate(e.target.value)} />
               </div>
             </div>
           </div>

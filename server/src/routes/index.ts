@@ -2,6 +2,7 @@
 import multer from 'multer';
 import path from 'path';
 import { authenticateAndIsolateTenant, requireRole } from '../middleware/auth';
+import { requirePermission, requireAnyPermission } from '../middleware/permission';
 import { validate } from '../middleware/validate';
 import { authRateLimit, qrRateLimit } from '../middleware/rateLimit';
 
@@ -205,6 +206,7 @@ import { getSetupProgress } from '../controllers/setup';
 import { getPublicBranding } from '../controllers/branding';
 import { listWorkflows, updateWorkflow, triggerWorkflow } from '../controllers/workflows';
 // §63 — التبويبات الناقصة (تقارير POS / محتوى الموقع / حملات الصالة)
+import { getRolesMatrix, listAuditLogs } from '../controllers/roles';
 import { getPosReport } from '../controllers/posReports';
 import { getWebsiteContent } from '../controllers/websiteContent';
 import {
@@ -227,7 +229,7 @@ router.post('/auth/login', authRateLimit, validate(loginSchema), staffLogin);
 router.post('/auth/refresh', authRateLimit, validate(refreshTokenSchema), refreshAccessToken);
 router.get('/auth/me', authenticateAndIsolateTenant, getAuthMe);
 router.post('/auth/logout', staffLogout);
-router.post('/auth/register', authRateLimit, validate(createStaffSchema), authenticateAndIsolateTenant, createStaffAccount);
+router.post('/auth/register', authRateLimit, authenticateAndIsolateTenant, requirePermission('staff.manage'), validate(createStaffSchema), createStaffAccount);
 router.post('/auth/forgot-password', authRateLimit, validate(forgotPasswordSchema), forgotPassword);
 router.post('/auth/reset-password', authRateLimit, validate(resetPasswordSchema), resetPassword);
 // Phone + code sign-in for receptionist/coach accounts, and the self-service
@@ -267,88 +269,89 @@ router.use('/api', authenticateAndIsolateTenant);
 // ====================================================================
 // MEMBERS
 // ====================================================================
-router.get('/api/members', requireRole('manager', 'receptionist', 'coach'), listMembers);
+router.get('/api/members', requirePermission('members.view'), listMembers);
 // §34ح — stats cards; registered BEFORE /:id so 'stats' is never treated as a member id.
-router.get('/api/members/stats', requireRole('manager', 'receptionist'), getMemberStats);
-router.get('/api/members/:id', requireRole('manager', 'receptionist', 'coach'), getMemberById);
-router.post('/api/members', requireRole('manager', 'receptionist'), planGuard({ checkMembers: true }), validate(createMemberSchema), createMember);
-router.put('/api/members/:id', requireRole('manager', 'receptionist'), validate(updateMemberSchema), updateMember);
-router.put('/api/members/:id/blacklist', requireRole('manager'), validate(blacklistMemberSchema), blacklistMember);
+router.get('/api/members/stats', requirePermission('members.stats'), getMemberStats);
+router.get('/api/members/me', requirePermission('portal.access'), getMyProfile);
+router.get('/api/members/:id', requirePermission('members.view'), getMemberById);
+router.post('/api/members', requirePermission('members.create'), planGuard({ checkMembers: true }), validate(createMemberSchema), createMember);
+router.put('/api/members/:id', requirePermission('members.edit'), validate(updateMemberSchema), updateMember);
+router.put('/api/members/:id/blacklist', requirePermission('members.blacklist'), validate(blacklistMemberSchema), blacklistMember);
 // رمز الدخول غير قابل للاسترجاع (هاش فقط) — التوليد من جديد هو الطريق الصادق الوحيد.
-router.post('/api/members/:id/pin-reset', requireRole('manager'), resetMemberPin);
+router.post('/api/members/:id/pin-reset', requirePermission('members.codes'), resetMemberPin);
 // الحشد: توليد أكواد الدخول الناقصة على دفعات (bcrypt مقيس 157ms/كود)، أي
 // عميل يعيد النداء على `remaining` حتى الصفر — لا طلب طويل العمر.
-router.post('/api/members/login-codes/bulk', requireRole('manager'), memberLoginCodesBulk);
+router.post('/api/members/login-codes/bulk', requirePermission('members.codes'), memberLoginCodesBulk);
 // §34ج — استيراد CSV الحقيقي (tabs/Settings→MigrationTab) — كل صف يُكتب فعلًا
 // أو يُرفض برسالة صادقة، بلا أي توست وهمي.
-router.post('/api/import/:type', requireRole('manager'), importData);
-router.post('/api/subscriptions/:subscriptionId/cancel', requireRole('manager'), validate(cancelSubscriptionSchema), cancelSubscription);
+router.post('/api/import/:type', requirePermission('settings.manage'), importData);
+router.post('/api/subscriptions/:subscriptionId/cancel', requirePermission('subscriptions.cancel'), validate(cancelSubscriptionSchema), cancelSubscription);
 // §34ي — صفحة الاشتراكات: قائمة مفلترة + إحصائيات من نفس الصفوف، وإنشاء
 // اشتراك يولّد دفعة ودينًا عند الجزئي/الآجل (كل الحسابات سيرفرية).
-router.get('/api/subscriptions', requireRole('manager'), listSubscriptions);
-router.post('/api/subscriptions', requireRole('manager'), validate(createSubscriptionSchema), createSubscription);
+router.get('/api/subscriptions', requirePermission('subscriptions.view'), listSubscriptions);
+router.post('/api/subscriptions', requirePermission('subscriptions.create'), validate(createSubscriptionSchema), createSubscription);
 // تعديل بيانات التعيين فقط (رياضة/مدرب/أيام) — بلا أثر مالي، والملغي خارج النطاق.
-router.put('/api/subscriptions/:id', requireRole('manager'), validate(updateSubscriptionSchema), updateSubscription);
+router.put('/api/subscriptions/:id', requirePermission('subscriptions.cancel'), validate(updateSubscriptionSchema), updateSubscription);
 
 // ====================================================================
 // MEMBERSHIP OFFERS
 // ====================================================================
-router.get('/api/membership-offers', requireRole('manager', 'receptionist', 'coach'), listOffers);
+router.get('/api/membership-offers', requirePermission('plans.view'), listOffers);
 // §33ب — offers are the single source of truth for plans: manager CRUD here,
 // and the only honest lifecycle is deactivate (subscriptions reference rows).
-router.get('/api/membership-offers/manage', requireRole('manager'), listAllOffers);
-router.post('/api/membership-offers', requireRole('manager'), validate(createOfferSchema), createOffer);
-router.put('/api/membership-offers/:id', requireRole('manager'), validate(updateOfferSchema), updateOffer);
-router.delete('/api/membership-offers/:id', requireRole('manager'), deleteOffer);
-router.get('/api/sports', requireRole('manager'), listSports);
-router.post('/api/sports', requireRole('manager'), validate(createSportSchema), createSport);
-router.put('/api/sports/:id', requireRole('manager'), validate(updateSportSchema), updateSport);
-router.delete('/api/sports/:id', requireRole('manager'), deleteSport);
-router.get('/api/quick-sessions', requireRole('manager', 'receptionist'), listQuickSessions);
-router.post('/api/quick-sessions', requireRole('manager', 'receptionist'), createQuickSession);
-router.get('/api/pt-enrollments', requireRole('manager'), listPtEnrollments);
-router.post('/api/pt-enrollments', requireRole('manager'), validate(createPtEnrollmentSchema), createPtEnrollment);
-router.post('/api/pt-enrollments/:id/consume', requireRole('manager'), consumePtSession);
-router.post('/api/pt-enrollments/:id/cancel', requireRole('manager'), cancelPtEnrollment);
-router.get('/api/pt-enrollments/report', requireRole('manager'), ptReport);
+router.get('/api/membership-offers/manage', requirePermission('plans.manage'), listAllOffers);
+router.post('/api/membership-offers', requirePermission('plans.manage'), validate(createOfferSchema), createOffer);
+router.put('/api/membership-offers/:id', requirePermission('plans.manage'), validate(updateOfferSchema), updateOffer);
+router.delete('/api/membership-offers/:id', requirePermission('plans.manage'), deleteOffer);
+router.get('/api/sports', requirePermission('plans.view'), listSports);
+router.post('/api/sports', requirePermission('plans.manage'), validate(createSportSchema), createSport);
+router.put('/api/sports/:id', requirePermission('plans.manage'), validate(updateSportSchema), updateSport);
+router.delete('/api/sports/:id', requirePermission('plans.manage'), deleteSport);
+router.get('/api/quick-sessions', requirePermission('attendance.quick_session'), listQuickSessions);
+router.post('/api/quick-sessions', requirePermission('attendance.quick_session'), createQuickSession);
+router.get('/api/pt-enrollments', requirePermission('training.admin'), listPtEnrollments);
+router.post('/api/pt-enrollments', requirePermission('training.admin'), validate(createPtEnrollmentSchema), createPtEnrollment);
+router.post('/api/pt-enrollments/:id/consume', requirePermission('training.admin'), consumePtSession);
+router.post('/api/pt-enrollments/:id/cancel', requirePermission('training.admin'), cancelPtEnrollment);
+router.get('/api/pt-enrollments/report', requirePermission('training.admin'), ptReport);
 
 // ====================================================================
 // HR — شئون الموظفين (manager only; self-checkin also receptionist)
 // ====================================================================
-router.get('/api/hr/leaves', requireRole('manager'), listLeaves);
-router.post('/api/hr/leaves', requireRole('manager'), validate(createLeaveSchema), requestLeave);
-router.post('/api/hr/leaves/:id/decision', requireRole('manager'), validate(decideLeaveSchema), decideLeave);
-router.get('/api/hr/leave-balances', requireRole('manager'), leaveBalances);
-router.get('/api/hr/adjustments', requireRole('manager'), listAdjustments);
-router.post('/api/hr/adjustments', requireRole('manager'), validate(createAdjustmentSchema), createAdjustment);
-router.delete('/api/hr/adjustments/:id', requireRole('manager'), deleteAdjustment);
-router.post('/api/hr/adjustments/:id/repay', requireRole('manager'), validate(repayAdvanceSchema), repayAdvance);
-router.post('/api/hr/payroll/generate', requireRole('manager'), validate(generatePayrollSchema), generatePayroll);
-router.get('/api/hr/payroll', requireRole('manager'), getPayroll);
-router.post('/api/hr/payroll/:id/approve', requireRole('manager'), approvePayroll);
-router.post('/api/hr/payroll/:id/pay', requireRole('manager'), payPayroll);
-router.delete('/api/hr/payroll/:id', requireRole('manager'), deletePayrollRun);
-router.get('/api/hr/contracts', requireRole('manager'), listContracts);
-router.post('/api/hr/contracts', requireRole('manager'), validate(createHrContractSchema), createContract);
-router.delete('/api/hr/contracts/:id', requireRole('manager'), deleteContract);
-router.get('/api/hr/attendance', requireRole('manager'), getHrAttendance);
-router.post('/api/hr/attendance', requireRole('manager'), validate(saveAttendanceSchema), saveHrAttendance);
-router.post('/api/staff/self-checkin', requireRole('manager', 'receptionist'), validate(selfCheckinSchema), selfCheckin);
+router.get('/api/hr/leaves', requirePermission('hr.view'), listLeaves);
+router.post('/api/hr/leaves', requirePermission('hr.manage'), validate(createLeaveSchema), requestLeave);
+router.post('/api/hr/leaves/:id/decision', requirePermission('hr.manage'), validate(decideLeaveSchema), decideLeave);
+router.get('/api/hr/leave-balances', requirePermission('hr.view'), leaveBalances);
+router.get('/api/hr/adjustments', requirePermission('hr.view'), listAdjustments);
+router.post('/api/hr/adjustments', requirePermission('hr.manage'), validate(createAdjustmentSchema), createAdjustment);
+router.delete('/api/hr/adjustments/:id', requirePermission('hr.manage'), deleteAdjustment);
+router.post('/api/hr/adjustments/:id/repay', requirePermission('hr.manage'), validate(repayAdvanceSchema), repayAdvance);
+router.post('/api/hr/payroll/generate', requirePermission('hr.manage'), validate(generatePayrollSchema), generatePayroll);
+router.get('/api/hr/payroll', requirePermission('hr.view'), getPayroll);
+router.post('/api/hr/payroll/:id/approve', requirePermission('hr.manage'), approvePayroll);
+router.post('/api/hr/payroll/:id/pay', requirePermission('hr.manage'), payPayroll);
+router.delete('/api/hr/payroll/:id', requirePermission('hr.manage'), deletePayrollRun);
+router.get('/api/hr/contracts', requirePermission('hr.view'), listContracts);
+router.post('/api/hr/contracts', requirePermission('hr.manage'), validate(createHrContractSchema), createContract);
+router.delete('/api/hr/contracts/:id', requirePermission('hr.manage'), deleteContract);
+router.get('/api/hr/attendance', requirePermission('hr.view'), getHrAttendance);
+router.post('/api/hr/attendance', requirePermission('hr.manage'), validate(saveAttendanceSchema), saveHrAttendance);
+router.post('/api/staff/self-checkin', requirePermission('shift.self'), validate(selfCheckinSchema), selfCheckin);
 // ====================================================================
 // ATTENDANCE & QR CHECK-IN
 // ====================================================================
-router.post('/api/attendance/qr', qrRateLimit, requireRole('manager', 'receptionist'), validate(qrAttendanceSchema), verifyAndRegisterAttendance);
-router.post('/api/attendance/manual', requireRole('manager', 'receptionist'), validate(manualCheckinSchema), manualCheckIn);
+router.post('/api/attendance/qr', qrRateLimit, requirePermission('attendance.checkin'), validate(qrAttendanceSchema), verifyAndRegisterAttendance);
+router.post('/api/attendance/manual', requirePermission('attendance.checkin'), validate(manualCheckinSchema), manualCheckIn);
 // §35ب — unified check-in field lookup (name / phone / member UUID).
-router.get('/api/attendance/lookup', requireRole('manager', 'receptionist'), lookupMembersForCheckIn);
-router.get('/api/attendance/today', requireRole('manager', 'receptionist', 'coach'), getTodayAttendance);
+router.get('/api/attendance/lookup', requirePermission('attendance.checkin'), lookupMembersForCheckIn);
+router.get('/api/attendance/today', requirePermission('attendance.view'), getTodayAttendance);
 // §34ح — manual check-out of an open session (front desk button).
-router.post('/api/attendance/checkout', requireRole('manager', 'receptionist'), checkOutAttendance);
+router.post('/api/attendance/checkout', requirePermission('attendance.checkin'), checkOutAttendance);
 
 // ====================================================================
 // PHOTO UPLOAD — Staff-accessible member photo upload
 // ====================================================================
-router.post('/api/upload/photo', requireRole('manager', 'receptionist'), (req, res) => {
+router.post('/api/upload/photo', requirePermission('members.edit'), (req, res) => {
   uploadPhoto.single('photo')(req, res, (err) => {
     if (err) {
       res.status(400).json({ error: err.message || 'Upload failed.' });
@@ -365,85 +368,85 @@ router.post('/api/upload/photo', requireRole('manager', 'receptionist'), (req, r
 // ====================================================================
 // PENDING ACTIONS — Anti-Tampering Change Request System
 // ====================================================================
-router.post('/api/pending-actions', requireRole('manager', 'receptionist'), validate(pendingActionSchema), createPendingAction);
-router.put('/api/pending-actions/process', requireRole('manager'), validate(processPendingSchema), processPendingAction);
-router.get('/api/pending-actions', requireRole('manager'), listPendingActions);
+router.post('/api/pending-actions', requirePermission('members.edit'), validate(pendingActionSchema), createPendingAction);
+router.put('/api/pending-actions/process', requirePermission('settings.manage'), validate(processPendingSchema), processPendingAction);
+router.get('/api/pending-actions', requirePermission('settings.view'), listPendingActions);
 
 // ====================================================================
 // CLASS BOOKINGS — Mobile App Endpoints (Member Token)
 // ====================================================================
-router.post('/api/classes/book', requireRole('member'), planGuard({ requireFeatures: ['class_booking'] }), validate(classBookingSchema), bookFitnessClass);
-router.put('/api/classes/cancel/:booking_id', requireRole('member'), cancelClassBooking);
-router.get('/api/classes/my-bookings', requireRole('member'), getMyBookings);
+router.post('/api/classes/book', requirePermission('portal.access'), planGuard({ requireFeatures: ['class_booking'] }), validate(classBookingSchema), bookFitnessClass);
+router.put('/api/classes/cancel/:booking_id', requirePermission('portal.access'), cancelClassBooking);
+router.get('/api/classes/my-bookings', requirePermission('portal.access'), getMyBookings);
 
 // §37ب — إدارة الجدول: القراءة للمدير/الاستقبال/المدرب، والكتابة للمدير فقط.
-router.get('/api/classes', requireRole('manager', 'receptionist', 'coach'), listClasses);
-router.post('/api/classes', requireRole('manager'), validate(createFitnessClassSchema), createClass);
-router.put('/api/classes/:id', requireRole('manager'), validate(updateFitnessClassSchema), updateClass);
-router.delete('/api/classes/:id', requireRole('manager'), deleteClass);
+router.get('/api/classes', requirePermission('classes.view'), listClasses);
+router.post('/api/classes', requirePermission('classes.manage'), validate(createFitnessClassSchema), createClass);
+router.put('/api/classes/:id', requirePermission('classes.manage'), validate(updateFitnessClassSchema), updateClass);
+router.delete('/api/classes/:id', requirePermission('classes.manage'), deleteClass);
 
 // ====================================================================
 // SUBSCRIPTION FREEZE — Mobile App Endpoint (Member Token)
 // ====================================================================
-router.post('/api/subscriptions/freeze', requireRole('member'), validate(freezeSubscriptionSchema), toggleMobileSubscriptionFreeze);
+router.post('/api/subscriptions/freeze', requirePermission('portal.access'), validate(freezeSubscriptionSchema), toggleMobileSubscriptionFreeze);
 
 // ====================================================================
 // CRM / LEAD MANAGEMENT
 // ====================================================================
-router.get('/api/crm/leads', requireRole('manager', 'receptionist'), listLeads);
-router.get('/api/crm/leads/stats', requireRole('manager'), getLeadStats);
-router.get('/api/crm/leads/:id', requireRole('manager', 'receptionist'), getLeadById);
-router.post('/api/crm/leads', requireRole('manager', 'receptionist'), validate(createLeadSchema), createLead);
-router.put('/api/crm/leads/:id', requireRole('manager', 'receptionist'), validate(updateLeadSchema), updateLead);
-router.delete('/api/crm/leads/:id', requireRole('manager'), deleteLead);
+router.get('/api/crm/leads', requirePermission('crm.view'), listLeads);
+router.get('/api/crm/leads/stats', requirePermission('settings.view'), getLeadStats);
+router.get('/api/crm/leads/:id', requirePermission('crm.view'), getLeadById);
+router.post('/api/crm/leads', requirePermission('crm.manage'), validate(createLeadSchema), createLead);
+router.put('/api/crm/leads/:id', requirePermission('crm.manage'), validate(updateLeadSchema), updateLead);
+router.delete('/api/crm/leads/:id', requirePermission('settings.manage'), deleteLead);
 
 // ====================================================================
 // BI ANALYTICS
 // ====================================================================
-router.get('/api/analytics/retention-rate', requireRole('manager'), getRetentionRate);
-router.get('/api/analytics/peak-hours', requireRole('manager'), getPeakHours);
-router.get('/api/analytics/revenue-forecast', requireRole('manager'), getRevenueForecast);
-router.get('/api/analytics/enrollment-trend', requireRole('manager'), getEnrollmentTrend);
-router.get('/api/analytics/revenue-breakdown', requireRole('manager'), getRevenueBreakdown);
-router.get('/api/analytics/business-metrics', requireRole('manager'), getBusinessMetrics); // §34أ
-router.get('/api/analytics/engagement', requireRole('manager'), getEngagement); // §34ب
-router.get('/api/analytics/marketing-funnel', requireRole('manager'), getMarketingFunnel); // §34ت
-router.get('/api/marketing/referrals', requireRole('manager'), getGymReferrals); // §40-M5 — real gym-scoped referrals
-router.get('/api/reports/overview', requireRole('manager'), getReportsOverview);
-router.get('/api/reports/members', requireRole('manager'), getMembersReport);
-router.get('/api/reports/financial', requireRole('manager'), getFinancialReport);
-router.get('/api/reports/attendance', requireRole('manager'), getAttendanceReport);
-router.get('/api/reports/subscriptions', requireRole('manager'), getSubscriptionsReport);
-router.get('/api/reports/absent', requireRole('manager'), getAbsentReport);
-router.get('/api/reports/employee-sales', requireRole('manager'), getEmployeeSalesReport);
+router.get('/api/analytics/retention-rate', requirePermission('reports.view'), getRetentionRate);
+router.get('/api/analytics/peak-hours', requirePermission('reports.attendance'), getPeakHours);
+router.get('/api/analytics/revenue-forecast', requirePermission('reports.view'), getRevenueForecast);
+router.get('/api/analytics/enrollment-trend', requirePermission('reports.view'), getEnrollmentTrend);
+router.get('/api/analytics/revenue-breakdown', requirePermission('reports.view'), getRevenueBreakdown);
+router.get('/api/analytics/business-metrics', requirePermission('reports.view'), getBusinessMetrics); // §34أ
+router.get('/api/analytics/engagement', requirePermission('reports.attendance'), getEngagement); // §34ب
+router.get('/api/analytics/marketing-funnel', requirePermission('reports.view'), getMarketingFunnel); // §34ت
+router.get('/api/marketing/referrals', requirePermission('reports.view'), getGymReferrals); // §40-M5 — real gym-scoped referrals
+router.get('/api/reports/overview', requirePermission('reports.attendance'), getReportsOverview);
+router.get('/api/reports/members', requirePermission('reports.attendance'), getMembersReport);
+router.get('/api/reports/financial', requirePermission('reports.financial'), getFinancialReport);
+router.get('/api/reports/attendance', requirePermission('reports.attendance'), getAttendanceReport);
+router.get('/api/reports/subscriptions', requirePermission('reports.view'), getSubscriptionsReport);
+router.get('/api/reports/absent', requirePermission('reports.attendance'), getAbsentReport);
+router.get('/api/reports/employee-sales', requirePermission('reports.sales'), getEmployeeSalesReport);
 // §63 — تقرير POS: كل مقياس من pos_orders/pos_order_items بنفس نافذة الفلتار.
-router.get('/api/reports/pos', requireRole('manager'), getPosReport);
+router.get('/api/reports/pos', requirePermission('reports.sales'), getPosReport);
 // §63 — محتوى الموقع: قراءات حيه لتبويبات كانت «قيد التطوير».
-router.get('/api/website/content', requireRole('manager'), getWebsiteContent);
+router.get('/api/website/content', requirePermission('settings.view'), getWebsiteContent);
 // §63 — حملات الصالة على نفس جدول المنصة، معزولة بالحرف في WHERE (الجدول بلا RLS).
-router.get('/api/marketing/campaigns', requireRole('manager'), listGymCampaigns);
-router.post('/api/marketing/campaigns', requireRole('manager'), createGymCampaign);
-router.patch('/api/marketing/campaigns/:id/status', requireRole('manager'), updateGymCampaignStatus);
-router.delete('/api/marketing/campaigns/:id', requireRole('manager'), deleteGymCampaign);
+router.get('/api/marketing/campaigns', requirePermission('marketing.manage'), listGymCampaigns);
+router.post('/api/marketing/campaigns', requirePermission('marketing.manage'), createGymCampaign);
+router.patch('/api/marketing/campaigns/:id/status', requirePermission('marketing.manage'), updateGymCampaignStatus);
+router.delete('/api/marketing/campaigns/:id', requirePermission('marketing.manage'), deleteGymCampaign);
 
 // ====================================================================
 // MANAGER DASHBOARD — "needs your action" feeds (§24, read-only)
 // ====================================================================
-router.get('/api/dashboard/expiring-soon', requireRole('manager'), getExpiringSoon);
-router.get('/api/dashboard/inactive-members', requireRole('manager'), getInactiveMembers);
-router.get('/api/dashboard/overdue-debts', requireRole('manager'), getOverdueDebts);
-router.get('/api/nav/badges', requireRole('manager', 'receptionist'), getNavBadges); // §35أ
-router.get('/api/notifications/center', requireRole('manager'), getAlertsCenter);
+router.get('/api/dashboard/expiring-soon', requirePermission('reports.view'), getExpiringSoon);
+router.get('/api/dashboard/inactive-members', requirePermission('reports.attendance'), getInactiveMembers);
+router.get('/api/dashboard/overdue-debts', requirePermission('reports.view'), getOverdueDebts);
+router.get('/api/nav/badges', requirePermission('members.view'), getNavBadges); // §35أ
+router.get('/api/notifications/center', requirePermission('reports.view'), getAlertsCenter);
 
 // ====================================================================
 // LOYALTY POINTS & REWARDS
 // ====================================================================
-router.get('/api/loyalty/points/:member_id', requireRole('manager', 'receptionist'), getPointsBalance);
-router.post('/api/loyalty/earn', requireRole('manager', 'receptionist'), validate(earnPointsSchema), earnPoints);
-router.post('/api/loyalty/redeem', requireRole('member'), validate(redeemPointsSchema), redeemPoints);
-router.get('/api/loyalty/rewards', requireRole('manager', 'receptionist', 'coach', 'member'), listRewards);
-router.post('/api/loyalty/rewards', requireRole('manager'), validate(createRewardSchema), createReward);
-router.get('/api/loyalty/history/:member_id', requireRole('manager', 'receptionist'), getPointsHistory);
+router.get('/api/loyalty/points/:member_id', requirePermission('loyalty.manage'), getPointsBalance);
+router.post('/api/loyalty/earn', requirePermission('loyalty.manage'), validate(earnPointsSchema), earnPoints);
+router.post('/api/loyalty/redeem', requirePermission('portal.access'), validate(redeemPointsSchema), redeemPoints);
+router.get('/api/loyalty/rewards', requireAnyPermission('loyalty.manage', 'portal.access'), listRewards);
+router.post('/api/loyalty/rewards', requirePermission('loyalty.manage'), validate(createRewardSchema), createReward);
+router.get('/api/loyalty/history/:member_id', requirePermission('loyalty.manage'), getPointsHistory);
 
 // ====================================================================
 // CUSTOMER 360 — Unified Member View
@@ -452,24 +455,25 @@ router.get('/api/loyalty/history/:member_id', requireRole('manager', 'receptioni
 // GET /api/customer360/search hit getCustomer360 with member_id="search"
 // and 500'd ("invalid input syntax for type uuid").
 // ====================================================================
-router.get('/api/customer360/search', requireRole('manager', 'receptionist', 'coach'), getMemberSearch);
-router.get('/api/customer360/:member_id', requireRole('manager', 'receptionist', 'coach'), getCustomer360);
+router.get('/api/customer360/search', requirePermission('members.detail'), getMemberSearch);
+router.get('/api/customer360/me', requirePermission('portal.access'), getMy360);
+router.get('/api/customer360/:member_id', requirePermission('members.detail'), getCustomer360);
 
 // ====================================================================
 // AI COACH — Insights & Recommendations
 // ====================================================================
-router.get('/api/ai-coach/insights/:member_id', requireRole('manager', 'coach'), getMemberInsights);
-router.get('/api/ai-coach/churn-prediction', requireRole('manager'), predictChurn);
-router.get('/api/ai-coach/workout/:member_id', requireRole('manager', 'coach', 'member'), getWorkoutRecommendation);
+router.get('/api/ai-coach/insights/:member_id', requirePermission('training.admin'), getMemberInsights);
+router.get('/api/ai-coach/churn-prediction', requirePermission('reports.view'), predictChurn);
+router.get('/api/ai-coach/workout/:member_id', requireRole('manager', 'member'), getWorkoutRecommendation);
 
 // ====================================================================
 // WHATSAPP NOTIFICATIONS
 // ====================================================================
-router.post('/api/notifications/send', requireRole('manager'), validate(sendNotificationSchema), sendNotification);
-router.post('/api/notifications/bulk', requireRole('manager'), validate(sendBulkNotificationSchema), sendBulkNotification);
-router.get('/api/notifications/status', requireRole('manager'), getWhatsappStatus);
-router.get('/api/notifications', requireRole('manager', 'receptionist', 'coach'), listGymNotifications);
-router.patch('/api/notifications/:id/read', requireRole('manager', 'receptionist', 'coach'), markGymNotificationRead);
+router.post('/api/notifications/send', requirePermission('notifications.send'), validate(sendNotificationSchema), sendNotification);
+router.post('/api/notifications/bulk', requirePermission('notifications.send'), validate(sendBulkNotificationSchema), sendBulkNotification);
+router.get('/api/notifications/status', requirePermission('notifications.send'), getWhatsappStatus);
+router.get('/api/notifications', requirePermission('notifications.view'), listGymNotifications);
+router.patch('/api/notifications/:id/read', requirePermission('notifications.view'), markGymNotificationRead);
 
 // ====================================================================
 
@@ -477,134 +481,132 @@ router.patch('/api/notifications/:id/read', requireRole('manager', 'receptionist
 // MOBILE / MEMBER ENDPOINTS
 // ====================================================================
 router.post('/auth/member-login', authRateLimit, validate(memberLoginSchema), memberLogin);
-router.get('/api/members/me', requireRole('member'), getMyProfile);
-router.get('/api/attendance/my-visits', requireRole('member'), getMyVisits);
-router.get('/api/subscriptions/my', requireRole('member'), getMySubscription);
-router.get('/api/classes/upcoming', requireRole('member'), getUpcomingClasses);
-router.get('/api/loyalty/my-points', requireRole('member'), getMyPoints);
-router.get('/api/customer360/me', requireRole('member'), getMy360);
-router.post('/api/push/register', requireRole('member'), validate(registerPushSchema), registerPushToken);
-router.post('/api/push/unregister', requireRole('member'), validate(unregisterPushSchema), unregisterPushToken);
+router.get('/api/attendance/my-visits', requirePermission('portal.access'), getMyVisits);
+router.get('/api/subscriptions/my', requirePermission('portal.access'), getMySubscription);
+router.get('/api/classes/upcoming', requirePermission('portal.access'), getUpcomingClasses);
+router.get('/api/loyalty/my-points', requirePermission('portal.access'), getMyPoints);
+router.post('/api/push/register', requirePermission('portal.access'), validate(registerPushSchema), registerPushToken);
+router.post('/api/push/unregister', requirePermission('portal.access'), validate(unregisterPushSchema), unregisterPushToken);
 
 // ====================================================================
 // PRODUCTS / INVENTORY
 // ====================================================================
-router.get('/api/products', requireRole('manager', 'receptionist', 'coach'), listProducts);
-router.get('/api/products/:id', requireRole('manager', 'receptionist', 'coach'), getProduct);
-router.post('/api/products', requireRole('manager'), planGuard({ requireFeatures: ['products'] }), validate(createProductSchema), createProduct);
-router.put('/api/products/:id', requireRole('manager'), validate(updateProductSchema), updateProduct);
-router.delete('/api/products/:id', requireRole('manager'), deleteProduct);
+router.get('/api/products', requirePermission('products.view'), listProducts);
+router.get('/api/products/:id', requirePermission('products.view'), getProduct);
+router.post('/api/products', requirePermission('products.manage'), planGuard({ requireFeatures: ['products'] }), validate(createProductSchema), createProduct);
+router.put('/api/products/:id', requirePermission('products.manage'), validate(updateProductSchema), updateProduct);
+router.delete('/api/products/:id', requirePermission('products.manage'), deleteProduct);
 
 // ====================================================================
 // FINANCE — Payments, Expenses, Sales, Purchases, Suppliers, Debts, Cashbox
 // ====================================================================
-router.get('/api/finance/payments', requireRole('manager'), listPayments);
-router.post('/api/finance/payments', requireRole('manager'), validate(createPaymentSchema), createPayment);
-router.get('/api/finance/expenses', requireRole('manager'), listExpenses);
-router.post('/api/finance/expenses', requireRole('manager'), validate(createExpenseSchema), createExpense);
-router.get('/api/finance/expense-categories', requireRole('manager'), listExpenseCategories);
-router.get('/api/finance/sales', requireRole('manager'), listSales);
-router.post('/api/finance/sales', requireRole('manager'), validate(createSaleSchema), createSale);
-router.get('/api/finance/purchases', requireRole('manager'), listPurchases);
-router.post('/api/finance/purchases', requireRole('manager'), planGuard({ requireFeatures: ['inventory'] }), validate(createPurchaseSchema), createPurchase);
-router.get('/api/finance/suppliers', requireRole('manager'), listSuppliers);
-router.post('/api/finance/suppliers', requireRole('manager'), validate(createSupplierSchema), createSupplier);
-router.get('/api/finance/debts', requireRole('manager'), listDebts);
-router.post('/api/finance/debts', requireRole('manager'), validate(createDebtSchema), createDebt);
-router.post('/api/finance/debts/:id/pay', requireRole('manager'), validate(payDebtSchema), payDebt);
-router.get('/api/finance/cashbox', requireRole('manager'), listCashboxSessions);
-router.post('/api/finance/cashbox/open', requireRole('manager'), validate(openCashboxSchema), openCashbox);
-router.post('/api/finance/cashbox/close', requireRole('manager'), validate(closeCashboxSchema), closeCashbox);
-router.get('/api/finance/cashbox/:id/ledger', requireRole('manager'), listSessionLedger); // §34ث
-router.get('/api/finance/cashbox/:id/report', requireRole('manager'), getShiftReport);
-router.get('/api/finance/cashbook', requireRole('manager'), getCashbook); // §34ث
-router.get('/api/finance/movements', requireRole('manager'), listMovements);
-router.post('/api/finance/refunds', requireRole('manager'), validate(createRefundSchema), createRefund);
-router.get('/api/finance/summary', requireRole('manager'), getFinanceSummary);
+router.get('/api/finance/payments', requirePermission('payments.view'), listPayments);
+router.post('/api/finance/payments', requirePermission('payments.collect'), validate(createPaymentSchema), createPayment);
+router.get('/api/finance/expenses', requirePermission('expenses.view'), listExpenses);
+router.post('/api/finance/expenses', requirePermission('expenses.manage'), validate(createExpenseSchema), createExpense);
+router.get('/api/finance/expense-categories', requirePermission('expenses.view'), listExpenseCategories);
+router.get('/api/finance/sales', requirePermission('reports.sales'), listSales);
+router.post('/api/finance/sales', requirePermission('products.sell'), validate(createSaleSchema), createSale);
+router.get('/api/finance/purchases', requirePermission('finance.suppliers'), listPurchases);
+router.post('/api/finance/purchases', requirePermission('finance.suppliers'), planGuard({ requireFeatures: ['inventory'] }), validate(createPurchaseSchema), createPurchase);
+router.get('/api/finance/suppliers', requirePermission('finance.suppliers'), listSuppliers);
+router.post('/api/finance/suppliers', requirePermission('finance.suppliers'), validate(createSupplierSchema), createSupplier);
+router.get('/api/finance/debts', requirePermission('finance.debts'), listDebts);
+router.post('/api/finance/debts', requirePermission('finance.debts'), validate(createDebtSchema), createDebt);
+router.post('/api/finance/debts/:id/pay', requirePermission('payments.collect'), validate(payDebtSchema), payDebt);
+router.get('/api/finance/cashbox', requirePermission('finance.cashbox'), listCashboxSessions);
+router.post('/api/finance/cashbox/open', requirePermission('finance.cashbox'), validate(openCashboxSchema), openCashbox);
+router.post('/api/finance/cashbox/close', requirePermission('finance.cashbox'), validate(closeCashboxSchema), closeCashbox);
+router.get('/api/finance/cashbox/:id/ledger', requirePermission('finance.cashbox'), listSessionLedger); // §34ث
+router.get('/api/finance/cashbox/:id/report', requirePermission('finance.cashbox'), getShiftReport);
+router.get('/api/finance/cashbook', requirePermission('finance.view'), getCashbook); // §34ث
+router.get('/api/finance/movements', requirePermission('finance.view'), listMovements);
+router.post('/api/finance/refunds', requirePermission('payments.refund'), validate(createRefundSchema), createRefund);
+router.get('/api/finance/summary', requirePermission('finance.view'), getFinanceSummary);
 
 // ====================================================================
 // TENANT BILLING — Subscription payments + webhooks
 // ====================================================================
-router.post('/api/billing/subscription/pay', requireRole('manager'), validate(createSubscriptionPaymentSchema), createSubscriptionPayment);
+router.post('/api/billing/subscription/pay', requirePermission('settings.manage'), validate(createSubscriptionPaymentSchema), createSubscriptionPayment);
 router.post('/api/billing/webhook/subscription', handleSubscriptionWebhook);
-router.get('/api/billing/subscription', getGymSubscription);
+router.get('/api/billing/subscription', requirePermission('settings.view'), getGymSubscription);
 
 // ====================================================================
 // STAFF / USERS / TRAINERS / SHIFTS / HR
 // ====================================================================
-router.get('/api/staff', requireRole('manager'), listStaff);
+router.get('/api/staff', requirePermission('staff.view'), listStaff);
 // أكواد الدخول (083) — قبل /api/staff/:id حتى لا يُقرأ المسار كمعرّف موظف.
-router.post('/api/staff/login-codes/bulk', requireRole('manager'), staffLoginCodesBulk);
-router.post('/api/staff/:id/login-code-reset', requireRole('manager'), resetStaffLoginCode);
-router.get('/api/staff/:id', requireRole('manager'), getStaff);
-router.post('/api/staff', requireRole('manager'), planGuard({ checkStaff: true }), validate(createStaffSchemaV2), createStaff);
-router.put('/api/staff/:id', requireRole('manager'), validate(updateStaffSchema), updateStaff);
-router.delete('/api/staff/:id', requireRole('manager'), deleteStaff);
-router.get('/api/trainers', requireRole('manager', 'receptionist', 'coach'), listTrainers);
-router.get('/api/staff/coaches/summary', requireRole('manager'), listCoachesSummary);
-router.get('/api/staff/shifts', requireRole('manager'), listShifts);
-router.post('/api/staff/clock-in', requireRole('manager', 'receptionist', 'coach'), clockIn);
-router.post('/api/staff/clock-in-bulk', requireRole('manager'), bulkClockInCoaches);
-router.put('/api/staff/shifts/:id', requireRole('manager'), updateShift);
-router.get('/api/staff/coaches/attendance', requireRole('manager'), listCoachAttendance);
-router.get('/api/staff/coaches/attendance-report', requireRole('manager'), coachAttendanceReport);
-router.post('/api/staff/clock-out', requireRole('manager', 'receptionist', 'coach'), clockOut);
-router.get('/api/hr/payroll', requireRole('manager'), listPayroll);
-router.post('/api/hr/payroll', requireRole('manager'), processPayroll);
-router.get('/api/hr/staff-attendance', requireRole('manager'), getStaffAttendanceSummary);
+router.post('/api/staff/login-codes/bulk', requirePermission('staff.manage'), staffLoginCodesBulk);
+router.post('/api/staff/:id/login-code-reset', requirePermission('staff.manage'), resetStaffLoginCode);
+router.get('/api/staff/:id', requirePermission('staff.view'), getStaff);
+router.post('/api/staff', requirePermission('staff.manage'), planGuard({ checkStaff: true }), validate(createStaffSchemaV2), createStaff);
+router.put('/api/staff/:id', requirePermission('staff.manage'), validate(updateStaffSchema), updateStaff);
+router.delete('/api/staff/:id', requirePermission('staff.manage'), deleteStaff);
+router.get('/api/trainers', requirePermission('staff.directory'), listTrainers);
+router.get('/api/staff/coaches/summary', requirePermission('staff.view'), listCoachesSummary);
+router.get('/api/staff/shifts', requirePermission('staff.view'), listShifts);
+router.post('/api/staff/clock-in', requirePermission('shift.self'), clockIn);
+router.post('/api/staff/clock-in-bulk', requirePermission('staff.manage'), bulkClockInCoaches);
+router.put('/api/staff/shifts/:id', requirePermission('staff.manage'), updateShift);
+router.get('/api/staff/coaches/attendance', requirePermission('hr.view'), listCoachAttendance);
+router.get('/api/staff/coaches/attendance-report', requirePermission('hr.view'), coachAttendanceReport);
+router.post('/api/staff/clock-out', requirePermission('shift.self'), clockOut);
+router.get('/api/hr/payroll', requirePermission('hr.view'), listPayroll);
+router.post('/api/hr/payroll', requirePermission('hr.manage'), processPayroll);
+router.get('/api/hr/staff-attendance', requirePermission('hr.view'), getStaffAttendanceSummary);
 
 // ====================================================================
 // TRAINING — PT Packages & Sessions
 // ====================================================================
-router.get('/api/training/packages', requireRole('manager', 'coach'), listPtPackages);
-router.post('/api/training/packages', requireRole('manager'), planGuard({ requireFeatures: ['training'] }), validate(createPtPackageSchema), createPtPackage);
-router.get('/api/training/sessions', requireRole('manager', 'coach'), listPtSessions);
-router.post('/api/training/sessions', requireRole('manager', 'coach'), validate(createPtSessionSchema), createPtSession);
-router.put('/api/training/sessions/:id/complete', requireRole('manager', 'coach'), validate(completePtSessionSchema), completePtSession);
+router.get('/api/training/packages', requirePermission('training.admin'), listPtPackages);
+router.post('/api/training/packages', requirePermission('training.admin'), planGuard({ requireFeatures: ['training'] }), validate(createPtPackageSchema), createPtPackage);
+router.get('/api/training/sessions', requirePermission('training.admin'), listPtSessions);
+router.post('/api/training/sessions', requirePermission('training.admin'), validate(createPtSessionSchema), createPtSession);
+router.put('/api/training/sessions/:id/complete', requirePermission('training.admin'), validate(completePtSessionSchema), completePtSession);
 
 // ====================================================================
 // TRAINER PROGRESS — daily logs (§41, migration 069)
 // coach: own rows only; manager: read anyone in the gym (trainer_id param).
 // ====================================================================
-router.get('/api/trainer-progress/today', requireRole('manager', 'coach'), getTodayProgress);
-router.get('/api/trainer-progress/history', requireRole('manager', 'coach'), getProgressHistory);
-router.post('/api/trainer-progress', requireRole('manager', 'coach'), saveProgressLog);
-router.put('/api/trainer-progress/:id', requireRole('manager', 'coach'), updateProgressLog);
-router.delete('/api/trainer-progress/:id', requireRole('manager', 'coach'), deleteProgressLog);
+router.get('/api/trainer-progress/today', requirePermission('training.view'), getTodayProgress);
+router.get('/api/trainer-progress/history', requirePermission('training.view'), getProgressHistory);
+router.post('/api/trainer-progress', requirePermission('training.manage'), saveProgressLog);
+router.put('/api/trainer-progress/:id', requirePermission('training.manage'), updateProgressLog);
+router.delete('/api/trainer-progress/:id', requirePermission('training.manage'), deleteProgressLog);
 
 // ====================================================================
 // GYM — Announcements & Settings
 // ====================================================================
-router.get('/api/announcements', requireRole('manager', 'receptionist', 'coach', 'member'), listAnnouncements);
-router.post('/api/announcements', requireRole('manager'), validate(createAnnouncementSchema), createAnnouncement);
-router.get('/api/settings', requireRole('manager'), getSettings);
-router.put('/api/settings', requireRole('manager'), validate(updateSettingsSchema), updateSettings);
-router.post('/api/gym/reset', requireRole('manager'), resetGym);
+router.get('/api/announcements', requireAnyPermission('members.view', 'portal.access'), listAnnouncements);
+router.post('/api/announcements', requirePermission('notifications.send'), validate(createAnnouncementSchema), createAnnouncement);
+router.get('/api/settings', requirePermission('settings.view'), getSettings);
+router.put('/api/settings', requirePermission('settings.manage'), validate(updateSettingsSchema), updateSettings);
+router.post('/api/gym/reset', requirePermission('system.reset'), resetGym);
 
 // ====================================================================
 // SESSION MANAGEMENT — View & revoke active sessions
 // ====================================================================
-router.get('/api/auth/sessions', requireRole('manager', 'receptionist', 'coach'), listSessions);
-router.delete('/api/auth/sessions/:jti', requireRole('manager', 'receptionist', 'coach'), revokeSession);
-router.post('/api/auth/sessions/revoke-others', requireRole('manager', 'receptionist', 'coach'), revokeAllOtherSessions);
+router.get('/api/auth/sessions', requirePermission('session.self'), listSessions);
+router.delete('/api/auth/sessions/:jti', requirePermission('session.self'), revokeSession);
+router.post('/api/auth/sessions/revoke-others', requirePermission('session.self'), revokeAllOtherSessions);
 
 // ====================================================================
 // SETUP — Onboarding progress check (single endpoint replaces 8 queries)
 // ====================================================================
-router.get('/api/setup/progress', requireRole('manager'), getSetupProgress);
+router.get('/api/setup/progress', requirePermission('settings.view'), getSetupProgress);
 
 // ====================================================================
 // WORKFLOW DEFINITIONS — Automation rules per gym
 // ====================================================================
-router.get('/api/workflows', requireRole('manager'), listWorkflows);
-router.put('/api/workflows/:id', requireRole('manager'), updateWorkflow);
-router.post('/api/workflows/:id/trigger', requireRole('manager', 'receptionist'), triggerWorkflow);
+router.get('/api/workflows', requirePermission('settings.view'), listWorkflows);
+router.put('/api/workflows/:id', requirePermission('settings.manage'), updateWorkflow);
+router.post('/api/workflows/:id/trigger', requirePermission('settings.manage'), triggerWorkflow);
 
 // ====================================================================
 // BILLING — Alias routes for billing engine (maps to finance endpoints)
 // ====================================================================
-router.get('/api/billing/transactions', requireRole('manager'), listPayments);
-router.get('/api/billing/metrics', requireRole('manager'), getFinanceSummary);
+router.get('/api/billing/transactions', requirePermission('payments.view'), listPayments);
+router.get('/api/billing/metrics', requirePermission('finance.view'), getFinanceSummary);
 
 // ====================================================================
 // STITCH / TAILORING MODULE — Linked to Core Membership
@@ -612,9 +614,15 @@ router.get('/api/billing/metrics', requireRole('manager'), getFinanceSummary);
 //   - Completing an order enforces the subscription guard and auto-creates
 //     the POS order + financial income transaction + loyalty points.
 // ====================================================================
-router.get('/api/stitch', requireRole('manager', 'receptionist'), listStitchOrdersHandler);
-router.get('/api/stitch/:id', requireRole('manager', 'receptionist'), getStitchOrderHandler);
-router.post('/api/stitch/:id/complete', requireRole('manager'), completeStitchOrderHandler);
+router.get('/api/stitch', requirePermission('products.sell'), listStitchOrdersHandler);
+router.get('/api/stitch/:id', requirePermission('products.sell'), getStitchOrderHandler);
+router.post('/api/stitch/:id/complete', requirePermission('products.sell'), completeStitchOrderHandler);
+
+// ====================================================================
+// ROLES & PERMISSIONS: fixed capability matrix and activity log.
+// ====================================================================
+router.get('/api/roles', requirePermission('roles.view'), getRolesMatrix);
+router.get('/api/audit/logs', requirePermission('audit.view'), listAuditLogs);
 
 export default router;
 

@@ -56,7 +56,7 @@ function SectionTitle({ icon, children }: { icon: string; children: React.ReactN
 }
 
 export default function MemberRegistrationForm() {
-  const { language, gymProfile } = useApp();
+  const { language, gymProfile, can } = useApp();
   const money = (v: number | string | null | undefined) =>
     v == null || v === '' ? '—' : formatMoney(Number(v), gymProfile?.currency);
   const { showToast } = useToast();
@@ -352,9 +352,9 @@ export default function MemberRegistrationForm() {
                   {PAYMENT_METHODS.map((m) => <option key={m.code} value={m.code}>{m.ar}</option>)}
                 </select>
               </div>
-              <Field label={rtl ? 'خصم' : 'Discount'}>
+              {can('plans.manage') && <Field label={rtl ? 'خصم' : 'Discount'}>
                 <input type="number" min={0} step="0.01" value={discount} onChange={(e) => setDiscount(e.target.value)} disabled={!offerId} className={`${inputCls} disabled:opacity-50`} />
-              </Field>
+              </Field>}
               <Field label={rtl ? 'مدفوع' : 'Paid'}>
                 <input type="number" min={0} step="0.01" value={paid} onChange={(e) => setPaid(e.target.value)} disabled={!offerId} className={`${inputCls} disabled:opacity-50`} />
               </Field>

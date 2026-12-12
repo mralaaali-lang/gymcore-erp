@@ -90,6 +90,15 @@ export const listMembers = async (req: Request, res: Response): Promise<void> =>
       params.push(`%${search}%`, search);
     }
 
+    // مدرب: أعضاؤه هو فقط — أي عضو له اشتراك مسند لهذا المدرب. الفلترة هنا
+    // (SQL) لا في الواجهة، فالـAPI نفسه لا يعيد عضوًا ليس من أعضائه.
+    if (role === 'coach') {
+      params.push(req.staff?.staff_user_id);
+      whereClause += ` AND EXISTS (SELECT 1 FROM member_subscriptions msc
+        WHERE msc.member_id = m.id AND msc.gym_id = m.gym_id AND msc.deleted_at IS NULL AND msc.status = 'active'
+          AND CURRENT_DATE BETWEEN msc.start_date AND msc.end_date AND msc.coach_id = $${params.length})`;
+    }
+
     // §34د-2 — real subscription-status filters (the UI dropdown used to send
     // `status` and the endpoint silently ignored it). Status is derived from
     // the member's latest subscription, same row the LATERAL join below reads,
@@ -154,7 +163,7 @@ export const listMembers = async (req: Request, res: Response): Promise<void> =>
     // Hide phone_number from coaches (data exposure prevention)
     const rows = dataResult.rows.map((row: Record<string, unknown>) => {
       if (role === 'coach') {
-        const { phone_number, ...rest } = row;
+        const { phone_number, email, medical_notes, blacklist_reason, code, ...rest } = row;
         return rest;
       }
       return row;
@@ -178,8 +187,21 @@ export const listMembers = async (req: Request, res: Response): Promise<void> =>
 export const getMemberById = async (req: Request, res: Response): Promise<void> => {
   const { id } = req.params;
   const gym_id = req.staff?.gym_id;
+  const role = req.staff?.role;
 
   try {
+    // مدرب: عضو من أعضائه فقط — وإلا 404 (لا 403) حتى لا يُستدل على وجوده
+    if (role === 'coach') {
+      const own = await query(
+        `SELECT 1 FROM member_subscriptions ms
+          WHERE ms.member_id = $1 AND ms.gym_id = $2 AND ms.deleted_at IS NULL AND ms.status = 'active' AND CURRENT_DATE BETWEEN ms.start_date AND ms.end_date AND ms.coach_id = $3 LIMIT 1`,
+        [id, gym_id, req.staff?.staff_user_id]
+      );
+      if (own.rows.length === 0) {
+        res.status(404).json({ error: 'Member not found.' });
+        return;
+      }
+    }
     const result = await query(
       `SELECT m.id, m.gym_id, m.full_name, decrypt_sensitive(m.phone_encrypted) as phone_number,
               m.email, m.photo_url, m.is_blacklisted, m.blacklist_reason, m.gender,
@@ -207,6 +229,11 @@ export const getMemberById = async (req: Request, res: Response): Promise<void> 
       return;
     }
 
+    if (role === 'coach') {
+      const { id, full_name, photo_url, recent_attendance } = result.rows[0];
+      res.json({ data: { id, full_name, photo_url, recent_attendance } });
+      return;
+    }
     res.status(200).json({ data: result.rows[0] });
   } catch (error) {
     logger.error('Failed to get member', { requestId: (req as any).requestId, memberId: id, error: (error as Error).message });
@@ -222,6 +249,11 @@ export const createMember = async (req: Request, res: Response): Promise<void> =
   } = req.body;
   const gym_id = req.staff?.gym_id;
   const staff_user_id = req.staff?.staff_user_id;
+
+  if (req.staff?.role !== 'manager' && Number(discount || 0) > 0) {
+    res.status(403).json({ error: 'Only managers can discount membership plans.', code: 'PERMISSION_DENIED' });
+    return;
+  }
 
   const client = await getClient();
   try {

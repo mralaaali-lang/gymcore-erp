@@ -349,7 +349,16 @@ export const getTodayAttendance = async (req: Request, res: Response): Promise<v
   try {
     // §34ح — settle forgotten exits first so the list's checkout state is
     // truthful at the moment it is read.
-    await closeStaleSessions(gym_id);
+    if (role !== 'coach') await closeStaleSessions(gym_id);
+
+    // مدرب: حضور أعضائه هو فقط (نفس نطاق قائمة الأعضاء) — الفلترة في SQL.
+    const coachScope = role === 'coach'
+      ? `AND EXISTS (SELECT 1 FROM member_subscriptions msc
+           WHERE msc.member_id = m.id AND msc.gym_id = m.gym_id AND msc.deleted_at IS NULL AND msc.status = 'active'
+          AND CURRENT_DATE BETWEEN msc.start_date AND msc.end_date AND msc.coach_id = $3)`
+      : '';
+    const params: unknown[] = [gym_id, dateFilter];
+    if (role === 'coach') params.push(req.staff?.staff_user_id);
 
     const result = await query(
       `SELECT al.id, al.check_in_time, al.check_out_time, al.entry_method, m.full_name, decrypt_sensitive(m.phone_encrypted) as phone_number,
@@ -358,8 +367,9 @@ export const getTodayAttendance = async (req: Request, res: Response): Promise<v
        JOIN members m ON al.member_id = m.id
        LEFT JOIN staff_users su ON al.verified_by_staff_id = su.id
        WHERE al.gym_id = $1 AND al.deleted_at IS NULL AND al.check_in_time::date = COALESCE($2::date, CURRENT_DATE)
+       ${coachScope}
        ORDER BY al.check_in_time DESC`,
-      [gym_id, dateFilter]
+      params
     );
 
     const rows = result.rows.map((row: Record<string, unknown>) => {

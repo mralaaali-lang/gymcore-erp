@@ -15,6 +15,7 @@ import type { NavBadges } from '../../services/api';
 export const ROLE_BASE: Record<UserRole, string> = {
   'super-admin': '/super-admin',
   'gym-admin': '/admin',
+  accountant: '/admin',
   'trainer': '/trainer',
   'reception': '/reception',
   'player': '/player',
@@ -58,9 +59,9 @@ export function buildNavItems(base: string, role: UserRole, badges?: NavBadges):
     // sidebar starts from the top with الأعضاء.
     return [
       // ── الأعضاء ──
-      { label: i18n.t('sidebar.members'), icon: 'users', path: `${base}/members`, roles: ['gym-admin'], section: i18n.t('sidebar.sectionMembers') },
-      { label: i18n.t('sidebar.subscriptions'), icon: 'subscriptions', path: `${base}/subscriptions`, roles: ['gym-admin'], section: i18n.t('sidebar.sectionMembers') },
-      { label: i18n.t('sidebar.attendance'), icon: 'attendance', path: `${base}/attendance`, roles: ['gym-admin'], section: i18n.t('sidebar.sectionMembers'), badge: badges?.attendance, requiresFeatures: ['attendance'] },
+      { label: i18n.t('sidebar.members'), icon: 'users', path: `${base}/members`, roles: ['gym-admin'], permission: 'members.view', section: i18n.t('sidebar.sectionMembers') },
+      { label: i18n.t('sidebar.subscriptions'), icon: 'subscriptions', path: `${base}/subscriptions`, roles: ['gym-admin'], permission: 'subscriptions.view', section: i18n.t('sidebar.sectionMembers') },
+      { label: i18n.t('sidebar.attendance'), icon: 'attendance', path: `${base}/attendance`, roles: ['gym-admin'], permission: 'attendance.view', section: i18n.t('sidebar.sectionMembers'), badge: badges?.attendance, requiresFeatures: ['attendance'] },
       // الجدول stays — the owner's list didn't place it elsewhere and the
       // restructure is additive (no route loses its only sidebar entrance).
       { label: i18n.t('sidebar.schedule'), icon: 'schedule', path: `${base}/gym`, roles: ['gym-admin'], section: i18n.t('sidebar.sectionMembers') },
@@ -69,14 +70,14 @@ export function buildNavItems(base: string, role: UserRole, badges?: NavBadges):
       { label: i18n.t('sidebar.memberPortal'), icon: 'portal', path: '/team-login', roles: ['gym-admin'], section: i18n.t('sidebar.sectionMembers') },
       // ── المالية (مدفوعات·مصروفات·ديون·خزنة·شيفتات) ──
       // §43 — المدفوعات now opens its own screen (was the /admin/billing hub).
-      { label: i18n.t('sidebar.payments'), icon: 'invoices', path: `${base}/payments`, roles: ['gym-admin'], section: i18n.t('sidebar.sectionFinance'), badge: badges?.payments },
-      { label: i18n.t('sidebar.expenses'), icon: 'expenses', path: `${base}/expenses`, roles: ['gym-admin'], section: i18n.t('sidebar.sectionFinance') },
+      { label: i18n.t('sidebar.payments'), icon: 'invoices', path: `${base}/payments`, roles: ['gym-admin'], permission: 'payments.view', section: i18n.t('sidebar.sectionFinance'), badge: badges?.payments },
+      { label: i18n.t('sidebar.expenses'), icon: 'expenses', path: `${base}/expenses`, roles: ['gym-admin'], permission: 'expenses.view', section: i18n.t('sidebar.sectionFinance') },
       // §45 — الديون now opens its own collection screen (was the billing tab).
-      { label: i18n.t('sidebar.debts'), icon: 'debts', path: `${base}/debts`, roles: ['gym-admin'], section: i18n.t('sidebar.sectionFinance') },
-      { label: i18n.t('sidebar.cashbox'), icon: 'cashbox', path: `${base}/cashbox`, roles: ['gym-admin'], section: i18n.t('sidebar.sectionFinance') },
+      { label: i18n.t('sidebar.debts'), icon: 'debts', path: `${base}/debts`, roles: ['gym-admin'], permission: 'finance.debts', section: i18n.t('sidebar.sectionFinance') },
+      { label: i18n.t('sidebar.cashbox'), icon: 'cashbox', path: `${base}/cashbox`, roles: ['gym-admin'], permission: 'finance.cashbox', section: i18n.t('sidebar.sectionFinance') },
       { label: i18n.t('sidebar.shiftSheets'), icon: 'statements', path: `${base}/cashbox/shifts`, roles: ['gym-admin'], section: i18n.t('sidebar.sectionFinance') },
       // ── التقارير ──
-      { label: i18n.t('sidebar.reports'), icon: 'reports', path: `${base}/reports`, roles: ['gym-admin'], section: i18n.t('sidebar.sectionReports'), requiresFeatures: ['daily_reports'] },
+      { label: i18n.t('sidebar.reports'), icon: 'reports', path: `${base}/reports`, roles: ['gym-admin'], permission: 'reports.view', section: i18n.t('sidebar.sectionReports'), requiresFeatures: ['daily_reports'] },
       { label: i18n.t('sidebar.staffSales'), icon: 'sales', path: `${base}/reports/employee-sales`, roles: ['gym-admin'], section: i18n.t('sidebar.sectionReports'), requiresFeatures: ['products'] },
       // التنبيهات = مركز الإنذار المبكر (/admin/notifications): 4 كروت
       // روابط لجداولها (انتهاء اليوم/قريبًا + ديون + مخزون) بنفس مصدر الشارة.
@@ -97,26 +98,26 @@ export function buildNavItems(base: string, role: UserRole, badges?: NavBadges):
       { label: i18n.t('sidebar.coaches'), icon: 'coaches', path: `${base}/trainers`, roles: ['gym-admin'], section: i18n.t('sidebar.sectionSettings') },
       { label: i18n.t('sidebar.trainerAttendance'), icon: 'attendance', path: `${base}/trainer-attendance`, roles: ['gym-admin'], section: i18n.t('sidebar.sectionSettings') },
       { label: i18n.t('sidebar.privateTraining'), icon: 'coach', path: `${base}/private-training`, roles: ['gym-admin'], section: i18n.t('sidebar.sectionSettings') },
-      { label: i18n.t('sidebar.users'), icon: 'team', path: `${base}/users`, roles: ['gym-admin'], section: i18n.t('sidebar.sectionSettings') },
-      { label: i18n.t('sidebar.settings'), icon: 'settings', path: `${base}/settings`, roles: ['gym-admin'], section: i18n.t('sidebar.sectionSettings') },
+      { label: i18n.t('sidebar.users'), icon: 'team', path: `${base}/users`, roles: ['gym-admin'], permission: 'staff.view', section: i18n.t('sidebar.sectionSettings') },
+      { label: i18n.t('sidebar.settings'), icon: 'settings', path: `${base}/settings`, roles: ['gym-admin'], permission: 'settings.view', section: i18n.t('sidebar.sectionSettings') },
+    ];
+  }
+
+  if (role === 'accountant') {
+    return [
+      { label: i18n.t('nav.reports'), icon: 'reports', path: '/admin/reports/financial', roles: ['accountant'] },
+      { label: i18n.t('sidebar.payments'), icon: 'invoices', path: '/admin/payments', roles: ['accountant'] },
+      { label: i18n.t('sidebar.expenses'), icon: 'expenses', path: '/admin/expenses', roles: ['accountant'] },
+      { label: i18n.t('sidebar.staffSales'), icon: 'sales', path: '/admin/reports/employee-sales', roles: ['accountant'] },
+      { label: i18n.t('sidebar.subscriptions'), icon: 'subscriptions', path: '/admin/reports/subscriptions', roles: ['accountant'] },
     ];
   }
 
   if (role === 'trainer') {
-    // Coach workspace IA: home → clients → training programs → settings.
-    // No ai-coach entry: /trainer/ai-coach was a placeholder alias of the
-    // manager analytics page, not coach content.
     return [
       { label: i18n.t('nav.dashboard'), icon: 'dashboard', path: `${base}/dashboard`, roles: ['trainer'], section: i18n.t('nav.sectionMain') },
       { label: i18n.t('nav.clients'), icon: 'users', path: `${base}/clients`, roles: ['trainer'], section: i18n.t('nav.sectionMembers') },
       { label: i18n.t('nav.attendance'), icon: 'attendance', path: `${base}/attendance`, roles: ['trainer'], section: i18n.t('nav.sectionMembers') },
-      { label: i18n.t('nav.training'), icon: 'package', path: `${base}/training`, roles: ['trainer'], section: i18n.t('nav.sectionTraining') },
-      { label: i18n.t('nav.sessions'), icon: 'shifts', path: `${base}/training/sessions`, roles: ['trainer'], section: i18n.t('nav.sectionTraining') },
-      { label: i18n.t('nav.pt'), icon: 'coach', path: `${base}/training/pt`, roles: ['trainer'], section: i18n.t('nav.sectionTraining') },
-      { label: i18n.t('nav.clientProgress'), icon: 'reports', path: `${base}/training/clients`, roles: ['trainer'], section: i18n.t('nav.sectionTraining') },
-      // §41 — daily progress log backed by trainer_progress_logs (migration 069).
-      { label: i18n.t('nav.dailyProgress'), icon: 'shifts', path: `${base}/progress`, roles: ['trainer'], section: i18n.t('nav.sectionTraining') },
-      { label: i18n.t('nav.trainerApp'), icon: 'leaderboard', path: `${base}/training/mobile`, roles: ['trainer'], section: i18n.t('nav.sectionTraining') },
       { label: i18n.t('nav.settings'), icon: 'settings', path: `${base}/settings`, roles: ['trainer'], section: i18n.t('nav.sectionSettings') },
     ];
   }
@@ -132,6 +133,8 @@ export function buildNavItems(base: string, role: UserRole, badges?: NavBadges):
       { label: i18n.t('nav.dashboard'), icon: 'dashboard', path: `${base}/dashboard`, roles: ['reception'], section: i18n.t('nav.sectionMain') },
       { label: i18n.t('nav.members'), icon: 'users', path: `${base}/members`, roles: ['reception'], section: i18n.t('nav.sectionMembers') },
       { label: i18n.t('nav.attendance'), icon: 'attendance', path: `${base}/attendance`, roles: ['reception'], section: i18n.t('nav.sectionMembers'), badge: badges?.attendance, requiresFeatures: ['attendance'] },
+      { label: i18n.t('sidebar.subscriptions'), icon: 'subscriptions', path: '/reception/subscriptions', roles: ['reception'] },
+      { label: i18n.t('sidebar.payments'), icon: 'invoices', path: '/reception/payments', roles: ['reception'] },
       { label: i18n.t('nav.products'), icon: 'products', path: `${base}/products`, roles: ['reception'], section: i18n.t('nav.sectionSales'), requiresFeatures: ['products'] },
       { label: i18n.t('nav.settings'), icon: 'settings', path: `${base}/settings`, roles: ['reception'], section: i18n.t('nav.sectionSettings') },
     ];
