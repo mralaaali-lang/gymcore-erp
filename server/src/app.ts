@@ -1,4 +1,6 @@
 ﻿ import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -129,6 +131,24 @@ app.use('/uploads', express.static('uploads', { maxAge: '30d' }));
 // Health check (overrides the simple one in routes)
 app.get('/health', healthCheck);
 
+// ---- Same-origin SPA hosting -------------------------------------------
+// The Vite build ships inside this image (public_frontend) and is served by
+// this same Express app, so the browser calls /api on the exact origin it
+// loaded the page from. That keeps the HttpOnly sameSite=strict session
+// cookies working without loosening any cookie or CORS setting.
+const frontendDist = path.resolve(__dirname, '../public_frontend');
+const frontendIndex = path.join(frontendDist, 'index.html');
+if (fs.existsSync(frontendIndex)) {
+  app.use(express.static(frontendDist, { index: false, maxAge: '1h' }));
+  // SPA fallback: any non-API, non-asset path returns index.html so client
+  // side routing works on a hard refresh or a shared deep link.
+  app.get(/^\/(?!api|auth|platform|uploads|health|ws)(?!.*\.[a-zA-Z0-9]+$).*/, (_req, res) => {
+    res.sendFile(frontendIndex);
+  });
+} else {
+  logger.warn('Frontend build not found at public_frontend; serving API only');
+}
+
 app.use(Sentry.Handlers.errorHandler());
 
 // Unified, typed error handler — returns consistent JSON for all error types
@@ -144,6 +164,19 @@ async function start() {
   }
 
   await runMigrations();
+
+  // Optional demo data (staging only): one gym + manager + 20 members with
+  // subscriptions, and the first platform super admin when none exists.
+  // Guarded by SEED_DEMO so a normal deploy never touches data.
+  if (process.env.SEED_DEMO === 'true') {
+    try {
+      const { seedDemo } = require('./seed/seedDemoSmall');
+      await seedDemo();
+    } catch (error) {
+      logger.error('Demo seed failed', { error: (error as Error).message });
+    }
+  }
+
   scheduleDailyCron();
   scheduleSubscriptionEnforcement();
   scheduleAutoBackups();
