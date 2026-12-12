@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApp } from '../../context/GymBrandContext';
 import { useToast } from '../../context/ToastContext';
 import { useApiQuery } from '../../hooks/useApiQuery';
-import { createPayment, listMembers, listPayments } from '../../services/api';
+import { createPayment, listMembers, listPayments, voidPayment } from '../../services/api';
 import { formatMoney } from '../../utils/currency';
 import { formatDate, fmtNum, formatTime } from '../../utils/date';
 import { escapeHtml, printDocument } from '../../utils/print';
@@ -57,6 +57,9 @@ interface PaymentRow {
   payment_method: string | null;
   member_name: string | null;
   member_phone: string | null;
+  /** وقت الإلغاء — الصف بيفضل في السجل ويخرج من الإيراد والخزنة. */
+  voided_at?: string | null;
+  void_reason?: string | null;
 }
 
 /** Local-time YYYY-MM-DD (same rule as the attendance screen). */
@@ -84,6 +87,9 @@ export default function PaymentsPage() {
   });
   const [page, setPage] = useState(1);
   const [showModal, setShowModal] = useState(false);
+  const [voidTarget, setVoidTarget] = useState<PaymentRow | null>(null);
+  const [voidReason, setVoidReason] = useState('');
+  const canVoid = can('payments.void');
 
   const money = (v: unknown) => formatMoney(Number(v || 0), gymProfile?.currency);
 
@@ -109,6 +115,22 @@ export default function PaymentsPage() {
       queryClient.invalidateQueries({ queryKey: ['nav', 'badges'] });
     },
     onError: () => showToast(rtl ? 'فشل تسجيل الدفعة' : 'Could not record the payment', 'error'),
+  });
+
+  const voidMutation = useMutation({
+    mutationFn: (payload: { id: string; reason: string }) => voidPayment(payload.id, payload.reason),
+    onSuccess: () => {
+      showToast(rtl ? 'تم إلغاء الدفعة' : 'Payment voided', 'success');
+      setVoidTarget(null);
+      setVoidReason('');
+      queryClient.invalidateQueries({ queryKey: ['payments-screen'] });
+      queryClient.invalidateQueries({ queryKey: ['billing-payments'] });
+      queryClient.invalidateQueries({ queryKey: ['reports-financial'] });
+    },
+    onError: (error: unknown) => {
+      const msg = (error as { response?: { data?: { error?: string } } })?.response?.data?.error;
+      showToast(msg || (rtl ? 'فشل إلغاء الدفعة' : 'Could not void the payment'), 'error');
+    },
   });
 
   const methodLabel = (m: string | null) =>
@@ -141,7 +163,11 @@ export default function PaymentsPage() {
       label: rtl ? 'المبلغ' : 'Amount',
       numeric: true,
       value: (r) => Number(r.amount),
-      cell: (r) => <span className="font-bold whitespace-nowrap text-primary">+{money(r.amount)}</span>,
+      cell: (r) => (
+        r.voided_at
+          ? <span className="whitespace-nowrap text-xs font-semibold text-rose-600 line-through">{money(r.amount)}</span>
+          : <span className="font-bold whitespace-nowrap text-primary">+{money(r.amount)}</span>
+      ),
     },
     {
       id: 'payment_method',
@@ -163,6 +189,29 @@ export default function PaymentsPage() {
         </span>
       ),
     },
+    // عمود الإلغاء للمدير والمحاسب بس — الكاشير/الاستقبال مايشوفهوش أصلًا.
+    ...(canVoid ? [{
+      id: 'void' as const,
+      label: rtl ? 'الإجراءات' : 'Actions',
+      cell: (r: PaymentRow) => (
+        r.voided_at ? (
+          <span
+            className="inline-block rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700"
+            title={r.void_reason || undefined}
+          >
+            {rtl ? 'ملغاة' : 'Voided'}
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={() => { setVoidTarget(r); setVoidReason(''); }}
+            className="rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+          >
+            {rtl ? 'إلغاء الدفعة' : 'Void'}
+          </button>
+        )
+      ),
+    }] : []),
   ];
 
   // §43 — PDF prints exactly the sheet currently on screen (attendance rule).
@@ -348,6 +397,54 @@ export default function PaymentsPage() {
           onClose={() => setShowModal(false)}
           onSubmit={(payload) => createMutation.mutate(payload)}
         />
+      )}
+      {voidTarget && (
+        <Modal
+          open
+          onClose={() => { if (!voidMutation.isPending) { setVoidTarget(null); setVoidReason(''); } }}
+          size="md"
+          disableDismiss={voidMutation.isPending}
+          title={rtl ? 'إلغاء دفعة' : 'Void payment'}
+          description={rtl
+            ? 'الدفعة هتفضل في السجل ومكتوب عليها «ملغاة» بسببها، وتخرج من الإيراد ومن الخزنة.'
+            : 'The payment stays in the log marked as voided, and leaves the revenue and the cashbox.'}
+          footer={
+            <>
+              <button
+                type="button"
+                onClick={() => { setVoidTarget(null); setVoidReason(''); }}
+                className="rounded-xl px-4 py-2.5 text-sm font-semibold text-gray-600"
+                disabled={voidMutation.isPending}
+              >
+                {rtl ? 'رجوع' : 'Back'}
+              </button>
+              <button
+                type="button"
+                onClick={() => voidMutation.mutate({ id: voidTarget.id, reason: voidReason.trim() })}
+                disabled={voidReason.trim().length < 3 || voidMutation.isPending}
+                className="rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50"
+              >
+                {voidMutation.isPending ? (rtl ? 'جاري الإلغاء...' : 'Voiding...') : (rtl ? 'تأكيد الإلغاء' : 'Confirm void')}
+              </button>
+            </>
+          }
+        >
+          <p className="mb-3 text-sm text-gray-600">
+            {rtl ? 'المبلغ' : 'Amount'}: <strong>{money(voidTarget.amount)}</strong>
+            {voidTarget.member_name ? ` — ${voidTarget.member_name}` : ''}
+          </p>
+          <label className="mb-1.5 block text-xs font-semibold text-gray-600" htmlFor="void-reason">
+            {rtl ? 'سبب الإلغاء' : 'Reason'}
+          </label>
+          <textarea
+            id="void-reason"
+            value={voidReason}
+            onChange={(e) => setVoidReason(e.target.value)}
+            rows={3}
+            className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-200"
+            placeholder={rtl ? 'مثال: اتدفعت على العضو الغلط' : 'e.g. recorded on the wrong member'}
+          />
+        </Modal>
       )}
     </div>
   );

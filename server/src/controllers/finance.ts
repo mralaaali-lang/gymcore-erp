@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { query, getClient } from '../config/database';
 import logger from '../config/logger';
+import { writeAudit } from '../services/audit';
 
 // §34ث (UTC): every "today / this-month" money figure used to be bucketed by
 // UTC CURRENT_DATE while gyms.timezone is 'Africa/Cairo' — the first three
@@ -25,7 +26,7 @@ const OPEN_SESSION = `
 // Cash rules (honest for pre-058 data): expenses without a recorded method are
 // cash; payments count only when method is exactly 'cash'. Refunds (068) leave
 // the drawer too but are bucketed apart so summaries can break them out.
-const CASH_IN = `ft.type = 'payment' AND ft.payment_method = 'cash'`;
+const CASH_IN = `ft.type = 'payment' AND ft.payment_method = 'cash' AND ft.voided_at IS NULL`;
 const CASH_OUT = `ft.type = 'expense' AND (ft.payment_method IS NULL OR ft.payment_method = 'cash')`;
 const CASH_REFUND = `ft.type = 'refund' AND (ft.payment_method IS NULL OR ft.payment_method = 'cash')`;
 
@@ -59,7 +60,7 @@ export const listPayments = async (req: Request, res: Response) => {
               COALESCE(SUM(amount), 0) AS total_sum,
               COUNT(*) FILTER (WHERE created_at >= ${TZ_MONTH})::int AS month_count,
               COALESCE(SUM(amount) FILTER (WHERE created_at >= ${TZ_MONTH}), 0) AS month_sum
-       FROM financial_transactions WHERE gym_id=$1 AND type='payment'`, [gym_id, tz]);
+       FROM financial_transactions WHERE gym_id=$1 AND type='payment' AND voided_at IS NULL`, [gym_id, tz]);
     const a = agg.rows[0] || {};
     // §43 — date-range aggregates drive the four summary cards.
     const range = await query(
@@ -71,7 +72,7 @@ export const listPayments = async (req: Request, res: Response) => {
               -- رصيد مرحّل بلا طريقة دفع معروفة: يتعرض منفصل، مش «نقدي».
               COALESCE(SUM(ft.amount) FILTER (WHERE ft.payment_method IS NULL), 0) AS range_unspecified
        FROM financial_transactions ft
-       WHERE ft.gym_id=$1 AND ft.type='payment'${RANGE_CLAUSE}`,
+       WHERE ft.gym_id=$1 AND ft.type='payment' AND ft.voided_at IS NULL${RANGE_CLAUSE}`,
       [gym_id, from, tz, to]);
     // "+N عملية" chip: what landed today (gyms ask for a same-day pulse).
     const today = await query(
@@ -842,4 +843,55 @@ export const getShiftReport = async (req: Request, res: Response) => {
       [gym_id, id, tz]);
     res.json({ data: { session, ops: ops.rows[0], salaries: sal.rows[0] } });
   } catch (e: any) { logger.error('getShiftReport failed', { error: e.message }); res.status(500).json({ error: 'Internal error' }); }
+};
+
+// ====================================================================
+// إلغاء دفعة (void) — الصف يفضل، بيخرج من الإيراد والخزنة
+// ====================================================================
+
+/**
+ * POST /api/finance/payments/:id/void
+ *
+ * الحذف مش خيار في السجل المالي: الدفعة الغلط بتتعلّم ملغاة بسبب ومين
+ * ألغاها ووقت الإلغاء، وكل الاستعلامات المالية بتستثني الملغاة.
+ */
+export const voidPayment = async (req: Request, res: Response): Promise<void> => {
+  const gym_id = req.staff?.gym_id;
+  const staff_user_id = req.staff?.staff_user_id;
+  const reason = String((req.body as { reason: string }).reason).trim();
+  try {
+    const before = await query(
+      `SELECT id, amount, payment_method, member_id, subscription_id, created_at, voided_at
+         FROM financial_transactions
+        WHERE id = $1 AND gym_id = $2 AND type = 'payment'
+        FOR UPDATE`,
+      [req.params.id, gym_id]
+    );
+    if (!before.rows.length) { res.status(404).json({ error: 'Payment not found.' }); return; }
+    if (before.rows[0].voided_at) { res.status(400).json({ error: 'Payment is already voided.' }); return; }
+
+    const after = await query(
+      `UPDATE financial_transactions
+          SET voided_at = CURRENT_TIMESTAMP, voided_by = $3, void_reason = $4
+        WHERE id = $1 AND gym_id = $2
+        RETURNING id, amount, voided_at, void_reason`,
+      [req.params.id, gym_id, staff_user_id ?? null, reason]
+    );
+    await writeAudit({
+      gymId: gym_id ?? null,
+      staffUserId: staff_user_id ?? null,
+      actorName: req.actorName ?? null,
+      actorRole: req.staff?.role ?? null,
+      action: `إلغاء دفعة بمبلغ ${before.rows[0].amount} — السبب: ${reason}`,
+      permission: 'payments.void',
+      httpMethod: req.method,
+      route: typeof req.route?.path === 'string' ? req.route.path : null,
+      details: { payment_id: before.rows[0].id, amount: before.rows[0].amount, member_id: before.rows[0].member_id },
+      ip: req.ip ?? null,
+    });
+    res.json({ data: after.rows[0] });
+  } catch (e: unknown) {
+    logger.error('voidPayment failed', { error: (e as Error).message });
+    res.status(500).json({ error: 'Internal error' });
+  }
 };

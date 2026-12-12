@@ -1589,6 +1589,11 @@ export async function createPayment(data: { member_id: string; amount: number; d
   const res = await api.post('/api/finance/payments', data);
   return res.data as { data: any };
 }
+/** إلغاء دفعة مسجّلة بالغلط: الصف يفضل في السجل بحالة ملغاة، ويخرج من الإيراد والخزنة. */
+export async function voidPayment(id: string, reason: string) {
+  const res = await api.post(`/api/finance/payments/${id}/void`, { reason });
+  return res.data as { data: { id: string; amount: number; voided_at: string; void_reason: string } };
+}
 // §34ث — expenses now carry honest server-side totals (sum of all + this month),
 // so pages must not re-add rows client-side.
 // §44 — opts accepts the expenses-screen date range (ISO) + paging; calling
