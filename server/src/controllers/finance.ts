@@ -623,13 +623,20 @@ export const getFinanceSummary = async (req: Request, res: Response) => {
     // subtracted money totals from it). It is now the real POS sum; the count
     // travels separately. Revenue/expenses/today-strips use gym-local bounds.
     const [revenue, expenses, debtsTotal, sales, todayRev, yesterdayRev, todaySales] = await Promise.all([
-      query(`SELECT COALESCE(SUM(amount),0) AS total FROM financial_transactions WHERE gym_id=$1 AND type='payment' AND created_at >= ${TZ_MONTH}`, [gym_id, tz]),
+      // الإيراد = دفعات سارية − استردادات. الدفعات الملغاة (void) خارج الحساب.
+      query(`SELECT COALESCE(SUM(amount) FILTER (WHERE type='payment' AND voided_at IS NULL),0)
+                  - COALESCE(SUM(amount) FILTER (WHERE type='refund'),0) AS total
+               FROM financial_transactions WHERE gym_id=$1 AND created_at >= ${TZ_MONTH}`, [gym_id, tz]),
       query(`SELECT COALESCE(SUM(amount),0) AS total FROM financial_transactions WHERE gym_id=$1 AND type='expense' AND created_at >= ${TZ_MONTH}`, [gym_id, tz]),
       query(`SELECT COALESCE(SUM(remaining_amount),0) AS total FROM member_debts WHERE gym_id=$1 AND status='active'`, [gym_id]),
       query(`SELECT COALESCE(SUM(total_amount),0) AS sum, COUNT(*)::int AS count FROM pos_orders WHERE gym_id=$1 AND created_at >= ${TZ_MONTH}`, [gym_id, tz]),
       // §24 today-strip: payments collected today vs the same figure yesterday
-      query(`SELECT COALESCE(SUM(amount),0) AS total FROM financial_transactions WHERE gym_id=$1 AND type='payment' AND created_at >= ${TZ_TODAY}`, [gym_id, tz]),
-      query(`SELECT COALESCE(SUM(amount),0) AS total FROM financial_transactions WHERE gym_id=$1 AND type='payment' AND created_at >= ${TZ_YDAY} AND created_at < ${TZ_TODAY}`, [gym_id, tz]),
+      query(`SELECT COALESCE(SUM(amount) FILTER (WHERE type='payment' AND voided_at IS NULL),0)
+                  - COALESCE(SUM(amount) FILTER (WHERE type='refund'),0) AS total
+               FROM financial_transactions WHERE gym_id=$1 AND created_at >= ${TZ_TODAY}`, [gym_id, tz]),
+      query(`SELECT COALESCE(SUM(amount) FILTER (WHERE type='payment' AND voided_at IS NULL),0)
+                  - COALESCE(SUM(amount) FILTER (WHERE type='refund'),0) AS total
+               FROM financial_transactions WHERE gym_id=$1 AND created_at >= ${TZ_YDAY} AND created_at < ${TZ_TODAY}`, [gym_id, tz]),
       // §35ت — dashboard "مبيعات" card: today's real POS takings (gym-local day)
       query(`SELECT COALESCE(SUM(total_amount),0) AS total, COUNT(*)::int AS count FROM pos_orders WHERE gym_id=$1 AND created_at >= ${TZ_TODAY}`, [gym_id, tz]),
     ]);
@@ -637,7 +644,7 @@ export const getFinanceSummary = async (req: Request, res: Response) => {
     const [mRefund, tRefund, tPayCount, tExp] = await Promise.all([
       query(`SELECT COALESCE(SUM(amount),0) AS total FROM financial_transactions WHERE gym_id=$1 AND type='refund' AND created_at >= ${TZ_MONTH}`, [gym_id, tz]),
       query(`SELECT COALESCE(SUM(amount),0) AS total, COUNT(*)::int AS count FROM financial_transactions WHERE gym_id=$1 AND type='refund' AND created_at >= ${TZ_TODAY}`, [gym_id, tz]),
-      query(`SELECT COUNT(*)::int AS count FROM financial_transactions WHERE gym_id=$1 AND type='payment' AND created_at >= ${TZ_TODAY}`, [gym_id, tz]),
+      query(`SELECT COUNT(*)::int AS count FROM financial_transactions WHERE gym_id=$1 AND type='payment' AND voided_at IS NULL AND created_at >= ${TZ_TODAY}`, [gym_id, tz]),
       query(`SELECT COALESCE(SUM(amount),0) AS total, COUNT(*)::int AS count FROM financial_transactions WHERE gym_id=$1 AND type='expense' AND created_at >= ${TZ_TODAY}`, [gym_id, tz]),
     ]);
     res.json({ data: {
