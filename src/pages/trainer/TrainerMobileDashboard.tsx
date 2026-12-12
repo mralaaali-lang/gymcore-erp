@@ -5,6 +5,7 @@ import { useApiQuery } from '../../hooks/useApiQuery';
 import { listPtSessions, listMembers } from '../../services/api';
 import PageLoader from '../../components/shared/PageLoader';
 import StatusBadge from '../../components/ui/StatusBadge';
+import Icon from '../../components/ui/Icon';
 
 export default function TrainerMobileDashboard() {
   const { language } = useApp();
@@ -154,14 +155,14 @@ export default function TrainerMobileDashboard() {
               <div className="flex justify-between items-center mb-2">
                 <div className="flex items-center gap-3">
                   <span className="w-10 h-10 rounded-2xl bg-emerald-500 flex items-center justify-center shrink-0">
-                    <span className="material-symbols-outlined text-white text-xl">person</span>
+                    <Icon name="person" size={20} className="text-white" />
                   </span>
                   <div>
                     <p className="text-sm font-bold text-gray-900">{c.name}</p>
                     <p className="text-xs text-gray-500">{c.goal} • {c.sessions} {isRtl ? 'جلسة' : 'sessions'}</p>
                   </div>
                 </div>
-                <span className="material-symbols-outlined text-gray-400">arrow_forward_ios</span>
+                <Icon name="arrow_forward_ios" size={20} className="text-gray-400" />
               </div>
               <div className="bg-gray-100 rounded-full h-2">
                 <div className="bg-emerald-500 rounded-full h-2 transition-all" style={{ width: `${c.progress}%` }} />

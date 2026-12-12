@@ -7,6 +7,7 @@ import { useApiQuery } from '../../../hooks/useApiQuery';
 import { parseCsv, downloadCsv } from '../../../utils/csv';
 import Button from '../../../components/ui/Button';
 import Card from '../../../components/ui/Card';
+import Icon from '../../../components/ui/Icon';
 
 /**
  * MigrationTab — §34ج: the old version faked imports (setTimeout + a success
@@ -173,7 +174,7 @@ export default function MigrationTab() {
                   onChange={(e) => handleFile(entity, e.target.files?.[0])}
                 />
                 <Button variant="outline" className="text-xs px-3 py-1.5" onClick={() => fileRefs.current[entity.id]?.click()}>
-                  <span className="material-symbols-outlined text-lg">upload_file</span>
+                  <Icon name="upload_file" size={18} />
                   {rtl ? 'اختيار ملف CSV' : 'Choose CSV'}
                 </Button>
                 <button
@@ -194,9 +195,9 @@ export default function MigrationTab() {
               {s.rows.length > 0 && !s.result && (
                 <Button variant="primary" className="text-xs px-4 py-2 mt-1" onClick={() => runImport(entity)} disabled={s.busy}>
                   {s.busy ? (
-                    <span className="material-symbols-outlined animate-spin text-lg">sync</span>
+                    <Icon name="sync" size={18} className="animate-spin" />
                   ) : (
-                    <span className="material-symbols-outlined text-lg">download</span>
+                    <Icon name="download" size={18} />
                   )}
                   {s.busy ? (rtl ? 'جاري الاستيراد...' : 'Importing...') : (rtl ? `استيراد ${s.rowCount} صفًا` : `Import ${s.rowCount} rows`)}
                 </Button>
@@ -285,7 +286,7 @@ function DangerZone({ rtl }: { rtl: boolean }) {
   return (
     <div className="border-2 border-red-200 bg-red-50/50 rounded-3xl p-4 md:p-5">
       <h3 className="font-bold text-red-700 flex items-center gap-2">
-        <span className="material-symbols-outlined">warning</span>
+        <Icon name="warning" size={20} />
         {rtl ? 'منطقة الخطر: تصفير الصالة' : 'Danger zone: factory reset'}
       </h3>
       <p className="mt-1.5 text-xs text-red-600/80 leading-relaxed">

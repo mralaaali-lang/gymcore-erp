@@ -6,6 +6,7 @@ import PageHeader from '../../components/shared/PageHeader';
 import PageLoader from '../../components/shared/PageLoader';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
+import Icon from '../../components/ui/Icon';
 
 /**
  * مفاتيح إعدادات المنصة بتيجي من الـAPI بأسماء زي `setup.default_currency`،
@@ -129,7 +130,7 @@ export default function SystemSettings() {
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div className="flex items-center gap-3">
             <span className="w-10 h-10 rounded-2xl bg-emerald-50 flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-2xl text-emerald-600">language</span>
+              <Icon name="language" size={24} className="text-emerald-600" />
             </span>
             <div>
               <p className="text-sm font-semibold text-gray-900">{isRtl ? 'لغة المنصة' : 'Platform language'}</p>
@@ -188,12 +189,12 @@ export default function SystemSettings() {
 
           <div className="mt-8 flex items-center gap-4">
             <Button onClick={handleSave} variant="primary">
-              <span className="material-symbols-outlined text-lg">save</span>
+              <Icon name="save" size={18} />
               <span>{isRtl ? 'حفظ الإعدادات' : 'Save settings'}</span>
             </Button>
             {saved && (
               <span className="text-sm text-green-600 flex items-center gap-1">
-                <span className="material-symbols-outlined text-lg">check_circle</span>
+                <Icon name="check_circle" size={18} />
                 {isRtl ? 'تم الحفظ' : 'Saved'}
               </span>
             )}
