@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import {
   ArrowsClockwise,
   CalendarBlank,
@@ -39,7 +40,13 @@ import {
   SignOut,
   Snowflake,
   Translate,
-  UsersThree
+  UsersThree,
+  TrendUp,
+  TrendDown,
+  Wallet,
+  ArrowUp,
+  ArrowDown,
+  Scales
 } from '@phosphor-icons/react';
 
 /**
@@ -101,6 +108,12 @@ const ICONS: Record<string, PhosphorIcon> = {
   remove_circle: MinusCircle,
   ac_unit: Snowflake,
   settings: Gear,
+  trending_up: TrendUp,
+  trending_down: TrendDown,
+  account_balance_wallet: Wallet,
+  arrow_upward: ArrowUp,
+  arrow_downward: ArrowDown,
+  scale: Scales,
 };
 
 export interface IconProps {
@@ -109,6 +122,8 @@ export interface IconProps {
   /** Rendered size in px. Defaults to 20. */
   size?: number;
   className?: string;
+  /** Inline style, e.g. a colour from a theme token. */
+  style?: CSSProperties;
   /** Phosphor weight. Bold matches the old font's optical weight at UI sizes. */
   weight?: 'thin' | 'light' | 'regular' | 'bold' | 'fill' | 'duotone';
   'aria-hidden'?: boolean;
@@ -119,6 +134,7 @@ export default function Icon({
   size = 20,
   className = '',
   weight = 'bold',
+  style,
   'aria-hidden': ariaHidden = true,
 }: IconProps) {
   const Glyph = ICONS[name];
@@ -134,6 +150,7 @@ export default function Icon({
       size={size}
       weight={weight}
       className={`shrink-0 ${className}`.trim()}
+      style={style}
       aria-hidden={ariaHidden}
     />
   );
