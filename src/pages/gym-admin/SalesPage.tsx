@@ -22,6 +22,7 @@ import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import StatusBadge from '../../components/ui/StatusBadge';
 import DataTable, { type TableColumn } from '../../components/ui/DataTable';
+import Icon from '../../components/ui/Icon';
 
 interface SaleRow {
   id: string; member_name?: string; staff_name?: string;
@@ -233,7 +234,7 @@ export default function SalesPage() {
         </div>
         {products.length === 0 ? (
           <div className="rounded-shell border border-dashed border-hairline px-4 py-10 text-center">
-            <span className="material-symbols-outlined mb-2 block text-3xl text-ink-faint">inventory</span>
+            <Icon name="inventory" size={30} className="mb-2 block text-ink-faint" />
             <p className="text-sm text-muted-foreground">
               {rtl ? 'لا توجد منتجات في الصالة بعد' : 'No products in this gym yet'}
             </p>
@@ -294,12 +295,12 @@ export default function SalesPage() {
                 <div className="flex shrink-0 items-center gap-1.5">
                   <button type="button" onClick={() => decreaseProduct(line.product)}
                     aria-label={rtl ? 'تقليل الكمية' : 'Decrease quantity'} className={posStepperClass}>
-                    <span className="material-symbols-outlined text-lg">remove</span>
+                    <Icon name="remove" size={18} />
                   </button>
                   <span className="w-9 text-center text-base font-bold tabular-nums text-foreground md:text-sm">{line.quantity}</span>
                   <button type="button" onClick={() => addProductToCart(line.product)}
                     aria-label={rtl ? 'زيادة الكمية' : 'Increase quantity'} className={posStepperClass}>
-                    <span className="material-symbols-outlined text-lg">add</span>
+                    <Icon name="add" size={18} />
                   </button>
                 </div>
                 <span className="w-24 shrink-0 text-end text-base font-bold tabular-nums text-foreground md:text-sm">
@@ -307,7 +308,7 @@ export default function SalesPage() {
                 </span>
                 <button type="button" onClick={() => removeProduct(line.product.id)}
                   aria-label={rtl ? 'حذف من الفاتورة' : 'Remove from invoice'} className={posStepperClass}>
-                  <span className="material-symbols-outlined text-lg">delete</span>
+                  <Icon name="delete" size={18} />
                 </button>
               </li>
             ))}
@@ -338,8 +339,8 @@ export default function SalesPage() {
 
         <Button variant="primary" fullWidth className="min-h-[52px]" onClick={handleSubmit} disabled={createMutation.isPending}>
           {createMutation.isPending
-            ? <span className="material-symbols-outlined text-lg animate-spin">progress_activity</span>
-            : <span className="material-symbols-outlined text-lg">receipt_long</span>}
+            ? <Icon name="progress_activity" size={18} className="animate-spin" />
+            : <Icon name="receipt_long" size={18} />}
           {createMutation.isPending ? (rtl ? 'جاري الحفظ...' : 'Saving...') : (rtl ? 'إتمام البيع' : 'COMPLETE SALE')}
         </Button>
       </Card>
@@ -393,7 +394,7 @@ export default function SalesPage() {
         </div>
       ) : (
         <div className="text-center py-8 text-gray-500/60">
-          <span className="material-symbols-outlined text-4xl block mb-2">inventory</span>
+          <Icon name="inventory" size={36} className="block mb-2" />
           <p className="text-sm">{rtl ? 'لا توجد منتجات' : 'No products'}</p>
         </div>
       )}
