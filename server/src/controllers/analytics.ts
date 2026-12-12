@@ -9,11 +9,19 @@ export async function getRetentionRate(req: Request, res: Response): Promise<voi
     const result = await query(`
       WITH monthly_active AS (
         SELECT
-          DATE_TRUNC('month', start_date) AS month,
-          COUNT(DISTINCT member_id) AS new_members
-        FROM member_subscriptions
-        WHERE gym_id = $1 AND start_date >= CURRENT_DATE - INTERVAL '12 months'
-        GROUP BY DATE_TRUNC('month', start_date)
+          DATE_TRUNC('month', s.start_date) AS month,
+          COUNT(DISTINCT s.member_id) AS new_members,
+          -- الاحتفاظ = من الشريحة اللي بدأت الشهر ده، مين لسه عنده اشتراك نشط.
+          -- قبل كده كان بيقسم التجديدات على الأعضاء الجداد، فصالة مفيش فيها
+          -- حد ساب كانت بتطلع 0% احتفاظ.
+          COUNT(DISTINCT CASE WHEN EXISTS (
+            SELECT 1 FROM member_subscriptions s3
+            WHERE s3.member_id = s.member_id AND s3.gym_id = s.gym_id
+              AND s3.status = 'active' AND s3.deleted_at IS NULL
+          ) THEN s.member_id END) AS retained_members
+        FROM member_subscriptions s
+        WHERE s.gym_id = $1 AND s.start_date >= CURRENT_DATE - INTERVAL '12 months'
+        GROUP BY DATE_TRUNC('month', s.start_date)
       ),
       monthly_renewals AS (
         SELECT
