@@ -17,6 +17,7 @@ import Modal from '../../../components/shared/Modal';
 import Card from '../../../components/ui/Card';
 import Button from '../../../components/ui/Button';
 import StatusBadge from '../../../components/ui/StatusBadge';
+import Icon from '../../../components/ui/Icon';
 
 // Purchases panel — merged from PurchasesPage (§23), the "purchases" tab of the
 // Store hub. Manager-only: reception never renders this tab (endpoints 403).
@@ -152,7 +153,7 @@ export default function PurchasesPanel() {
     <div className="space-y-4">
       <div className="flex justify-end">
         <Button variant="primary" onClick={() => setShowModal(true)}>
-          <span className="material-symbols-outlined text-lg">add</span>
+          <Icon name="add" size={18} />
           {rtl ? 'إضافة مشتريات' : 'Add Purchase'}
         </Button>
       </div>
@@ -233,7 +234,7 @@ export default function PurchasesPanel() {
                 onClick={handleSubmit}
                 disabled={createMutation.isPending}
               >
-                {createMutation.isPending && <span className="material-symbols-outlined text-lg animate-spin">progress_activity</span>}
+                {createMutation.isPending && <Icon name="progress_activity" size={18} className="animate-spin" />}
                 {rtl ? 'حفظ المشتريات' : 'Save Purchase'}
               </Button>
               <Button variant="outline" onClick={() => setShowModal(false)}>
@@ -268,7 +269,7 @@ export default function PurchasesPanel() {
                     onClick={addItemRow}
                     className="text-xs text-emerald-600 font-medium flex items-center gap-1"
                   >
-                    <span className="material-symbols-outlined text-sm">add</span>
+                    <Icon name="add" size={14} />
                     {rtl ? 'إضافة صنف' : 'Add Item'}
                   </button>
                 </div>
@@ -312,7 +313,7 @@ export default function PurchasesPanel() {
                     </div>
                     {items.length > 1 && (
                       <button onClick={() => removeItemRow(idx)} className="text-red-500 p-1">
-                        <span className="material-symbols-outlined text-lg">remove_circle</span>
+                        <Icon name="remove_circle" size={18} />
                       </button>
                     )}
                   </div>
