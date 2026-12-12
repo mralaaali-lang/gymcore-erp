@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, DownloadSimple, WhatsappLogo } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import Modal from '../shared/Modal';
 import { useApp } from '../../context/GymBrandContext';
-import { bulkMemberLoginCodes, bulkStaffLoginCodes, type IssuedLoginCode } from '../../services/api';
+import { bulkMemberLoginCodes, bulkStaffLoginCodes, getMemberLoginCodesPending, type IssuedLoginCode } from '../../services/api';
 import { toWhatsAppNumber } from '../members/MemberContact';
 import Icon from '../ui/Icon';
 
@@ -53,8 +53,20 @@ export default function BulkLoginCodesDialog({ open, onClose, scope }: BulkLogin
   const [downloaded, setDownloaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const cancelled = useRef(false);
+  // كام حساب هيتغيّر فعلاً + تأكيد صريح قبل ما أي كود يتولّد.
+  const [pending, setPending] = useState<{ eligible: number; without_phone: number } | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
 
   const fetchChunk = scope === 'staff' ? bulkStaffLoginCodes : bulkMemberLoginCodes;
+
+  useEffect(() => {
+    if (!open || scope !== 'members') return;
+    let alive = true;
+    getMemberLoginCodesPending()
+      .then((r) => { if (alive) setPending(r.data); })
+      .catch(() => { if (alive) setPending(null); });
+    return () => { alive = false; };
+  }, [open, scope]);
 
   const run = async () => {
     setRunning(true);
@@ -112,6 +124,7 @@ export default function BulkLoginCodesDialog({ open, onClose, scope }: BulkLogin
   };
 
   const reset = () => {
+    setConfirmed(false);
     setRows([]);
     setSkipped(0);
     setFinished(false);
@@ -173,7 +186,8 @@ export default function BulkLoginCodesDialog({ open, onClose, scope }: BulkLogin
             <button
               type="button"
               onClick={run}
-              disabled={running}
+              disabled={running || !confirmed}
+              title={!confirmed ? t('staff.bulkCodesConfirmFirst') : undefined}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-petrol-light disabled:opacity-60"
             >
               {running ? t('staff.bulkCodesWorking', { count: rows.length }) : t('staff.bulkCodesStart')}
@@ -183,6 +197,22 @@ export default function BulkLoginCodesDialog({ open, onClose, scope }: BulkLogin
       }
     >
       <div className="space-y-4">
+        {!rows.length && !running ? (
+          <label className="flex cursor-pointer items-start gap-3 rounded-shell border border-brass/40 bg-brass/5 p-3">
+            <input
+              type="checkbox"
+              checked={confirmed}
+              onChange={(e) => setConfirmed(e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-primary"
+            />
+            <span className="text-xs leading-relaxed text-foreground">
+              {scope === 'members' && pending
+                ? t('staff.bulkCodesConfirmMembers', { count: pending.eligible, missing: pending.without_phone })
+                : t('staff.bulkCodesConfirmGeneric')}
+            </span>
+          </label>
+        ) : null}
+
         {running ? (
           <div className="flex items-center gap-3 rounded-shell border border-hairline bg-surface-container-low p-4">
             <Icon name="progress_activity" size={20} className="animate-spin text-primary" />
