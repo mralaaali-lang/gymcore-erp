@@ -524,6 +524,9 @@ export interface PlatformGymDetail extends PlatformGym {
    *  `platformGyms.ts:300-306` بيرجّعهما فعليًا، والنوع كان مخبيهم). */
   owner_full_name?: string | null;
   owner_email?: string | null;
+  /** لماذا الصالة موقوفة وامتى التعليق ينتهي (086). */
+  suspension_reason?: string | null;
+  suspended_until?: string | null;
 }
 
 export async function getPlatformGym(id: string): Promise<{ data: PlatformGymDetail }> {
@@ -545,8 +548,12 @@ export async function createPlatformGym(payload: CreateGymPayload): Promise<{ da
   return res.data;
 }
 
-export async function setPlatformGymActive(id: string, is_active: boolean): Promise<{ data: PlatformGym }> {
-  const res = await api.patch(`/platform/gyms/${id}/active`, { is_active });
+export async function setPlatformGymActive(
+  id: string,
+  is_active: boolean,
+  extra?: { reason?: string; until?: string }
+): Promise<{ data: PlatformGym }> {
+  const res = await api.patch(`/platform/gyms/${id}/active`, { is_active, ...extra });
   return res.data;
 }
 

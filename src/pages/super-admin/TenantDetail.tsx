@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowRight, Users, Receipt, FileText } from '@phosphor-icons/react';
 import { useApp } from '../../context/GymBrandContext';
 import { useApiQuery } from '../../hooks/useApiQuery';
-import { getPlatformGym, listContracts, listInvoices } from '../../services/api';
+import { getPlatformGym, listContracts, listInvoices, setPlatformGymActive } from '../../services/api';
+import { useToast } from '../../context/ToastContext';
 import { Panel, StatCard } from '../../components/dashboard';
 import Spinner from '../../components/ui/Spinner';
 import { formatDate } from '../../utils/date';
@@ -22,6 +24,11 @@ export default function TenantDetail() {
   const { language } = useApp();
   const rtl = language === 'ar';
   const [tab, setTab] = useState<Tab>('overview');
+  const [suspending, setSuspending] = useState(false);
+  const [reason, setReason] = useState('');
+  const [until, setUntil] = useState('');
+  const queryClient = useQueryClient();
+  const { showToast } = useToast();
 
   const { data: gymRes, isLoading } = useApiQuery(
     ['platform', 'gym', id],
@@ -44,6 +51,28 @@ export default function TenantDetail() {
   const contracts = contractsRes?.data ?? [];
 
   const t = (ar: string, en: string) => (rtl ? ar : en);
+
+  const toggleActive = useMutation({
+    mutationFn: (payload: { is_active: boolean; reason?: string; until?: string }) =>
+      setPlatformGymActive(id, payload.is_active, { reason: payload.reason, until: payload.until }),
+    onSuccess: (_res, payload) => {
+      queryClient.invalidateQueries({ queryKey: ['platform', 'gym', id] });
+      queryClient.invalidateQueries({ queryKey: ['platform', 'gyms'] });
+      setSuspending(false);
+      setReason('');
+      setUntil('');
+      showToast(
+        payload.is_active ? t('الصالة اتفعّلت.', 'Gym reactivated.') : t('الصالة اتعلّقت.', 'Gym suspended.'),
+        'success'
+      );
+    },
+    onError: (error: unknown) => {
+      const message =
+        (error as { response?: { data?: { error?: string } } })?.response?.data?.error ||
+        t('مش قادر أكمّل العملية.', 'Could not complete the action.');
+      showToast(message, 'error');
+    },
+  });
 
   if (isLoading) {
     return (
@@ -89,14 +118,79 @@ export default function TenantDetail() {
             <p className="text-xs text-on-surface-variant" dir="ltr">{gym.subdomain}</p>
           </div>
         </div>
-        <span
-          className={`px-3 py-1 rounded-full text-xs font-bold ${
-            gym.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
-          }`}
-        >
-          {gym.is_active ? t('نشطة', 'Active') : t('موقوفة', 'Suspended')}
-        </span>
+        <div className="flex items-center gap-2">
+          <span
+            className={`px-3 py-1 rounded-full text-xs font-bold ${
+              gym.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+            }`}
+          >
+            {gym.is_active ? t('نشطة', 'Active') : t('موقوفة', 'Suspended')}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              if (gym.is_active) setSuspending(true);
+              else toggleActive.mutate({ is_active: true });
+            }}
+            disabled={toggleActive.isPending}
+            className={`px-4 py-2 rounded-xl text-sm font-bold transition-colors disabled:opacity-50 ${
+              gym.is_active
+                ? 'bg-rose-50 text-rose-700 hover:bg-rose-100'
+                : 'bg-emerald-600 text-white hover:bg-emerald-700'
+            }`}
+          >
+            {gym.is_active ? t('تعليق الصالة', 'Suspend gym') : t('تفعيل الصالة', 'Reactivate gym')}
+          </button>
+        </div>
       </div>
+
+      {!gym.is_active && (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50/60 p-4 text-sm text-rose-800">
+          <p className="font-bold">{t('الصالة موقوفة', 'Gym suspended')}</p>
+          {gym.suspension_reason && <p className="mt-1">{t('السبب', 'Reason')}: {gym.suspension_reason}</p>}
+          {gym.suspended_until && (
+            <p className="mt-1">{t('حتى', 'Until')}: {formatDate(gym.suspended_until)}</p>
+          )}
+        </div>
+      )}
+
+      {suspending && (
+        <div className="rounded-2xl border border-outline-variant bg-surface-container-low p-4 space-y-3">
+          <p className="text-sm font-bold text-on-surface">{t('سبب تعليق الصالة', 'Why is this gym being suspended?')}</p>
+          <input
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder={t('مثال: عدم سداد فاتورة أكتوبر', 'e.g. unpaid October invoice')}
+            className="w-full h-10 px-3 rounded-lg border border-outline-variant bg-surface text-sm"
+          />
+          <label className="block text-xs text-on-surface-variant">
+            {t('التعليق ينتهي في (اختياري)', 'Suspension ends on (optional)')}
+            <input
+              type="date"
+              value={until}
+              onChange={(e) => setUntil(e.target.value)}
+              className="mt-1 w-full h-10 px-3 rounded-lg border border-outline-variant bg-surface text-sm"
+            />
+          </label>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={!reason.trim() || toggleActive.isPending}
+              onClick={() => toggleActive.mutate({ is_active: false, reason: reason.trim(), until: until || undefined })}
+              className="px-4 py-2 rounded-xl text-sm font-bold bg-rose-600 text-white disabled:opacity-50"
+            >
+              {t('تأكيد التعليق', 'Confirm suspension')}
+            </button>
+            <button
+              type="button"
+              onClick={() => { setSuspending(false); setReason(''); setUntil(''); }}
+              className="px-4 py-2 rounded-xl text-sm font-semibold text-on-surface-variant"
+            >
+              {t('إلغاء', 'Cancel')}
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard icon={Users} label={t('الأعضاء النشطون', 'Active members')} value={gym.active_members_count ?? 0} accent="emerald" />
