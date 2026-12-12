@@ -275,7 +275,9 @@ export const createGymSchema = z.object({
     .min(3).max(63)
     .regex(/^[a-z0-9-]+$/, 'Subdomain must be lowercase letters, numbers, and dashes only'),
   owner_full_name: sanitizedString({ min: 2, max: 255 }),
-  owner_email: z.string().email(),
+  // اختياري: لو مش مبعوت، الكونترولر بيولّده من الـsubdomain على دومين المنصة
+  // (PLATFORM_EMAIL_DOMAIN، افتراضي gymcore.com) بدل ما الأدمن يخترع دومين.
+  owner_email: z.string().email().optional(),
   owner_password: z.string().min(8).max(128)
     .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
     .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
