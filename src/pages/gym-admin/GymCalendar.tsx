@@ -17,6 +17,7 @@ import Modal from '../../components/shared/Modal';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import StatusBadge from '../../components/ui/StatusBadge';
+import Icon from '../../components/ui/Icon';
 
 // §37ب — الجدول الحقيقي: كل حصة هي occurrence بتاريخ ووقت فعليين
 // (fitness_classes.start_time/end_time). شبكة الأسبوع تجلب النطاق الظاهر
@@ -400,13 +401,13 @@ export default function GymCalendar() {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-2">
           <button onClick={() => navWeek(-1)} className="min-w-12 min-h-12 p-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 transition" aria-label="previous week">
-            <span className="material-symbols-outlined text-lg">chevron_left</span>
+            <Icon name="chevron_left" size={18} />
           </button>
           <span className="text-sm font-semibold text-gray-900 min-w-[180px] text-center">
             {formatDate(weekDates[0])} – {formatDate(weekDates[6])}
           </span>
           <button onClick={() => navWeek(1)} className="min-w-12 min-h-12 p-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 transition" aria-label="next week">
-            <span className="material-symbols-outlined text-lg">chevron_right</span>
+            <Icon name="chevron_right" size={18} />
           </button>
           <button
             onClick={() => setCurrentDate(new Date())}
@@ -439,7 +440,7 @@ export default function GymCalendar() {
             ))}
           </select>
           <Button onClick={() => openCreate(localDateKey(new Date()))}>
-            <span className="material-symbols-outlined text-lg">add</span>
+            <Icon name="add" size={18} />
             {rtl ? 'إضافة حصة' : 'Add Class'}
           </Button>
         </div>
@@ -447,7 +448,7 @@ export default function GymCalendar() {
 
       {classesError ? (
         <Card className="text-center py-10">
-          <span className="material-symbols-outlined text-4xl text-red-400 block mb-2">cloud_off</span>
+          <Icon name="cloud_off" size={36} className="text-red-400 block mb-2" />
           <p className="text-sm text-gray-600 mb-3">
             {rtl ? 'تعذر تحميل الجدول من الخادم' : 'Could not load the schedule from the server'}
           </p>
@@ -565,7 +566,7 @@ export default function GymCalendar() {
           <PageLoader />
         ) : staff.length === 0 ? (
           <div className="text-center py-12 text-gray-500">
-            <span className="material-symbols-outlined text-4xl block mb-2">group</span>
+            <Icon name="group" size={36} className="block mb-2" />
             <p className="text-sm">{rtl ? 'لا يوجد موظفون' : 'No staff yet'}</p>
           </div>
         ) : (
@@ -626,7 +627,7 @@ export default function GymCalendar() {
           <PageLoader />
         ) : payroll.length === 0 ? (
           <div className="text-center py-12 text-gray-500">
-            <span className="material-symbols-outlined text-4xl block mb-2">payments</span>
+            <Icon name="payments" size={36} className="block mb-2" />
             <p className="text-sm">{rtl ? 'لا توجد عمليات رواتب مسجلة' : 'No payroll records yet'}</p>
           </div>
         ) : (
@@ -685,7 +686,7 @@ export default function GymCalendar() {
       </h3>
       {programs.length === 0 ? (
         <Card className="text-center py-12 text-gray-500">
-          <span className="material-symbols-outlined text-4xl block mb-2">fitness_center</span>
+          <Icon name="fitness_center" size={36} className="block mb-2" />
           <p className="text-sm">{rtl ? 'لا توجد حصص هذا الأسبوع — أضف حصة من تبويب الجدول' : 'No classes this week — add one from the Schedule tab'}</p>
         </Card>
       ) : (

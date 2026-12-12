@@ -28,6 +28,18 @@ import {
   UploadSimple,
   UserPlus,
   type Icon as PhosphorIcon,
+  ArrowLeft,
+  ArrowRight,
+  Barbell,
+  CloudSlash,
+  Devices,
+  Gear,
+  Info,
+  Medal,
+  SignOut,
+  Snowflake,
+  Translate,
+  UsersThree
 } from '@phosphor-icons/react';
 
 /**
@@ -75,6 +87,20 @@ const ICONS: Record<string, PhosphorIcon> = {
   inventory: Receipt,
   progress_activity: ArrowsClockwise,
   receipt_long: Receipt,
+  block: Devices,
+  devices: Devices,
+  language: Translate,
+  logout: SignOut,
+  chevron_left: ArrowLeft,
+  chevron_right: ArrowRight,
+  cloud_off: CloudSlash,
+  fitness_center: Barbell,
+  group: UsersThree,
+  info: Info,
+  military_tech: Medal,
+  remove_circle: MinusCircle,
+  ac_unit: Snowflake,
+  settings: Gear,
 };
 
 export interface IconProps {
