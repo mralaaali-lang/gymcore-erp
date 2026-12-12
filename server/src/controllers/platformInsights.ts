@@ -230,7 +230,7 @@ export const listPlatformAuditLogs = async (req: Request, res: Response): Promis
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
 
     const rows = await client.query(
-      `SELECT pal.id, pal.actor_id, pa.email AS actor_email,
+      `SELECT pal.id, pal.actor_id, pa.email AS actor_email, pa.full_name AS actor_name,
               pal.action_type, pal.table_name, pal.record_id,
               pal.old_values, pal.new_values, pal.ip_address, pal.user_agent, pal.created_at
        FROM platform_audit_logs pal
@@ -251,6 +251,41 @@ export const listPlatformAuditLogs = async (req: Request, res: Response): Promis
     await client.query('ROLLBACK').catch(() => {});
     Sentry.captureException(error);
     logger.error('listPlatformAuditLogs failed', { error: getErrorMessage(error) });
+    res.status(500).json({ error: 'Internal server error.' });
+  } finally {
+    client.release();
+  }
+};
+
+// ====================================================================
+// GET /security/audit/facets — الفلاتر اللي عندها بيانات فعلية
+// ====================================================================
+// الشاشة كانت بتعرض كل الأفعال المعروفة (RENEW/ISSUE/MARK_PAID...) حتى لو
+// مفيش ولا صف منها، فيختار المستخدم فلتر ويلاقي الشاشة فاضية من غير سبب.
+// هنا نرجّع الأفعال الموجودة فعلًا بعدد صفوفها، والشاشة تبني الفلتر منها.
+export const getPlatformAuditFacets = async (_req: Request, res: Response): Promise<void> => {
+  const client = await getAdminClient();
+  try {
+    const [actions, total] = await Promise.all([
+      client.query(
+        `SELECT action_type, count(*)::int AS count
+         FROM platform_audit_logs
+         GROUP BY action_type
+         ORDER BY count DESC, action_type ASC`
+      ),
+      client.query(`SELECT count(*)::int AS total FROM platform_audit_logs`),
+    ]);
+    await client.query('COMMIT');
+    res.json({
+      data: {
+        total: total.rows[0]?.total ?? 0,
+        actions: actions.rows,
+      },
+    });
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    Sentry.captureException(error);
+    logger.error('getPlatformAuditFacets failed', { error: getErrorMessage(error) });
     res.status(500).json({ error: 'Internal server error.' });
   } finally {
     client.release();

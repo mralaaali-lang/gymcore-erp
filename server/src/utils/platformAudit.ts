@@ -1,12 +1,17 @@
 import { Request } from 'express';
 import { getAdminClient } from '../config/database';
 import logger from '../config/logger';
+import { clientIp } from './clientIp';
 
 /**
  * §40: سجل تدقيق المنصة — الكتابة الوحيدة المعتمدة إلى platform_audit_logs.
  * كل mutation إدارية (عقود/صالات/أدمنين/كتالوج/أمان/تذاكر/بث) تُسجَّل هنا
  * بفاعل حقيقي من req.platformAdmin؛ أحداث النظام (cron/backfill) بفاعل NULL.
  * الفشل هنا لا يُسقط الطلب الأساسي أبدًا (best-effort + log).
+ *
+ * ملاحظة: بعض الأفعال بتحصل قبل ما الـmiddleware يحط req.platformAdmin
+ * (زي LOGIN) — دي لازم تمرّر actorId صريح، وإلا الصف يتكتب بفاعل NULL
+ * ويظهر في الشاشة «النظام» بدل اسم الأدمن.
  */
 
 export type PlatformAuditAction =
@@ -24,13 +29,6 @@ interface AuditEntry {
   /** بديل لفاعل req عند أحداث النظامية؛ NULL = system */
   actorId?: string | null;
   req?: Request;
-}
-
-function clientIp(req?: Request): string | null {
-  if (!req) return null;
-  const xf = req.headers['x-forwarded-for'];
-  if (typeof xf === 'string' && xf.length) return xf.split(',')[0].trim();
-  return req.ip ?? null;
 }
 
 function userAgent(req?: Request): string | null {

@@ -1,20 +1,17 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { formatDateTime } from '../../utils/date';
 import { useApp } from '../../context/GymBrandContext';
 import { useApiQuery } from '../../hooks/useApiQuery';
-import { listPlatformAudit, listPlatformGyms, type PlatformAuditEntry } from '../../services/api';
+import {
+  listPlatformAudit, listPlatformAuditFacets, listPlatformGyms, type PlatformAuditEntry,
+} from '../../services/api';
 import PageHeader from '../../components/shared/PageHeader';
 import Card from '../../components/ui/Card';
 import PageLoader from '../../components/shared/PageLoader';
-import { CaretDown as ChevronDown, CaretUp as ChevronUp, ClipboardText as ClipboardCheck } from '@phosphor-icons/react';
+import { CalendarBlank, CaretDown as ChevronDown, CaretUp as ChevronUp, ClipboardText as ClipboardCheck } from '@phosphor-icons/react';
 
 // §40-M3 — سجل تدقيق المنصة: platform_audit_logs الحقيقي (فلاتر خادمية + old/new فعلي).
 // لا استنتاج للأفعال من نص الوصف — الفعل مخزَّن صريحًا في العمود.
-
-const ACTION_OPTIONS = [
-  'CREATE', 'UPDATE', 'DELETE', 'CANCEL', 'RENEW', 'ISSUE', 'MARK_PAID',
-  'GRANT', 'REVOKE', 'ACTIVATE', 'DEACTIVATE', 'LOGIN', 'LOGOUT',
-];
 
 const ACTION_CLASS: Record<string, string> = {
   CREATE: 'bg-emerald-100 text-emerald-700',
@@ -33,6 +30,7 @@ const ACTION_CLASS: Record<string, string> = {
 };
 
 const PAGE_SIZE = 50;
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function JsonBlock({ label, value }: { label: string; value: unknown }) {
   if (value === null || value === undefined) {
@@ -44,6 +42,83 @@ function JsonBlock({ label, value }: { label: string; value: unknown }) {
       <pre className="text-[11px] leading-relaxed text-gray-700 bg-gray-50 border border-gray-100 rounded-xl p-3 overflow-x-auto max-h-64" dir="ltr">
         {JSON.stringify(value, null, 2)}
       </pre>
+    </div>
+  );
+}
+
+/**
+ * حقل تاريخ بصيغة ISO ظاهرة دائمًا (`2026-12-12`).
+ * المتصفح بيرسم `<input type="date">` بلغة نظام المستخدم — فيطلع mm/dd/yyyy
+ * جوه واجهة عربية. هنا النص الظاهر ISO ثابت، والتقويم متاح من الزرار جنبه.
+ */
+function IsoDateField({
+  label, value, onChange, disabled, className,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  disabled?: boolean;
+  className: string;
+}) {
+  const [draft, setDraft] = useState(value);
+  const pickerRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => { setDraft(value); }, [value]);
+
+  const commit = (raw: string) => {
+    const v = raw.trim();
+    if (!v) { onChange(''); return; }
+    if (ISO_DATE_RE.test(v) && !Number.isNaN(new Date(`${v}T00:00:00`).getTime())) {
+      onChange(v);
+      return;
+    }
+    setDraft(value);
+  };
+
+  const openPicker = () => {
+    const el = pickerRef.current as (HTMLInputElement & { showPicker?: () => void }) | null;
+    if (!el) return;
+    try {
+      if (el.showPicker) { el.showPicker(); return; }
+    } catch { /* المتصفح رفض الفتح — نكمل بالكتابة */ }
+    el.focus();
+  };
+
+  return (
+    <div className="flex flex-col gap-1">
+      <label className="text-[11px] font-semibold text-gray-500">{label}</label>
+      <div className="flex items-center gap-1.5">
+        <input
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={() => commit(draft)}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commit(draft); } }}
+          placeholder="2026-12-12"
+          inputMode="numeric"
+          maxLength={10}
+          dir="ltr"
+          disabled={disabled}
+          className={`${className} w-32 disabled:opacity-50`}
+        />
+        <button
+          type="button"
+          onClick={openPicker}
+          disabled={disabled}
+          aria-label={label}
+          className="p-2 rounded-xl border border-gray-200 bg-white text-gray-500 hover:border-emerald-300 transition-colors disabled:opacity-50"
+        >
+          <CalendarBlank size={15} />
+        </button>
+        <input
+          ref={pickerRef}
+          type="date"
+          tabIndex={-1}
+          aria-hidden="true"
+          value={value}
+          onChange={(e) => { setDraft(e.target.value); commit(e.target.value); }}
+          className="absolute h-0 w-0 opacity-0 pointer-events-none"
+        />
+      </div>
     </div>
   );
 }
@@ -75,11 +150,22 @@ export default function AuditLogs() {
     ['platform', 'security', 'audit', JSON.stringify(params)],
     () => listPlatformAudit(params),
   );
+  // فلتر الفعل بيتَبنى من الأفعال اللي ليها صفوف فعلية — مفيش RENEW/ISSUE/MARK_PAID
+  // في القايمة وهي مش موجودة في السجل.
+  const { data: facets } = useApiQuery(
+    ['platform', 'security', 'audit', 'facets'],
+    listPlatformAuditFacets,
+    { staleTime: 30_000 },
+  );
   const { data: gymsRes } = useApiQuery(['platform', 'gyms'], listPlatformGyms, { staleTime: 60_000 });
 
   const logs: PlatformAuditEntry[] = data?.data ?? [];
   const total = data?.total ?? 0;
   const gyms = gymsRes?.data ?? [];
+
+  const actionOptions = facets?.actions ?? [];
+  const logHasRows = (facets?.total ?? 0) > 0;
+  const filtersDisabled = facets !== undefined && !logHasRows;
 
   const inputCls = 'px-3 py-2 bg-white border border-gray-200 rounded-xl text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500';
 
@@ -91,40 +177,74 @@ export default function AuditLogs() {
         icon="fact_check"
       />
 
+      {filtersDisabled && (
+        <div className="bg-amber-50 border border-amber-200 text-amber-800 p-3 rounded-2xl text-sm">
+          {t(
+            'No events are recorded yet, so the filters below are disabled.',
+            'مفيش أي حدث مسجّل في السجل لسه، فالفلاتر تحت متعطّلة. أول حدث هيتكتب لما مشرف منصة يسجّل دخول أو يعمل عملية.',
+          )}
+        </div>
+      )}
+
       {/* فلاتر خادمية حقيقية */}
       <Card>
         <div className="flex items-end gap-2.5 flex-wrap">
           <div className="flex flex-col gap-1">
             <label className="text-[11px] font-semibold text-gray-500">{t('Action', 'الفعل')}</label>
-            <select value={action} onChange={(e) => { setAction(e.target.value); setPage(0); }} className={inputCls}>
+            <select
+              value={action}
+              onChange={(e) => { setAction(e.target.value); setPage(0); }}
+              disabled={filtersDisabled || actionOptions.length === 0}
+              className={`${inputCls} disabled:opacity-50`}
+            >
               <option value="">{t('All actions', 'كل الأفعال')}</option>
-              {ACTION_OPTIONS.map((a) => <option key={a} value={a}>{a}</option>)}
+              {actionOptions.map((a) => (
+                <option key={a.action_type} value={a.action_type}>
+                  {`${a.action_type} (${a.count})`}
+                </option>
+              ))}
             </select>
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-[11px] font-semibold text-gray-500">{t('Gym', 'الصالة')}</label>
-            <select value={gymId} onChange={(e) => { setGymId(e.target.value); setPage(0); }} className={`${inputCls} max-w-44`}>
+            <select
+              value={gymId}
+              onChange={(e) => { setGymId(e.target.value); setPage(0); }}
+              disabled={filtersDisabled}
+              className={`${inputCls} max-w-44 disabled:opacity-50`}
+            >
               <option value="">{t('All gyms', 'كل الصالات')}</option>
               {gyms.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
             </select>
           </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-semibold text-gray-500">{t('From', 'من')}</label>
-            <input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(0); }} className={inputCls} dir="ltr" />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-semibold text-gray-500">{t('To', 'إلى')}</label>
-            <input type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(0); }} className={inputCls} dir="ltr" />
-          </div>
+          <IsoDateField
+            label={t('From', 'من')}
+            value={from}
+            onChange={(v) => { setFrom(v); setPage(0); }}
+            disabled={filtersDisabled}
+            className={inputCls}
+          />
+          <IsoDateField
+            label={t('To', 'إلى')}
+            value={to}
+            onChange={(v) => { setTo(v); setPage(0); }}
+            disabled={filtersDisabled}
+            className={inputCls}
+          />
           <div className="flex flex-col gap-1 flex-1 min-w-40">
             <label className="text-[11px] font-semibold text-gray-500">{t('Search', 'بحث')}</label>
             <input
               value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }}
               placeholder={t('email / action / table...', 'البريد/الفعل/الجدول...')}
-              className={`${inputCls} w-full`}
+              disabled={filtersDisabled}
+              className={`${inputCls} w-full disabled:opacity-50`}
             />
           </div>
         </div>
+        <p className="text-[11px] text-gray-400 mt-2.5">
+          {t('Dates use the year-month-day format', 'التواريخ بصيغة سنة-شهر-يوم')}{' '}
+          <span dir="ltr" style={{ unicodeBidi: 'isolate' }} className="inline-block">(2026-12-12)</span>
+        </p>
       </Card>
 
       <Card>
@@ -135,7 +255,11 @@ export default function AuditLogs() {
         ) : logs.length === 0 ? (
           <div className="text-center py-12">
             <ClipboardCheck size={30} className="mx-auto mb-3 text-gray-300" />
-            <p className="text-sm text-gray-500">{t('No entries match these filters', 'لا سجلات تطابق هذه الفلاتر')}</p>
+            <p className="text-sm text-gray-500">
+              {logHasRows
+                ? t('No entries match these filters', 'لا سجلات تطابق هذه الفلاتر')
+                : t('Nothing has been recorded yet', 'لسه مفيش أي حدث مسجّل')}
+            </p>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -163,7 +287,7 @@ export default function AuditLogs() {
                           {log.action_type}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-gray-800" dir="ltr">{log.actor_email || t('System', 'النظام')}</td>
+                      <td className="px-4 py-3 text-gray-800" dir="ltr">{log.actor_name || log.actor_email || t('System', 'النظام')}</td>
                       <td className="px-4 py-3 text-gray-600" dir="ltr">{log.table_name}</td>
                       <td className="px-4 py-3 text-gray-500" dir="ltr">{log.ip_address || '—'}</td>
                       <td className="px-4 py-3 text-right text-gray-400">
