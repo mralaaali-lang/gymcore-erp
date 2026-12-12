@@ -2,6 +2,7 @@ import React from 'react';
 import { useLocation } from 'react-router-dom';
 import { useApp } from '../../context/GymBrandContext';
 import { buildNavItems, resolvePageHeading, resolvePageTitle, ROLE_BASE } from '../layout/navConfig';
+import Icon from '../ui/Icon';
 
 
 interface PageHeaderProps {
@@ -82,9 +83,7 @@ export default function PageHeader({
           {breadcrumbs.map((crumb, i) => (
             <React.Fragment key={i}>
               {i > 0 && (
-                <span className="material-symbols-outlined text-base text-gray-400">
-                  {isRtl ? 'chevron_left' : 'chevron_right'}
-                </span>
+                <Icon name={isRtl ? 'chevron_left' : 'chevron_right'} size={16} className="text-gray-400" />
               )}
               {crumb.onClick ? (
                 <button
@@ -108,9 +107,7 @@ export default function PageHeader({
           {icon && hasIdentity &&
             (typeof icon === 'string' ? (
               <span className="icon-chip w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center shadow-lg shadow-emerald-500/25 shrink-0">
-                <span className={`material-symbols-outlined text-2xl text-white`}>
-                  {icon}
-                </span>
+                <Icon name={icon} size={24} className="text-white" />
               </span>
             ) : (
               icon

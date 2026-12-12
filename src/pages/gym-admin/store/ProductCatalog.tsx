@@ -6,6 +6,7 @@ import { listProducts, createProduct, updateProduct, deleteProduct } from '../..
 import PageLoader from '../../../components/shared/PageLoader';
 import Card from '../../../components/ui/Card';
 import Button from '../../../components/ui/Button';
+import Icon from '../../../components/ui/Icon';
 
 // Product catalog — merged from InventoryManagement (§23), now the "products"
 // tab of the Store hub. Served to both gym-admin and reception (POS stock view).
@@ -115,7 +116,7 @@ export default function ProductCatalog() {
         />
         <div className="sm:ms-auto">
           <Button variant={showForm ? 'outline' : 'primary'} onClick={() => (showForm ? closeForm() : setShowForm(true))}>
-            <span className="material-symbols-outlined text-lg">{showForm ? 'close' : 'add'}</span>
+            <Icon name={showForm ? 'close' : 'add'} size={18} className="" />
             {showForm
               ? (rtl ? 'إلغاء' : 'Cancel')
               : (rtl ? 'إضافة منتج' : 'Add Product')}
@@ -161,7 +162,7 @@ export default function ProductCatalog() {
             </div>
           </div>
           <Button type="submit" variant="primary" disabled={mutating}>
-            {mutating && <span className="material-symbols-outlined text-lg animate-spin">progress_activity</span>}
+            {mutating && <Icon name="progress_activity" size={18} className="animate-spin" />}
             {editingId ? (rtl ? 'حفظ التعديلات' : 'Save Changes') : (rtl ? 'إضافة' : 'Add')}
           </Button>
         </form>

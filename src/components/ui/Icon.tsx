@@ -63,7 +63,20 @@ import {
   Package,
   SignIn,
   User,
-  Warning
+  Warning,
+  Bell,
+  CalendarCheck,
+  ClockCounterClockwise,
+  CloudArrowUp,
+  DotsThreeVertical,
+  FilePdf,
+  Lightning,
+  Megaphone,
+  Monitor,
+  PushPin,
+  Ticket,
+  UserMinus,
+  WarningCircle
 } from '@phosphor-icons/react';
 
 /**
@@ -155,6 +168,23 @@ const ICONS: Record<string, PhosphorIcon> = {
   package_2: Package,
   save: FloppyDisk,
   add_a_photo: Camera,
+  arrow_forward: ArrowRight,
+  backup: CloudArrowUp,
+  bolt: Lightning,
+  campaign: Megaphone,
+  confirmation_number: Ticket,
+  error: WarningCircle,
+  event_available: CalendarCheck,
+  filter_alt: FunnelSimple,
+  history: ClockCounterClockwise,
+  keep: PushPin,
+  more_vert: DotsThreeVertical,
+  person_add: UserPlus,
+  person_off: UserMinus,
+  picture_as_pdf: FilePdf,
+  translate: Translate,
+  notifications: Bell,
+  desktop_windows: Monitor,
 };
 
 export interface IconProps {

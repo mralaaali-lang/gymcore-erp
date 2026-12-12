@@ -5,6 +5,7 @@ import { useToast } from '../../context/ToastContext';
 import { importCsv, type ImportResult } from '../../services/api';
 import { downloadMatrixXlsx } from '../../utils/csv';
 import Modal from '../../components/shared/Modal';
+import Icon from '../../components/ui/Icon';
 
 const TEMPLATE_HEADERS = ['full_name', 'phone_number', 'email', 'birth_date', 'medical_notes'];
 const TEMPLATE_SAMPLE = ['أحمد محمد', '01000000001', 'ahmed@example.com', '1995-04-12', ''];
@@ -145,7 +146,7 @@ export default function ImportMembersModal({ onClose, onImported }: {
             onClick={() => fileRef.current?.click()}
             className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm font-bold text-gray-600 hover:bg-gray-50"
           >
-            <span className="material-symbols-outlined text-lg">upload_file</span>
+            <Icon name="upload_file" size={18} className="" />
             {rtl ? 'اختيار ملف Excel' : 'Choose Excel'}
           </button>
           <button

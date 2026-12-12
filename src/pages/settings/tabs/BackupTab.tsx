@@ -9,6 +9,7 @@ import { useApiQuery } from '../../../hooks/useApiQuery';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getSettings, updateSettings } from '../../../services/api';
 import api from '../../../services/api';
+import Icon from '../../../components/ui/Icon';
 
 interface BackupEntry {
   folder: string;
@@ -109,7 +110,7 @@ export default function BackupTab() {
             <Toggle checked={autoOn} onChange={(v) => autoMut.mutate(v)} />
           </label>
           <Button variant="primary" onClick={handleDownloadNow} disabled={creating} className="!bg-orange-500 hover:!bg-orange-600">
-            <span className="material-symbols-outlined text-lg">{creating ? 'progress_activity' : 'download'}</span>
+            <Icon name={creating ? 'progress_activity' : 'download'} size={18} className="" />
             {creating
               ? (isRtl ? 'جارٍ التجهيز...' : 'Preparing...')
               : (isRtl ? 'تحميل نسخة الآن' : 'Download backup now')}
@@ -128,7 +129,7 @@ export default function BackupTab() {
 
       {(backups || []).length === 0 ? (
         <div className="text-center py-8">
-          <span className="material-symbols-outlined text-5xl text-gray-500/30 block mb-3">backup</span>
+          <Icon name="backup" size={48} className="text-gray-500/30 block mb-3" />
           <p className="text-sm text-gray-500">{isRtl ? 'لا توجد نسخ احتياطية بعد' : 'No backups yet'}</p>
         </div>
       ) : (

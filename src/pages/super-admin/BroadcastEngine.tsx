@@ -11,6 +11,7 @@ import PageLoader from '../../components/shared/PageLoader';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import StatusBadge from '../../components/ui/StatusBadge';
+import Icon from '../../components/ui/Icon';
 
 const ROLE_OPTIONS = ['super-admin', 'gym-admin', 'trainer', 'reception', 'player'];
 
@@ -91,7 +92,7 @@ export default function BroadcastEngine() {
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
                 <span className="w-10 h-10 rounded-2xl bg-emerald-500 flex items-center justify-center shrink-0">
-                  <span className="material-symbols-outlined text-white text-xl">campaign</span>
+                  <Icon name="campaign" size={20} className="text-white" />
                 </span>
                 <div>
                   <h3 className="font-semibold text-gray-900">{b.title}</h3>

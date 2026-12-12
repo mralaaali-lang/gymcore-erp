@@ -14,6 +14,7 @@ import {
   markGymNotificationRead,
 } from '../../services/api';
 import { Bell as BellIcon, List as MenuIcon, Translate as TranslateIcon } from '@phosphor-icons/react';
+import Icon from '../ui/Icon';
 
 interface FeedItem {
   id: string;
@@ -213,9 +214,7 @@ export default function TopNav({ navItems }: { navItems: NavItem[] }) {
                         }}
                         className="w-full text-start px-4 py-3 flex items-start gap-3 hover:bg-surface-container-low transition-colors"
                       >
-                        <span className="material-symbols-outlined text-lg text-petrol shrink-0 mt-0.5">
-                          {channelIcon[n.channel] ?? 'notifications'}
-                        </span>
+                        <Icon name={channelIcon[n.channel] ?? 'notifications'} size={18} className="text-petrol shrink-0 mt-0.5" />
                         <span className="min-w-0 flex-1">
                           <span className="block text-label-sm font-semibold text-on-surface truncate">
                             {n.title}

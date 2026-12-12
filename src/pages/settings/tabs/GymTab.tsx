@@ -282,7 +282,7 @@ export default function GymTab() {
 
       <div className="flex justify-start pt-1">
         <Button variant="primary" onClick={handleSave} disabled={mutation.isPending} className="!bg-orange-500 hover:!bg-orange-600">
-          <span className="material-symbols-outlined text-lg">{mutation.isPending ? 'sync' : 'save'}</span>
+          <Icon name={mutation.isPending ? 'sync' : 'save'} size={18} className="" />
           {rtl ? 'حفظ' : 'Save'}
         </Button>
       </div>

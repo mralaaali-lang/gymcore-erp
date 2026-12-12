@@ -5,6 +5,7 @@ import { getMyVisits, getMyPoints, getMySubscription } from '../../services/api'
 import PageHeader from '../../components/shared/PageHeader';
 import PageLoader from '../../components/shared/PageLoader';
 import Card from '../../components/ui/Card';
+import Icon from '../../components/ui/Icon';
 
 // All values derive from the member's real records:
 // /api/attendance/my-visits (last 20), /api/loyalty/my-points,
@@ -75,7 +76,7 @@ export default function AthleteProgress() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {stats.map((s) => (
           <Card key={s.label} className="p-4">
-            <span className="material-symbols-outlined text-emerald-600 mb-2">{s.icon}</span>
+            <Icon name={s.icon} size={20} className="text-emerald-600 mb-2" />
             <p className="text-xs text-gray-500">{s.label}</p>
             <p className="text-xl font-bold text-gray-900">{s.value}</p>
           </Card>

@@ -1,4 +1,5 @@
 import { Component, ErrorInfo, ReactNode } from 'react';
+import Icon from './Icon';
 
 interface Props {
   children: ReactNode;
@@ -32,7 +33,7 @@ export default class ErrorBoundary extends Component<Props, State> {
 
       return (
         <div className="flex flex-col items-center justify-center py-16 text-center">
-          <span className="material-symbols-outlined text-5xl text-destructive mb-4">error</span>
+          <Icon name="error" size={48} className="text-destructive mb-4" />
           <h2 className="text-lg font-bold text-foreground mb-2">حدث خطأ غير متوقع</h2>
           <p className="text-sm text-muted-foreground mb-4">يرجى المحاولة مرة أخرى أو الاتصال بالدعم</p>
           <button

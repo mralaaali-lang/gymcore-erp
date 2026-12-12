@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import Spinner from '../../components/ui/Spinner';
 import { useApp } from '../../context/GymBrandContext';
+import Icon from '../../components/ui/Icon';
 
 const SuperAdminDashboard = lazy(() => import('../dashboards/SuperAdminDashboard'));
 const GymAdminDashboard = lazy(() => import('../dashboards/GymAdminDashboard'));
@@ -29,7 +30,7 @@ export default function DashboardRouter() {
   if (!Dashboard) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-on-surface-variant">
-        <span className="material-symbols-outlined text-5xl mb-4">error</span>
+        <Icon name="error" size={48} className="mb-4" />
         <p className="text-body-lg">ليس لديك صلاحية للوحة التحكم</p>
       </div>
     );

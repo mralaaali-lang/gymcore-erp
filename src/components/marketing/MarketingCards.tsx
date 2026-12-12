@@ -5,6 +5,7 @@ import { useApiQuery } from '../../hooks/useApiQuery';
 import { getMarketingFunnel, type MarketingFunnel, type FunnelSeriesPoint } from '../../services/analytics';
 import Card from '../ui/Card';
 import PageLoader from '../shared/PageLoader';
+import Icon from '../ui/Icon';
 
 // §34ت: the dropdown filters by the REAL gym_leads.source codes (what LeadForm
 // writes), not decorative labels that matched nothing in the DB.
@@ -68,7 +69,7 @@ function MiniBars({ buckets, field, colorClass, rtl, loading }: {
   if (buckets.length === 0 || total === 0) {
     return (
       <div className="h-28 flex flex-col items-center justify-center text-gray-400">
-        <span className="material-symbols-outlined text-3xl mb-1">bar_chart</span>
+        <Icon name="bar_chart" size={30} className="mb-1" />
         <p className="text-xs">{rtl ? 'لا بيانات في آخر 90 يومًا' : 'No data in the last 90 days'}</p>
       </div>
     );
@@ -160,7 +161,7 @@ export default function MarketingCards() {
       <Card>
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-base font-bold text-gray-900">
-            <span className="material-symbols-outlined text-emerald-500 align-middle mr-1">filter_alt</span>
+            <Icon name="filter_alt" size={20} className="text-emerald-500 align-middle mr-1" />
             {rtl ? 'قمع الاستحواذ' : 'Acquisition Funnel'}
             <select
               value={funnelSource}
@@ -175,7 +176,7 @@ export default function MarketingCards() {
           <div className="h-28 flex items-center justify-center"><PageLoader /></div>
         ) : !funnelData || funnelData.funnel.total_leads === 0 ? (
           <div className="text-center py-8 text-gray-500">
-            <span className="material-symbols-outlined text-4xl block mb-2">filter_alt</span>
+            <Icon name="filter_alt" size={36} className="block mb-2" />
             <p className="text-sm">
               {rtl ? 'لا عملاء محتملين بعد — ' : 'No leads yet — '}
               <Link to="/admin/crm" className="text-emerald-600 font-medium hover:underline">
