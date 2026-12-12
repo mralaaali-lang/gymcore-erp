@@ -24,13 +24,17 @@ function getErrorMessage(error: unknown): string {
 // ====================================================================
 export const createGym = async (req: Request, res: Response): Promise<void> => {
   const {
-    gym_name, subdomain, owner_email, owner_password, owner_full_name, plan_tier,
+    gym_name, subdomain, owner_password, owner_full_name, plan_tier,
     contact_email, gym_email, phone, password, billing_cycle, plan_id, currency, timezone, logo_url,
     dba_name, address_street, address_city,
     address_state, address_zip, address_country,
     date_format, time_format, first_day_of_week, language,
     units_system, subscription_expires_at, is_active,
   } = req.body;
+
+  // بريد حساب الصالة: اللي الأدمن كتبه، وإلا اسم الصالة على دومين المنصة.
+  const platformEmailDomain = (process.env.PLATFORM_EMAIL_DOMAIN || '').trim() || 'gymcore.com';
+  const owner_email: string | undefined = req.body.owner_email || `${subdomain}@${platformEmailDomain}`;
 
   if (!gym_name || !subdomain || !owner_email || !owner_password || !owner_full_name) {
     res.status(400).json({
