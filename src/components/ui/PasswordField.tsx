@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { InputHTMLAttributes } from 'react';
 import { Eye, EyeSlash } from '@phosphor-icons/react';
+import PasswordRules from './PasswordRules';
 
 /**
  * PasswordField — حقل كلمة مرور بعين إظهار/إخفاء.
@@ -14,13 +15,23 @@ export default function PasswordField({
   wrapperClassName = '',
   style,
   disabled,
+  showRules = false,
+  rtl = true,
+  value,
   ...rest
-}: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { wrapperClassName?: string }) {
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & {
+  wrapperClassName?: string;
+  /** يعرض قايمة الشروط الحيّة تحت الحقل (نفس شروط السيرفر). */
+  showRules?: boolean;
+  rtl?: boolean;
+}) {
   const [visible, setVisible] = useState(false);
   return (
-    <div className={wrapperClassName ? `relative ${wrapperClassName}` : 'relative'}>
+    <div className={wrapperClassName}>
+      <div className="relative">
       <input
         {...rest}
+        value={value}
         type={visible ? 'text' : 'password'}
         disabled={disabled}
         className={className}
@@ -38,6 +49,8 @@ export default function PasswordField({
       >
         {visible ? <EyeSlash size={18} weight="bold" /> : <Eye size={18} weight="bold" />}
       </button>
+      </div>
+      {showRules ? <PasswordRules value={String(value ?? '')} rtl={rtl} /> : null}
     </div>
   );
 }
