@@ -4,7 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useApp } from '../../context/GymBrandContext';
 import { suggestedOwnerEmail, PLATFORM_ACCOUNT_DOMAIN } from '../../utils/platformAccount';
 import PasswordField from '../../components/ui/PasswordField';
-import { createManualInvoice } from '../../services/api';
+import { createManualInvoice, listBillingPlans } from '../../services/api';
 import { usePasswordPolicy, passwordIsValid } from '../../hooks/usePasswordPolicy';
 import { useToast } from '../../context/ToastContext';
 import {
@@ -35,6 +35,9 @@ interface WizardForm {
   address_country: string;
   // SaaS Subscription & Billing
   plan_tier: string;
+  /** معرّف الباقة الحقيقي (billing_plans.id) — هو اللي بيتبعت للسيرفر. */
+  plan_id: string;
+  billing_cycle: string;
   subscription_expires_at: string;
   is_active: boolean;
   // Localization
@@ -87,6 +90,8 @@ export default function CreateGymWizard() {
     address_country: 'Egypt',
     // SaaS Subscription & Billing
     plan_tier: 'basic',
+    plan_id: '',
+    billing_cycle: 'monthly',
     subscription_expires_at: '',
     is_active: true,
     // Localization
@@ -116,12 +121,26 @@ export default function CreateGymWizard() {
   // يكتب بريده بنفسه (عشان مايمسحش شغله).
   const [ownerEmailTouched, setOwnerEmailTouched] = useState(false);
 
+  // الباقات بتيجي من المنصة نفسها (سعر وحدود حقيقية) بدل نص ثابت.
+  const { data: plansData } = useQuery({
+    queryKey: ['platform', 'billing', 'plans'],
+    queryFn: () => listBillingPlans(),
+    staleTime: 60_000,
+  });
+  const activePlans = (plansData?.data ?? []).filter((p) => p.is_active);
+  const selectedPlan = activePlans.find((p) => p.id === form.plan_id) || activePlans[0];
+
   // Load gym data in edit mode
   const { data: gymDetail } = useQuery({
     queryKey: ['platform', 'gym', editId],
     queryFn: () => getPlatformGym(editId!),
     enabled: isEditMode,
   });
+
+  useEffect(() => {
+    if (form.plan_id || activePlans.length === 0) return;
+    setForm((prev) => ({ ...prev, plan_id: activePlans[0].id, plan_tier: activePlans[0].name.toLowerCase() }));
+  }, [activePlans, form.plan_id]);
 
   useEffect(() => {
     if (isEditMode || ownerEmailTouched) return;
@@ -195,6 +214,8 @@ export default function CreateGymWizard() {
           logo_url: payload.logo_url,
           currency: payload.currency,
           plan_tier: payload.plan_tier,
+          plan_id: payload.plan_id || undefined,
+          billing_cycle: payload.billing_cycle,
           subscription_expires_at: payload.subscription_expires_at,
           is_active: payload.is_active,
         });
@@ -731,18 +752,49 @@ export default function CreateGymWizard() {
           </h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {/* Plan Selection */}
+            {/* Plan Selection — باقتين بس بأسعارهم الحقيقية */}
             <div>
-              <label className={labelCls}>{isRtl ? 'الباقة الحالية / الخطة' : 'Current Plan / Package'}</label>
+              <label className={labelCls}>{isRtl ? 'الباقة' : 'Plan'}</label>
               <select
-                value={form.plan_tier}
-                onChange={(e) => update('plan_tier', e.target.value)}
+                value={form.plan_id}
+                onChange={(e) => {
+                  const plan = activePlans.find((p) => p.id === e.target.value);
+                  setForm((prev) => ({
+                    ...prev,
+                    plan_id: e.target.value,
+                    plan_tier: (plan?.name || 'starter').toLowerCase(),
+                    currency: prev.currency || 'EGP',
+                  }));
+                }}
                 className={selectCls}
               >
-                <option value="basic">{isRtl ? 'الانطلاق' : 'Starter'}</option>
-                <option value="premium">{isRtl ? 'الاحترافية' : 'Professional'}</option>
-                <option value="enterprise">{isRtl ? 'الشركات' : 'Enterprise'}</option>
+                {activePlans.length === 0 ? <option value="">{isRtl ? 'جارٍ تحميل الباقات…' : 'Loading plans…'}</option> : null}
+                {activePlans.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {isRtl ? p.name_ar : p.name} — {p.price_monthly} / {isRtl ? 'شهر' : 'mo'} · {p.price_yearly} / {isRtl ? 'سنة' : 'yr'}
+                  </option>
+                ))}
               </select>
+            </div>
+
+            {/* Billing cycle — السعر بيتحدد من الدورة */}
+            <div>
+              <label className={labelCls}>{isRtl ? 'دورة الفوترة' : 'Billing cycle'}</label>
+              <select
+                value={form.billing_cycle}
+                onChange={(e) => update('billing_cycle', e.target.value)}
+                className={selectCls}
+              >
+                <option value="monthly">{isRtl ? 'شهري' : 'Monthly'}</option>
+                <option value="yearly">{isRtl ? 'سنوي (شهرين مجانًا)' : 'Yearly (two months free)'}</option>
+              </select>
+              {selectedPlan ? (
+                <p className="text-xs text-gray-500/70 mt-1.5">
+                  {isRtl
+                    ? `السعر: ${form.billing_cycle === 'yearly' ? selectedPlan.price_yearly : selectedPlan.price_monthly} ${form.currency} — حد الأعضاء: ${selectedPlan.max_members > 0 ? selectedPlan.max_members : 'بلا حد'} — المستخدمين: ${selectedPlan.max_staff > 0 ? selectedPlan.max_staff : 'بلا حد'}`
+                    : `Price: ${form.billing_cycle === 'yearly' ? selectedPlan.price_yearly : selectedPlan.price_monthly} ${form.currency} — members: ${selectedPlan.max_members > 0 ? selectedPlan.max_members : 'unlimited'} — users: ${selectedPlan.max_staff > 0 ? selectedPlan.max_staff : 'unlimited'}`}
+                </p>
+              ) : null}
             </div>
 
             {/* Subscription Expiry Date */}
