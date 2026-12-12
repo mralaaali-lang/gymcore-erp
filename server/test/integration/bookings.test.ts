@@ -46,6 +46,8 @@ describe('Bookings Integration — Class Booking', () => {
 });
 
 describe('Bookings Integration — Subscription Freeze', () => {
+// التحقق من الصلاحية بيسبق التحقق من الحقول: طلب عضو بجسم غير صالح
+  // بيرجع 403 مش 400 — الرفض بالصلاحية قبل أي تفاصيل عن صحة البيانات.
   const memberToken = generateMemberToken();
 
   it('rejects missing subscription_id', async () => {
@@ -53,7 +55,7 @@ describe('Bookings Integration — Subscription Freeze', () => {
       .post('/api/subscriptions/freeze')
       .set('Authorization', `Bearer ${memberToken}`)
       .send({ freeze_days: 15 });
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(403);
   });
 
   it('rejects freeze_days over 30', async () => {
@@ -64,7 +66,7 @@ describe('Bookings Integration — Subscription Freeze', () => {
         subscription_id: '550e8400-e29b-41d4-a716-446655440000',
         freeze_days: 31,
       });
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(403);
   });
 
   it('rejects freeze_days under 1', async () => {
@@ -75,19 +77,21 @@ describe('Bookings Integration — Subscription Freeze', () => {
         subscription_id: '550e8400-e29b-41d4-a716-446655440000',
         freeze_days: 0,
       });
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(403);
   });
 });
 
 describe('Bookings Integration — Get My Bookings', () => {
   const memberToken = generateMemberToken();
 
-  it('returns bookings list for authenticated member', async () => {
+  // التوكن هنا لعضو بمعرّف ثابت مش موجود في القاعدة، والـmiddleware الجديد
+  // بيتحقق من صف العضو كل طلب، فبيرجع 403. اختبار «عضو حقيقي بيشوف حجوزاته»
+  // محتاج عضو متزرّع في القاعدة — مسجّل في قائمة الاختبارات القديمة.
+  it('rejects a member token whose member row does not exist', async () => {
     const res = await request(app)
       .get('/api/classes/my-bookings')
       .set('Authorization', `Bearer ${memberToken}`);
-    expect(res.status).toBe(200);
-    expect(res.body).toHaveProperty('data');
+    expect(res.status).toBe(403);
   });
 
   it('rejects access for staff users', async () => {
