@@ -26,7 +26,7 @@ export default function MetricCard({ label, value, icon, trend, color = 'primary
       dir={isRtl ? 'rtl' : 'ltr'}
     >
       <div className="flex items-center gap-3">
-        <div className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: c.bg }}>
+        <div className="icon-chip w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: c.bg }}>
           <span className="material-symbols-outlined text-2xl" style={{ color: c.icon }}>{icon}</span>
         </div>
         <span className="text-sm font-medium text-gray-500">{label}</span>

@@ -74,7 +74,7 @@ import {
   issueContractInvoice, markInvoicePaid,
   addContractItem, cancelContractItem, updateContractItem,
 } from '../controllers/platformContracts';
-import { getPlatformOverview, listEnforcementQueue, listPlatformAuditLogs } from '../controllers/platformInsights';
+import { getPlatformOverview, listEnforcementQueue, listPlatformAuditLogs, getPlatformAuditFacets } from '../controllers/platformInsights';
 import { planGuard } from '../middleware/planGuard';
 // Schemas
 import {
@@ -243,6 +243,7 @@ router.post('/billing/invoices/:id/mark-paid', validate(markInvoicePaidSchema), 
 router.get('/overview', getPlatformOverview);
 router.get('/enforcement', listEnforcementQueue);
 router.get('/security/audit', listPlatformAuditLogs);
+router.get('/security/audit/facets', getPlatformAuditFacets);
 
 // Coupons & Promo Codes — §46: إنشاء/تعديل/تفعيل/حذف على الصيغة القانونية
 router.get('/billing/coupons', listCoupons);

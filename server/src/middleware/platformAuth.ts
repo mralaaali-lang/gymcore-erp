@@ -133,3 +133,17 @@ export const authorizePlatformAdminRoute = (req: Request, res: Response, next: N
 
   res.status(403).json({ error: 'Your platform administrator role cannot access this resource.' });
 };
+
+/**
+ * عمليات المنصة الخطرة (تصفير المشروع، نشر تحديث، استرجاع/حذف نسخة) مقصورة
+ * على super_admin. المسارات دي متثبتة على `/admin` مش على `/platform`، فمش
+ * بتمر على authorizePlatformAdminRoute — من غير الحاجز ده أي دور تاني
+ * (billing/support/readonly) يقدر يوصلها.
+ */
+export const requirePlatformSuperAdmin = (req: Request, res: Response, next: NextFunction): void => {
+  if (req.platformAdmin?.role_type === 'super_admin') {
+    next();
+    return;
+  }
+  res.status(403).json({ error: 'Only a super admin can perform this action.' });
+};

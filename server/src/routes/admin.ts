@@ -15,7 +15,7 @@ import {
   restoreTenantBackup,
 } from '../controllers/backup';
 import { authenticateAndIsolateTenant, requireRole } from '../middleware/auth';
-import { authenticatePlatformAdmin } from '../middleware/platformAuth';
+import { authenticatePlatformAdmin, requirePlatformSuperAdmin } from '../middleware/platformAuth';
 
 const router = Router();
 
@@ -29,12 +29,14 @@ const router = Router();
 // only accepts tokens issued by POST /platform/auth/login for accounts in
 // the separate platform_admins table.
 // ====================================================================
+// القراءة (الحالة) متاحة لكل مشرف منصة؛ كل عملية بتغيّر حاجة مقصورة على
+// super_admin — وأخطرها /ota/reset.
 router.get('/ota/status', authenticatePlatformAdmin, getOtaStatus);
 router.post('/ota/backup', authenticatePlatformAdmin, createOtaBackup);
-router.post('/ota/deploy', authenticatePlatformAdmin, deployUpdate);
-router.post('/ota/rollback', authenticatePlatformAdmin, rollbackVersion);
-router.post('/ota/delete', authenticatePlatformAdmin, deleteVersion);
-router.post('/ota/reset', authenticatePlatformAdmin, resetProject);
+router.post('/ota/deploy', authenticatePlatformAdmin, requirePlatformSuperAdmin, deployUpdate);
+router.post('/ota/rollback', authenticatePlatformAdmin, requirePlatformSuperAdmin, rollbackVersion);
+router.post('/ota/delete', authenticatePlatformAdmin, requirePlatformSuperAdmin, deleteVersion);
+router.post('/ota/reset', authenticatePlatformAdmin, requirePlatformSuperAdmin, resetProject);
 router.get('/ota/reset/status', authenticatePlatformAdmin, getResetStatus);
 
 // ====================================================================

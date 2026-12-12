@@ -23,6 +23,9 @@ interface OtaStatus {
   totalBackups: number;
   totalSizeBytes: number;
   versions: VersionInfo[];
+  /** الخادم بيقول إن التصفير متاح فعلًا (تطوير محلي + سكربت Windows) */
+  resetAvailable?: boolean;
+  resetConfirmPhrase?: string | null;
 }
 
 export default function OtaUpdateManager() {
@@ -81,25 +84,23 @@ export default function OtaUpdateManager() {
     }
   }
 
-  const [armingReset, setArmingReset] = useState(false);
+  // التصفير: تأكيد كتابي بعبارة ثابتة، والكارت نفسه مش بيتعرض إلا لو الخادم
+  // قال إنه متاح (تطوير محلي بس) — على الإنتاج المسار نفسه مش موجود.
+  const [resetPhrase, setResetPhrase] = useState('');
   const { data: resetStatus } = useApiQuery<{ state?: string; step?: string; logTail?: string[] }>(
     ['ota-reset-status'],
     () => api.get('/api/v1/admin/ota/reset/status').then(r => r.data.data),
-    { staleTime: 5_000, refetchInterval: 5000, retry: false }
+    { staleTime: 5_000, refetchInterval: 5000, retry: false, enabled: !!status?.resetAvailable }
   );
+  const resetPhraseExpected = status?.resetConfirmPhrase || 'RESET PROJECT';
+  const resetArmed = resetPhrase.trim().toUpperCase() === resetPhraseExpected.toUpperCase();
+
   async function handleReset() {
-    if (!armingReset) {
-      setArmingReset(true);
-      setActionMsg(isRtl
-        ? 'تحذير: سيتم مسح قاعدة البيانات وإعادة بنائها بالكامل (10 صالات تجريبية). اضغط الزر مرة أخرى خلال 10 ثوانٍ للتأكيد.'
-        : 'Warning: this wipes and rebuilds the whole database (10 demo gyms). Press again within 10 seconds to confirm.');
-      setTimeout(() => setArmingReset(false), 10000);
-      return;
-    }
-    setArmingReset(false);
+    if (!resetArmed) return;
     try {
-      const res = await api.post('/api/v1/admin/ota/reset');
+      const res = await api.post('/api/v1/admin/ota/reset', { confirm_phrase: resetPhrase.trim() });
       setActionMsg(res.data.message);
+      queryClient.invalidateQueries({ queryKey: ['ota-reset-status'] });
     } catch (err: any) {
       setActionMsg(`Error: ${err.response?.data?.error || err.message}`);
     }
@@ -198,15 +199,28 @@ export default function OtaUpdateManager() {
           </div>
         </Card>
 
-        {/* Full Project Reset */}
+        {/* Full Project Reset — local development only; the server decides */}
+        {status?.resetAvailable && (
         <Card>
           <div className="space-y-4">
             <h2 className="text-lg font-bold text-red-600">{isRtl ? 'إعادة ضبط المشروع' : 'Reset Project'}</h2>
-            <p className="text-sm text-gray-500">{isRtl ? 'مسح قاعدة البيانات وإعادة بنائها (ترحيلات + 10 صالات + أدمن) — للبيئة المحلية فقط' : 'Wipe and rebuild the database (migrations + 10 gyms + admin) — local environment only'}</p>
-            <Button onClick={handleReset} variant="primary" className={armingReset ? '!bg-red-600 hover:!bg-red-700' : ''}>
-              {armingReset
-                ? (isRtl ? 'اضغط مرة أخرى للتأكيد!' : 'Press again to confirm!')
-                : (isRtl ? 'إعادة ضبط' : 'Reset')}
+            <p className="text-sm text-gray-500">{isRtl ? 'مسح قاعدة البيانات وإعادة بنائها (ترحيلات + 10 صالات + أدمن) — للبيئة المحلية فقط، ومقفول على الإنتاج' : 'Wipe and rebuild the database (migrations + 10 gyms + admin) — local environment only, refused in production'}</p>
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold text-gray-600">
+                {isRtl ? 'للتأكيد اكتب العبارة:' : 'Type this phrase to confirm:'}{' '}
+                <span dir="ltr" style={{ unicodeBidi: 'isolate' }} className="inline-block font-bold">{resetPhraseExpected}</span>
+              </label>
+              <input
+                type="text"
+                dir="ltr"
+                value={resetPhrase}
+                onChange={(e) => setResetPhrase(e.target.value)}
+                placeholder={resetPhraseExpected}
+                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+            <Button onClick={handleReset} variant="primary" disabled={!resetArmed} className="!bg-red-600 hover:!bg-red-700">
+              {isRtl ? 'إعادة ضبط' : 'Reset'}
             </Button>
             {resetStatus && (resetStatus.state === 'running' || resetStatus.state === 'starting') && (
               <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-sm text-amber-800">
@@ -225,6 +239,7 @@ export default function OtaUpdateManager() {
             )}
           </div>
         </Card>
+        )}
       </div>
 
       {/* Version History */}

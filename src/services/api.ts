@@ -3065,6 +3065,8 @@ export interface PlatformAuditEntry {
   id: string;
   actor_id: string | null;
   actor_email: string | null;
+  /** الاسم الكامل للأدمن لو مسجّل؛ الفاعل = actor_name || actor_email || النظام */
+  actor_name: string | null;
   action_type: string;
   table_name: string;
   record_id: string | null;
@@ -3087,6 +3089,17 @@ export async function listPlatformAudit(params?: {
 }): Promise<{ data: PlatformAuditEntry[]; total: number; limit: number; offset: number }> {
   const res = await api.get('/platform/security/audit', { params });
   return res.data;
+}
+
+export interface PlatformAuditFacets {
+  total: number;
+  actions: { action_type: string; count: number }[];
+}
+
+/** الأفعال الموجودة فعلًا في السجل بعدد صفوفها — الشاشة تبني فلتر الفعل منها. */
+export async function listPlatformAuditFacets(): Promise<PlatformAuditFacets> {
+  const res = await api.get('/platform/security/audit/facets');
+  return res.data.data;
 }
 
 // ====================================================================

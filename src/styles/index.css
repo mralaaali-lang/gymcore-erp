@@ -229,6 +229,18 @@ table:not(.no-shell-ink) {
 .material-symbols-outlined.fill {
   font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
 }
+/* الخط نفسه جاي من CDN. لو ما اتحمّلش، اسم الأيقونة بيترسم كنص جوه الليبل
+   («EN language»، «آخر نسخةhistory»). main.tsx بيرصد الحالة دي ويحط الفلاج
+   على <html>، وهنا نخفي النص الدخيل بدل ما يتسرّب للواجهة. */
+.no-icon-font .material-symbols-outlined {
+  display: none;
+}
+/* الحاوية الملوّنة للأيقونة (11×11 في كروت الإحصاء، 10×10 في عنوان الصفحة)
+   بتبان دايرة فاضية لو الأيقونة اختفت — تتشال معاها. الفليكس gap بيتحسب
+   على العناصر الظاهرة بس، فمفيش فراغ بيسيب مكانها. */
+.no-icon-font .icon-chip {
+  display: none;
+}
 
 body {
   margin: 0;

@@ -3,6 +3,7 @@ import path from 'path';
 import fs from 'fs';
 import { execSync, spawn } from 'child_process';
 import logger from '../config/logger';
+import { logPlatformAudit } from '../utils/platformAudit';
 
 const BACKUPS_DIR = path.resolve(__dirname, '../../../backups/versions');
 const DEPLOY_DIR = path.resolve(__dirname, '../../..');
@@ -114,11 +115,17 @@ export const getOtaStatus = async (_req: Request, res: Response): Promise<void> 
     const currentVersion = getDeployedVersion();
     const versions = listVersions();
 
+    // الشاشة تبني كارت «إعادة ضبط المشروع» من هنا: لو البوابة مقفولة،
+    // الكارت مش بيتعرض أصلًا بدل ما يبان زرار خطر على الإنتاج.
+    const resetAvailable = isProjectResetEnabled() && process.platform === 'win32';
+
     res.status(200).json({
       currentVersion,
       totalBackups: versions.length,
       totalSizeBytes: versions.reduce((acc, v) => acc + v.sizeBytes, 0),
       versions,
+      resetAvailable,
+      resetConfirmPhrase: resetAvailable ? RESET_CONFIRM_PHRASE : null,
     });
   } catch (error) {
     logger.error('Failed to get OTA status', { error: (error as Error).message });
@@ -259,24 +266,63 @@ export const deleteVersion = async (req: Request, res: Response): Promise<void> 
   }
 };
 
-// ─── Full project reset (DEV ONLY) ───────────────────────────
+// ─── Full project reset (DEV ONLY, OFF BY DEFAULT) ──────────
 // Drops + recreates the local database, re-runs migrations, re-seeds the
 // 10 demo gyms and re-bootstraps the super admin — the same steps as
 // server/scripts/reset-local.ps1. Runs DETACHED with output to
 // backups/reset.log and progress in backups/reset-status.json.
 // Returns 202 immediately — poll GET /admin/ota/reset/status.
-// REFUSED outside development.
-export const resetProject = async (_req: Request, res: Response): Promise<void> => {
-  if ((process.env.NODE_ENV || 'development') === 'production') {
-    res.status(403).json({ error: 'Project reset is disabled in production.' });
+//
+// البوابة مقفولة افتراضيًا: لازم NODE_ENV=development وALLOW_PROJECT_RESET=true
+// مع بعض، وسكربت Windows، وتأكيد كتابي في الـbody. أي شرط ناقص = مفيش تصفير.
+// (قبل كده كان الشرط `(NODE_ENV || 'development') === 'production'` — لو
+// NODE_ENV مش مضبوط على السيرفر بيدخل في وضع التطوير ويسمح بالمسح على الإنتاج.)
+export const RESET_CONFIRM_PHRASE = 'RESET PROJECT';
+
+export function isProjectResetEnabled(): boolean {
+  return process.env.NODE_ENV === 'development' && process.env.ALLOW_PROJECT_RESET === 'true';
+}
+
+export const resetProject = async (req: Request, res: Response): Promise<void> => {
+  if (!isProjectResetEnabled()) {
+    // على الإنتاج المسار نفسه مش موجود.
+    res.status(404).json({ error: 'Not found.' });
     return;
   }
+
+  const typed = String(req.body?.confirm_phrase ?? '').trim();
+  if (typed.toUpperCase() !== RESET_CONFIRM_PHRASE) {
+    await logPlatformAudit({
+      action: 'SETTINGS_UPDATE',
+      tableName: 'system_project_reset',
+      newValues: { attempted: true, blocked: 'confirm_phrase_missing_or_wrong' },
+      req,
+    });
+    res.status(400).json({ error: `Typed confirmation "${RESET_CONFIRM_PHRASE}" is required.` });
+    return;
+  }
+
+  if (process.platform !== 'win32') {
+    res.status(501).json({
+      error: 'The project reset script is Windows-only; nothing was changed on this server.',
+    });
+    return;
+  }
+
   try {
     const script = path.join(DEPLOY_DIR, 'server', 'scripts', 'reset-local.ps1');
     if (!fs.existsSync(script)) {
       res.status(500).json({ error: 'Reset script not found on this server.' });
       return;
     }
+
+    await logPlatformAudit({
+      action: 'SETTINGS_UPDATE',
+      tableName: 'system_project_reset',
+      newValues: { started: true, confirm_phrase: true },
+      req,
+    });
+
     res.status(202).json({
       success: true,
       message: 'Project reset started in background (drop → migrate → seed 10 gyms → admin). Poll reset status; wait ~4 minutes, then refresh and log in again.',
@@ -288,9 +334,7 @@ export const resetProject = async (_req: Request, res: Response): Promise<void> 
         const logFd = fs.openSync(path.join(DEPLOY_DIR, 'backups', 'reset.log'), 'a');
         const statusPath = path.join(DEPLOY_DIR, 'backups', 'reset-status.json');
         fs.writeFileSync(statusPath, JSON.stringify({ state: 'starting', step: 'spawn', started_at: new Date().toISOString() }));
-        const child = process.platform === 'win32'
-          ? spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script], { detached: true, stdio: ['ignore', logFd, logFd], cwd: DEPLOY_DIR })
-          : spawn('bash', ['-c', 'echo reset-local is Windows-only in this repo'], { detached: true, stdio: 'ignore' });
+        const child = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script], { detached: true, stdio: ['ignore', logFd, logFd], cwd: DEPLOY_DIR });
         child.unref();
         // Close the parent's copy of the log fd — the child keeps its own
         // duplicate. Holding it open would lock the file and kill the
