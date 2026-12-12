@@ -108,6 +108,7 @@ export const listPayments = async (req: Request, res: Response) => {
         range_cash: Number(r.range_cash),
         range_bank: Number(r.range_bank),
         range_vodafone: Number(r.range_vodafone),
+        range_unspecified: Number(r.range_unspecified || 0),
         today_count: Number(today.rows[0]?.today_count || 0),
       },
     });
