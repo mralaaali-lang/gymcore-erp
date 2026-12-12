@@ -861,7 +861,7 @@ export const voidPayment = async (req: Request, res: Response): Promise<void> =>
   const reason = String((req.body as { reason: string }).reason).trim();
   try {
     const before = await query(
-      `SELECT id, amount, payment_method, member_id, subscription_id, created_at, voided_at
+      `SELECT id, amount, payment_method, member_id, created_at, voided_at
          FROM financial_transactions
         WHERE id = $1 AND gym_id = $2 AND type = 'payment'
         FOR UPDATE`,
