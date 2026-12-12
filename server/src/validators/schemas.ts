@@ -1002,6 +1002,11 @@ export const createManualInvoiceSchema = z.object({
   })).min(1).max(50),
 });
 
+/** إلغاء فاتورة: السبب إلزامي — الفاتورة الملغاة تفضل في السجل للأبد. */
+export const cancelInvoiceSchema = z.object({
+  reason: z.string().trim().min(3).max(500),
+});
+
 export const markInvoicePaidSchema = z.object({
   payment_method: z.string().min(1).max(50).optional(),
   payment_reference: z.string().max(255).optional(),

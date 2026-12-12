@@ -1,6 +1,16 @@
 -- GymCore staff role constraint and additive actor fields for the existing activity log.
 ALTER TABLE staff_users DROP CONSTRAINT IF EXISTS chk_staff_role;
 ALTER TABLE staff_users DROP CONSTRAINT IF EXISTS staff_users_role_check;
+
+-- ميجريشن 002 كانت بتسمح بدور 'owner'، وميجريشن 008 بيقول إنه كان مستخدم
+-- فعليًا. لو صف واحد بالدور ده موجود، إضافة القيد الجديد هتفشل والـmigration
+-- هيوقف الإقلاع كله. فبنوحّد الأدوار القديمة على المجموعة الثابتة قبل القيد:
+-- 'owner' هو صاحب الصالة = صلاحيات كاملة، وأقرب دور ليها هو 'manager'.
+UPDATE staff_users SET role = 'manager'
+ WHERE LOWER(role) IN ('owner', 'admin', 'staff', 'super_admin', 'super-admin');
+UPDATE staff_users SET role = 'coach'
+ WHERE LOWER(role) IN ('trainer', 'instructor');
+
 ALTER TABLE staff_users ADD CONSTRAINT chk_staff_role
   CHECK (role IN ('manager', 'receptionist', 'coach', 'accountant'));
 

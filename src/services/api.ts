@@ -2770,6 +2770,12 @@ export async function createManualInvoice(payload: ManualInvoiceInput): Promise<
   return res.data;
 }
 
+/** إلغاء فاتورة معلّقة/متأخرة — الصف يفضل بالحالة cancelled والسبب محفوظ. */
+export async function cancelInvoice(invoiceId: string, reason: string): Promise<{ data: BillingInvoice }> {
+  const res = await api.post(`/platform/billing/invoices/${invoiceId}/cancel`, { reason });
+  return res.data;
+}
+
 /**
  * تنزيل الفواتير كملف CSV. التنزيل يجري في المتصفح من blob، والملف
  * كامل (مش صفحة القائمة): نفس الفلاتر، بلا سقف.

@@ -940,3 +940,64 @@ export const exportInvoicesCsv = async (req: Request, res: Response): Promise<vo
     client.release();
   }
 };
+
+/**
+ * POST /platform/billing/invoices/:id/cancel — إلغاء فاتورة معلّقة أو متأخرة.
+ *
+ * الفاتورة لا تُحذف: الصف يفضل بالحالة cancelled والسبب محفوظ في notes،
+ * لأن رقم الفاتورة جزء من السجل المالي ولا يصح أن يختفي.
+ */
+export const cancelInvoice = async (req: Request, res: Response): Promise<void> => {
+  const client = await getAdminClient();
+  try {
+    const reason = String((req.body as { reason: string }).reason).trim();
+    const before = await client.query(
+      `SELECT id, invoice_number, status, total_amount, notes
+         FROM billing_invoices
+        WHERE id = $1 AND deleted_at IS NULL
+        FOR UPDATE`,
+      [req.params.id]
+    );
+    if (!before.rows.length) {
+      res.status(404).json({ error: 'Invoice not found.' });
+      await client.query('COMMIT');
+      return;
+    }
+    const invoice = before.rows[0];
+    if (invoice.status === 'cancelled') {
+      res.status(400).json({ error: 'Invoice is already cancelled.' });
+      await client.query('COMMIT');
+      return;
+    }
+    if (invoice.status === 'paid' || invoice.status === 'partial') {
+      res.status(400).json({ error: 'A paid invoice cannot be cancelled.' });
+      await client.query('COMMIT');
+      return;
+    }
+    const note = `[ملغاة] ${reason}${invoice.notes ? `\n---\n${invoice.notes}` : ''}`;
+    const after = await client.query(
+      `UPDATE billing_invoices
+          SET status = 'cancelled', notes = $2, updated_at = CURRENT_TIMESTAMP
+        WHERE id = $1
+        RETURNING id, invoice_number, status, total_amount, notes`,
+      [req.params.id, note]
+    );
+    await client.query('COMMIT');
+    await logPlatformAudit({
+      action: 'CANCEL',
+      tableName: 'billing_invoices',
+      recordId: req.params.id,
+      oldValues: { status: invoice.status },
+      newValues: { status: 'cancelled', reason },
+      req,
+    });
+    res.json({ data: after.rows[0] });
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    Sentry.captureException(error);
+    logger.error('cancelInvoice failed', { error: getErrorMessage(error) });
+    res.status(500).json({ error: 'Internal server error.' });
+  } finally {
+    client.release();
+  }
+};
