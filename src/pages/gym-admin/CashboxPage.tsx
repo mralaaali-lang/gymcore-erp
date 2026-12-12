@@ -335,7 +335,7 @@ function Kpi({ icon, tone, label, value, valueClass, sub }: {
     <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-4 [container-type:inline-size]">
       <div className="flex items-center gap-3">
         <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${t.bg}`}>
-          <span className={`material-symbols-outlined text-2xl ${t.text}`}>{icon}</span>
+          <Icon name={icon} size={24} className={t.text} />
         </div>
         <div className="min-w-0">
           <p className={`font-extrabold tracking-tight tabular-nums leading-tight whitespace-nowrap text-[clamp(15px,8cqw,20px)] ${valueClass ?? 'text-gray-900'}`}>
@@ -355,7 +355,7 @@ function MonthLine({ icon, iconClass, label, value, valueClass, bold }: {
   return (
     <div className="flex items-center justify-between gap-2 rounded-2xl bg-gray-50 border border-gray-100 px-4 py-3">
       <span className="flex items-center gap-2 text-sm text-gray-600">
-        <span className={`material-symbols-outlined text-xl ${iconClass}`}>{icon}</span>
+        <Icon name={icon} size={20} className={iconClass} />
         {label}
       </span>
       <span className={`text-sm tabular-nums whitespace-nowrap ${bold ? 'font-extrabold' : 'font-bold'} ${valueClass ?? 'text-gray-900'}`}>
