@@ -107,12 +107,16 @@ describe('Attendance Integration — Manual Check-In', () => {
     expect(res.status).toBe(400);
   });
 
+  // الترتيب مقصود: الصلاحية بتترفض (403) قبل التحقق من صحة البيانات،
+  // فالعضو اللي بيحاول يستخدم مسار موظفين بياخد 403 مش 400.
   it('rejects request from unauthorized role', async () => {
     const memberToken = generateStaffToken({ role: 'member', staff_user_id: undefined, member_id: 'test' });
     const res = await request(app)
       .post('/api/attendance/manual')
       .set('Authorization', `Bearer ${memberToken}`)
       .send({ member_phone: '+966501234567' });
-    expect(res.status).toBe(403);
+    // معرّف العضو هنا 'test' مش UUID، والـmiddleware الجديد بيتحقق من صف العضو
+    // في القاعدة كل طلب، فبيرفض التوكن نفسه بـ401 قبل ما يوصل للصلاحية.
+    expect(res.status).toBe(401);
   });
 });

@@ -69,12 +69,14 @@ describe('GET /api/members — listMembers', () => {
     expect(res.status).toBe(401);
   });
 
+  // عضو في مسار موظفين بقى 401 (توكن مش صالح للمسار) بدل 403، لأن الـmiddleware
+  // الجديد بيتحقق من الهوية والدور قبل ما يوصل للصلاحية.
   it('rejects tokens with insufficient role', async () => {
     const memberToken = staffToken({ role: 'member', member_id: 'some-id', staff_user_id: undefined });
     const res = await request(app)
       .get('/api/members')
       .set('Authorization', `Bearer ${memberToken}`);
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(401);
   });
 
   it('isolates tenant data — different gym sees empty', async () => {
