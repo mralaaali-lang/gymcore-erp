@@ -4,6 +4,7 @@ import * as Sentry from '@sentry/node';
 import { getAdminClient } from '../config/database';
 import logger from '../config/logger';
 import { logPlatformAudit } from '../utils/platformAudit';
+import { extendSubscriptionForPaidInvoice } from '../services/subscriptionRenewal';
 import { nextInvoiceNumber } from '../utils/invoiceNumber';
 
 function getErrorMessage(error: unknown): string {
@@ -431,9 +432,12 @@ export const markInvoicePaid = async (req: Request, res: Response): Promise<void
        RETURNING id, invoice_number, status, paid_at, payment_method, payment_reference`,
       [req.params.id, method, reference]
     );
+    // الفاتورة المدفوعة بتمدّد الاشتراك — التحصيل هو اللي بيحرّك التاريخ،
+    // مش الفاتورة لوحدها.
+    const renewal = await extendSubscriptionForPaidInvoice(client, req.params.id);
     await client.query('COMMIT');
     await logPlatformAudit({ action: 'MARK_PAID', tableName: 'billing_invoices', recordId: req.params.id, oldValues: before.rows[0], newValues: after.rows[0], req });
-    res.json({ data: after.rows[0] });
+    res.json({ data: { ...after.rows[0], subscription_renewal: renewal } });
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
     Sentry.captureException(error);

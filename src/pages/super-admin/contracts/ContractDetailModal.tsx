@@ -129,7 +129,18 @@ export default function ContractDetailModal({ contractId, isRtl, t, onClose, onE
 
   const paidMut = useMutation({
     mutationFn: (invoiceId: string) => markInvoicePaid(invoiceId, { payment_method: 'manual' }),
-    onSuccess: () => { invalidate(); showToast(t('Invoice marked as paid', 'تم تحصيل الفاتورة'), 'success'); },
+    onSuccess: (res) => {
+      invalidate();
+      // التحصيل بيمدّد الاشتراك — لازم الأدمن يشوف التاريخ الجديد، مش بس «تم».
+      const renewal = res?.data?.subscription_renewal;
+      const until = renewal?.extended ? renewal.newRenewal : null;
+      showToast(
+        until
+          ? t(`Invoice paid — subscription renewed to ${until}`, `تم تحصيل الفاتورة — الاشتراك اتجدد لحد ${until}`)
+          : t('Invoice marked as paid', 'تم تحصيل الفاتورة'),
+        'success'
+      );
+    },
     onError: (e) => { setActionError(apiError(e)); },
   });
 
