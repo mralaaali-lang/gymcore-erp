@@ -42,8 +42,46 @@ if (typeof document !== 'undefined') {
     // A loaded font is one square glyph; anything wider means letters painted.
     document.documentElement.classList.toggle('no-icon-font', width > 40);
   };
+  // Hiding the glyph is only half the job: most icons sit inside a coloured
+  // shell (a 40px rounded circle, a pill), and an empty green circle reads as
+  // a bug to the user. So walk up from each icon and hide the shells that hold
+  // nothing else. Stop at anything interactive — an icon-only close button must
+  // stay clickable even if its glyph is missing.
+  const INTERACTIVE = 'button, a, [role="button"], input, label, select, textarea';
+  const paints = (el: Element) => {
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+    const box = el.getBoundingClientRect();
+    return box.width > 0 || box.height > 0;
+  };
+  const hideEmptyShells = () => {
+    if (!document.documentElement.classList.contains('no-icon-font')) {
+      document.querySelectorAll('.icon-shell-empty').forEach((el) => el.classList.remove('icon-shell-empty'));
+      return;
+    }
+    document.querySelectorAll('.material-symbols-outlined').forEach((icon) => {
+      let child: Node = icon;
+      let node = icon.parentElement;
+      for (let depth = 0; node && depth < 3; depth += 1) {
+        if (node.matches(INTERACTIVE)) break;
+        const hasOther = Array.from(node.childNodes).some((n) => {
+          if (n === child) return false;
+          if (n.nodeType === Node.TEXT_NODE) return (n.textContent || '').trim().length > 0;
+          if (n.nodeType !== Node.ELEMENT_NODE) return false;
+          return paints(n as Element);
+        });
+        if (hasOther) break;
+        node.classList.add('icon-shell-empty');
+        child = node;
+        node = node.parentElement;
+      }
+    });
+  };
+
   const sync = () => {
-    if (document.body) probe();
+    if (!document.body) return;
+    probe();
+    hideEmptyShells();
   };
   document.fonts?.ready.then(sync).catch(() => {});
   document.fonts?.addEventListener('loadingdone', sync);
@@ -51,6 +89,19 @@ if (typeof document !== 'undefined') {
   window.addEventListener('load', sync);
   setTimeout(sync, 1500);
   setTimeout(sync, 4000);
+
+  // React re-renders a screen after the first pass; re-run cheaply (debounced)
+  // so a page that mounted late never shows a shell whose glyph is missing.
+  let queued = 0;
+  const observer = new MutationObserver(() => {
+    window.clearTimeout(queued);
+    queued = window.setTimeout(() => {
+      if (document.documentElement.classList.contains('no-icon-font')) hideEmptyShells();
+    }, 250);
+  });
+  window.addEventListener('load', () => {
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
 }
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
