@@ -32,6 +32,7 @@ import {
   listBillingPlans, createBillingPlan, updateBillingPlan, deleteBillingPlan,
   setPlanDiscount, togglePlanDiscount, deletePlanDiscount,
   listInvoices, getBillingSummary, initiateFawryPayment,
+  createManualInvoice, exportInvoicesCsv,
   createCustomPlan, listCustomPlans,
   setTrialPeriod, listTrials,
   setAutoUpgradeRule, listAutoUpgradeRules, deleteAutoUpgradeRule,
@@ -82,6 +83,7 @@ import {
   createGymSchema, setGymActiveSchema,
   createPlatformAdminSchema, updatePlatformAdminSchema,
   createBillingPlanSchema, updateBillingPlanSchema, initiateFawryPaymentSchema,
+  createManualInvoiceSchema,
   setPlanDiscountSchema, togglePlanDiscountSchema,
   createCouponSchema, updateCouponSchema, validateCouponInputSchema,
   updateTicketStatusSchema, createBroadcastSchema,
@@ -224,6 +226,8 @@ router.post('/gyms/:id/addons', grantGymAddon);
 router.put('/gyms/:gymId/addons/:itemId', updateGymAddon);
 router.post('/gyms/:gymId/addons/:itemId/cancel', cancelGymAddon);
 router.get('/billing/invoices', listInvoices);
+router.get('/billing/invoices/export', exportInvoicesCsv);
+router.post('/billing/invoices', validate(createManualInvoiceSchema), createManualInvoice);
 router.get('/billing/summary', getBillingSummary);
 
 // §40: عقود المنصة — مصدر الحقيقة التعاقدية (تستبدل إسناد gym_addons اليدوي)

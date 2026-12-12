@@ -4,6 +4,7 @@ import * as Sentry from '@sentry/node';
 import { getAdminClient } from '../config/database';
 import logger from '../config/logger';
 import { logPlatformAudit } from '../utils/platformAudit';
+import { nextInvoiceNumber } from '../utils/invoiceNumber';
 
 function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -334,15 +335,6 @@ export const renewContract = async (req: Request, res: Response): Promise<void> 
 // ====================================================================
 // فاتورة دورية للعقد: الباقة + البنود السارية
 // ====================================================================
-async function nextInvoiceNumber(client: PoolClient): Promise<string> {
-  const month = new Date().toISOString().slice(0, 7).replace('-', '');
-  const r = await client.query(
-    `SELECT count(*)::int + 1 AS seq FROM billing_invoices WHERE invoice_number LIKE $1`,
-    [`GC-${month}-%`]
-  );
-  return `GC-${month}-${String(r.rows[0].seq).padStart(4, '0')}`;
-}
-
 async function issueInvoiceForContract(
   req: Request,
   contractId: string
