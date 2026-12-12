@@ -13,7 +13,7 @@ import {
   getNotifications,
   markGymNotificationRead,
 } from '../../services/api';
-import { Bell as BellIcon, List as MenuIcon } from '@phosphor-icons/react';
+import { Bell as BellIcon, List as MenuIcon, Translate as TranslateIcon } from '@phosphor-icons/react';
 
 interface FeedItem {
   id: string;
@@ -161,7 +161,7 @@ export default function TopNav({ navItems }: { navItems: NavItem[] }) {
             title={language === 'ar' ? 'English' : 'العربية'}
             className="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 text-white rounded-full px-3.5 py-2.5 text-label-md font-bold transition-all duration-200"
           >
-            <span className="material-symbols-outlined text-lg">language</span>
+            <TranslateIcon size={16} weight="bold" aria-hidden="true" />
             <span>{language === 'ar' ? 'EN' : 'عربي'}</span>
           </button>
           {/* Palette picker sits with the language toggle: both are "my view",
