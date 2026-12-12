@@ -567,6 +567,9 @@ export async function updateGymSubscription(id: string, payload: { plan_tier?: s
 
 export interface UpdateGymFullPayload {
   gym_name?: string;
+  /** الباقة الحقيقية ودورة الفوترة — الويزارد بيبعتهم مع الإنشاء. */
+  plan_id?: string;
+  billing_cycle?: string;
   dba_name?: string;
   phone?: string;
   gym_email?: string;
