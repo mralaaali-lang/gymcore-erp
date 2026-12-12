@@ -11,6 +11,7 @@ interface ProtectedRouteProps {
 const ROLE_DASHBOARD: Record<UserRole, string> = {
   'super-admin': '/super-admin/dashboard',
   'gym-admin': '/admin/dashboard',
+  accountant: '/admin/reports/financial',
   'trainer': '/trainer/dashboard',
   'reception': '/reception/dashboard',
   'player': '/player/dashboard',

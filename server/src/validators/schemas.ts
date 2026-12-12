@@ -36,7 +36,7 @@ export const createStaffSchema = z.object({
     .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
     .regex(/[0-9]/, 'Password must contain at least one number'),
   full_name: sanitizedString({ min: 2, max: 255 }),
-  role: z.enum(['manager', 'receptionist', 'coach']),
+  role: z.enum(['manager', 'receptionist', 'coach', 'accountant']),
 });
 
 // صورة العضو: رابط مطلق، أو مسار نسبي من مرفوعات السيرفر نفسه
@@ -259,7 +259,7 @@ export const createStaffSchemaV2 = z.object({
   full_name: sanitizedString({ min: 2, max: 255 }),
   email: z.string().email(),
   password: z.string().min(6),
-  role: z.enum(['manager', 'coach', 'receptionist']),
+  role: z.enum(['manager', 'coach', 'receptionist', 'accountant']),
   phone: sanitizedString({ max: 50 }).optional().or(z.literal('')),
   salary: z.number().min(0).optional(),
   commission_pct: z.number().min(0).max(100).optional(),
@@ -390,7 +390,7 @@ export const updateProductSchema = z.object({
 export const updateStaffSchema = z.object({
   full_name: sanitizedString({ min: 2, max: 255 }).optional(),
   email: z.string().email().optional(),
-  role: z.enum(['manager', 'coach', 'receptionist']).optional(),
+  role: z.enum(['manager', 'coach', 'receptionist', 'accountant']).optional(),
   phone: sanitizedString({ max: 50 }).optional().or(z.literal('')),
   salary: z.number().min(0).optional(),
   is_active: z.boolean().optional(),
@@ -1000,6 +1000,11 @@ export const createManualInvoiceSchema = z.object({
     quantity: z.number().positive().max(10000).optional(),
     unit_price: z.number().min(0).max(100000000),
   })).min(1).max(50),
+});
+
+/** إلغاء فاتورة: السبب إلزامي — الفاتورة الملغاة تفضل في السجل للأبد. */
+export const cancelInvoiceSchema = z.object({
+  reason: z.string().trim().min(3).max(500),
 });
 
 export const markInvoicePaidSchema = z.object({

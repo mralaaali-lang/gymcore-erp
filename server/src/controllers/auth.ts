@@ -10,6 +10,7 @@ import { sendPasswordResetEmail } from '../services/email';
 import { issueLoginCode, sendLoginCode } from '../services/loginCode';
 import { whatsapp } from '../services/whatsapp';
 import type { TokenPayload } from '../middleware/auth';
+import { defaultPermissionsFor, isStaffRole, STAFF_ROLES } from '../auth/permissions';
 
 const JWT_SECRET = process.env.JWT_SECRET as string;
 const ACCESS_TOKEN_EXPIRY = '5m';
@@ -55,7 +56,7 @@ export const getAuthMe = async (req: Request, res: Response): Promise<void> => {
         return;
       }
       const gym = await gymBrief(r.rows[0].gym_id);
-      res.json({ user: { id: r.rows[0].id, full_name: r.rows[0].full_name, role: 'member', gym_id: r.rows[0].gym_id }, gym });
+      res.json({ user: { id: r.rows[0].id, full_name: r.rows[0].full_name, role: 'member', permissions: defaultPermissionsFor('member'), gym_id: r.rows[0].gym_id }, gym });
       return;
     }
     const r = await query(
@@ -67,7 +68,11 @@ export const getAuthMe = async (req: Request, res: Response): Promise<void> => {
       return;
     }
     const gym = await gymBrief(r.rows[0].gym_id);
-    res.json({ user: r.rows[0], gym });
+    // The permission list lets the web app hide what the API would refuse.
+    // It is a convenience mirror, never the authority: every endpoint checks
+    // again on the server.
+    const permissions = defaultPermissionsFor(r.rows[0].role);
+    res.json({ user: { ...r.rows[0], permissions }, gym });
   } catch (error) {
     logger.error('auth/me failed', { error: (error as Error).message });
     res.status(500).json({ error: 'Internal server error.' });
@@ -570,6 +575,11 @@ export const createStaffAccount = async (req: Request, res: Response): Promise<v
 
   if (creator_role !== 'manager') {
     res.status(403).json({ error: 'Only gym managers can create staff accounts.' });
+    return;
+  }
+
+  if (!isStaffRole(role)) {
+    res.status(400).json({ error: `Invalid role. Allowed: ${STAFF_ROLES.join(', ')}.` });
     return;
   }
 

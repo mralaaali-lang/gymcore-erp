@@ -50,7 +50,7 @@ const PAGE_LIMIT = 100;
 const QUICK_ADD_ACCENT = 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100';
 
 export default function ExpensesPage() {
-  const { language, role, gymProfile } = useApp();
+  const { language, can, gymProfile } = useApp();
   const { showToast } = useToast();
   const queryClient = useQueryClient();
   const rtl = language === 'ar';
@@ -177,7 +177,7 @@ export default function ExpensesPage() {
             <FileText size={15} />
             {rtl ? 'تصدير PDF' : 'Export PDF'}
           </button>
-          {role === 'gym-admin' && (
+          {can('expenses.manage') && (
             <button
               onClick={() => setShowModal(true)}
               className="inline-flex items-center gap-1.5 text-sm font-bold text-white bg-red-500 hover:bg-red-600 rounded-xl px-4 py-2 shadow-sm transition min-h-[44px]"
@@ -251,7 +251,7 @@ export default function ExpensesPage() {
             accent="gray"
             title={rtl ? 'لا توجد مصروفات في الفترة المحددة' : 'No expenses in the selected range'}
             description={rtl ? 'غيّر الفلاتر أو أضِف مصروفًا جديدًا.' : 'Change the filters, or add a new expense.'}
-            actions={role === 'gym-admin' ? (
+            actions={can('expenses.manage') ? (
               <button
                 onClick={() => setShowModal(true)}
                 className="inline-flex items-center gap-1.5 text-sm font-bold text-white bg-red-500 hover:bg-red-600 rounded-xl px-4 py-2 shadow-sm transition min-h-[44px]"

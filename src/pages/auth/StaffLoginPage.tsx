@@ -10,6 +10,7 @@ import { ROLE_MAP } from '../../types';
 const STAFF_ROLE_ROUTE: Record<string, string> = {
   trainer: '/trainer/dashboard',
   reception: '/reception/dashboard',
+  accountant: '/admin/reports/financial',
 };
 
 /**

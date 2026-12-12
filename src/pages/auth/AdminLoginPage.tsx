@@ -30,6 +30,7 @@ import { ROLE_MAP } from '../../types';
 const ADMIN_ROLE_ROUTE: Record<string, string> = {
   'super-admin': '/super-admin/dashboard',
   'gym-admin': '/admin/dashboard',
+  accountant: '/admin/reports/financial',
 };
 
 type IconType = LucideIcon;
@@ -162,7 +163,7 @@ export default function AdminLoginPage() {
       setTokens(data.access_token, data.refresh_token);
       const backendRole = data.user?.role || '';
 
-      if (backendRole !== 'manager') {
+      if (backendRole !== 'manager' && backendRole !== 'accountant') {
         setLoading(false);
         showToast(t('auth.wrongScreenStaffToAdmin'), 'error');
         return;
