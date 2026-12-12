@@ -11,6 +11,7 @@ import PageLoader from '../../components/shared/PageLoader';
 import Skeleton from '../../components/shared/Skeleton';
 import Card from '../../components/ui/Card';
 import StatusBadge from '../../components/ui/StatusBadge';
+import Icon from '../../components/ui/Icon';
 
 // §34ج — Discounts/Payment Forms/Growth/Settings removed: they only rendered
 // a "قيد التطوير" card; they return when real screens exist.
@@ -159,7 +160,7 @@ export default function BillingOverview() {
           </div>
         ) : (
           <div className="text-center py-8 text-gray-500">
-            <span className="material-symbols-outlined text-4xl block mb-2">payments</span>
+            <Icon name="payments" size={36} className="block mb-2" />
             <p className="text-sm">{rtl ? 'لا توجد مدفوعات حديثة' : 'No recent payments'}</p>
           </div>
         )}
@@ -184,7 +185,7 @@ export default function BillingOverview() {
         <Card><PageLoader /></Card>
       ) : offers.length === 0 ? (
         <Card className="text-center py-12 text-gray-500">
-          <span className="material-symbols-outlined text-4xl block mb-2">autorenew</span>
+          <Icon name="autorenew" size={36} className="block mb-2" />
           <p className="text-sm">{rtl ? 'لا توجد باقات معرفة' : 'No membership plans defined'}</p>
         </Card>
       ) : (
@@ -230,7 +231,7 @@ export default function BillingOverview() {
             <PageLoader />
           ) : !latestSession ? (
             <div className="text-center py-8 text-gray-500">
-              <span className="material-symbols-outlined text-4xl block mb-2">point_of_sale</span>
+              <Icon name="point_of_sale" size={36} className="block mb-2" />
               <p className="text-sm">{rtl ? 'لا توجد جلسات صندوق' : 'No cashbox sessions'}</p>
             </div>
           ) : (
@@ -261,7 +262,7 @@ export default function BillingOverview() {
             <PageLoader />
           ) : expenses.length === 0 ? (
             <div className="text-center py-8 text-gray-500">
-              <span className="material-symbols-outlined text-4xl block mb-2">receipt</span>
+              <Icon name="receipt" size={36} className="block mb-2" />
               <p className="text-sm">{rtl ? 'لا توجد مصاريف مسجلة' : 'No expenses recorded'}</p>
             </div>
           ) : (

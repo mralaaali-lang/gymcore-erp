@@ -53,7 +53,17 @@ import {
   Envelope,
   FirstAid,
   GenderNeuter,
-  Palette
+  Palette,
+  CalendarPlus,
+  CaretLeft,
+  DownloadSimple,
+  FloppyDisk,
+  Globe,
+  Image,
+  Package,
+  SignIn,
+  User,
+  Warning
 } from '@phosphor-icons/react';
 
 /**
@@ -130,6 +140,21 @@ const ICONS: Record<string, PhosphorIcon> = {
   pay: CreditCard,
   plan: Certificate,
   theme: Palette,
+  download: DownloadSimple,
+  upload: UploadSimple,
+  warning: Warning,
+  calendar_add_on: CalendarPlus,
+  login: SignIn,
+  image: Image,
+  web: Globe,
+  autorenew: ArrowsClockwise,
+  point_of_sale: Storefront,
+  receipt: Receipt,
+  arrow_forward_ios: CaretLeft,
+  person: User,
+  package_2: Package,
+  save: FloppyDisk,
+  add_a_photo: Camera,
 };
 
 export interface IconProps {
