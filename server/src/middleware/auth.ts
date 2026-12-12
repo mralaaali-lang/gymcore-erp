@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
-import pool from '../config/database';
+import pool, { query } from '../config/database';
+import { type GymRole, isStaffRole } from '../auth/permissions';
 import logger from '../config/logger';
 import { setTenantGymId } from '../config/tenantContext';
 
@@ -8,7 +9,7 @@ export interface TokenPayload {
   staff_user_id?: string;
   member_id?: string;
   gym_id: string;
-  role: 'manager' | 'receptionist' | 'coach' | 'member';
+  role: GymRole;
   jti?: string;
 }
 
@@ -16,6 +17,8 @@ declare global {
   namespace Express {
     interface Request {
       staff?: TokenPayload;
+      /** Actor name for the audit log. */
+      actorName?: string;
     }
   }
 }
@@ -37,6 +40,10 @@ export const authenticateAndIsolateTenant = async (req: Request, res: Response, 
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET as string) as TokenPayload;
+    if (!decoded.gym_id || (!decoded.staff_user_id && (!decoded.member_id || decoded.role !== 'member'))) {
+      res.status(401).json({ error: 'Invalid identity.' });
+      return;
+    }
     req.staff = decoded;
 
     if (decoded.gym_id) {
@@ -45,16 +52,36 @@ export const authenticateAndIsolateTenant = async (req: Request, res: Response, 
 
     // Verify staff + gym still active on every request (TOCTOU prevention)
     if (decoded.staff_user_id) {
-      const result = await pool.query(
-        `SELECT s.is_active AS staff_active, g.is_active AS gym_active
+      const result = await query(
+        `SELECT s.role, s.full_name, s.is_active AS staff_active, g.is_active AS gym_active
          FROM staff_users s JOIN gyms g ON s.gym_id = g.id
-         WHERE s.id = $1 AND s.gym_id = $2`,
+         WHERE s.id = $1 AND s.gym_id = $2 AND s.deleted_at IS NULL`,
         [decoded.staff_user_id, decoded.gym_id]
       );
       if (result.rows.length === 0 || !result.rows[0].staff_active || !result.rows[0].gym_active) {
         res.status(403).json({ error: 'Access denied. Account or gym is deactivated.' });
         return;
       }
+      const { role, full_name } = result.rows[0];
+      if (!isStaffRole(role)) {
+        res.status(403).json({ error: 'Access denied. Unknown staff role.' });
+        return;
+      }
+      req.staff = { ...decoded, role, member_id: undefined };
+      req.actorName = full_name;
+    }
+
+    if (req.staff.role === 'member') {
+      const member = await query(
+        `SELECT m.full_name FROM members m JOIN gyms g ON g.id = m.gym_id
+         WHERE m.id = $1 AND m.gym_id = $2 AND m.deleted_at IS NULL AND NOT m.is_blacklisted AND g.is_active`,
+        [req.staff.member_id, req.staff.gym_id]
+      );
+      if (!member.rows.length) {
+        res.status(403).json({ error: 'Access denied. Account or gym is deactivated.' });
+        return;
+      }
+      req.actorName = member.rows[0].full_name;
     }
 
     // Check if this specific session (jti) has been revoked

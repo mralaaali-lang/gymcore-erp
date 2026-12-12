@@ -12,6 +12,7 @@ import Icon from '../../../components/ui/Icon';
 
 const roleLabels: Record<string, string> = {
   manager: 'مدير',
+  accountant: 'محاسب',
   coach: 'مدرب',
   receptionist: 'استقبال',
 };
@@ -25,12 +26,14 @@ function roleVariant(role: string): 'success' | 'warning' | 'error' | 'neutral' 
 const roleOptions = [
   { value: 'manager', label: 'مدير' },
   { value: 'coach', label: 'مدرب' },
+  { value: 'accountant', label: 'محاسب' },
   { value: 'receptionist', label: 'استقبال' },
 ];
 
 const FILTERS = [
   { value: 'all', labelAr: 'الكل', labelEn: 'All' },
   { value: 'manager', labelAr: 'المديرون', labelEn: 'Managers' },
+  { value: 'accountant', labelAr: 'المحاسبون', labelEn: 'Accountants' },
   { value: 'coach', labelAr: 'المدربون', labelEn: 'Trainers' },
   { value: 'receptionist', labelAr: 'الاستقبال', labelEn: 'Reception' },
 ];
@@ -54,7 +57,7 @@ export default function StaffDirectory() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState('manager');
+  const [role, setRole] = useState('receptionist');
   const [phone, setPhone] = useState('');
   const [salary, setSalary] = useState('');
   const [commission, setCommission] = useState('');

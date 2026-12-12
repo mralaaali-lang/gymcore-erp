@@ -202,7 +202,7 @@ export const createSubscription = async (req: Request, res: Response): Promise<v
     // End date derived from the plan unless the manager pinned one.
     const computedEnd = new Date(`${start_date}T00:00:00`);
     computedEnd.setDate(computedEnd.getDate() + Number(offer.duration_days));
-    const finalEnd = end_date || computedEnd.toISOString().split('T')[0];
+    const finalEnd = (req.staff?.role === 'manager' && end_date) || computedEnd.toISOString().split('T')[0];
     if (finalEnd <= start_date) {
       res.status(400).json({ error: 'End date must be after the start date.' });
       return;

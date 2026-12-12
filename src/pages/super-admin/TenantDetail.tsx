@@ -19,6 +19,16 @@ import ManualInvoiceModal from '../../components/shared/ManualInvoiceModal';
  * قبل كده كل دي كانت متفرقة على شاشات المنصة أو غير متاحة أصلًا.
  */
 const TABS = ['overview', 'invoices', 'contracts'] as const;
+
+/** حالات الفواتير بالعربي — الحالة الخام من القاعدة ما تظهرش للمستخدم. */
+const INVOICE_STATUS_AR: Record<string, string> = {
+  pending: 'معلّقة',
+  paid: 'مسددة',
+  partial: 'مدفوعة جزئيًا',
+  overdue: 'متأخرة',
+  cancelled: 'ملغاة',
+  refunded: 'مرتجعة',
+};
 type Tab = (typeof TABS)[number];
 
 export default function TenantDetail() {
@@ -314,7 +324,7 @@ export default function TenantDetail() {
                       <td className="p-3 font-mono font-semibold" dir="ltr">
                         {Number(inv.total_amount ?? 0).toFixed(2)} {inv.currency}
                       </td>
-                      <td className="p-3">{inv.status}</td>
+                      <td className="p-3">{INVOICE_STATUS_AR[inv.status] ?? inv.status}</td>
                       <td className="p-3" dir="ltr">{inv.due_date ? formatDate(inv.due_date) : '—'}</td>
                       <td className="p-3" dir="ltr">{inv.paid_at ? formatDate(inv.paid_at) : '—'}</td>
                     </tr>

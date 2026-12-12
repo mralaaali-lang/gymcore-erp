@@ -32,7 +32,7 @@ import {
   listBillingPlans, createBillingPlan, updateBillingPlan, deleteBillingPlan,
   setPlanDiscount, togglePlanDiscount, deletePlanDiscount,
   listInvoices, getBillingSummary, initiateFawryPayment,
-  createManualInvoice, exportInvoicesCsv,
+  createManualInvoice, exportInvoicesCsv, cancelInvoice,
   createCustomPlan, listCustomPlans,
   setTrialPeriod, listTrials,
   setAutoUpgradeRule, listAutoUpgradeRules, deleteAutoUpgradeRule,
@@ -83,7 +83,7 @@ import {
   createGymSchema, setGymActiveSchema,
   createPlatformAdminSchema, updatePlatformAdminSchema,
   createBillingPlanSchema, updateBillingPlanSchema, initiateFawryPaymentSchema,
-  createManualInvoiceSchema,
+  createManualInvoiceSchema, cancelInvoiceSchema,
   setPlanDiscountSchema, togglePlanDiscountSchema,
   createCouponSchema, updateCouponSchema, validateCouponInputSchema,
   updateTicketStatusSchema, createBroadcastSchema,
@@ -242,6 +242,7 @@ router.post('/billing/contracts/:id/items', validate(addContractItemSchema), add
 router.patch('/billing/contract-items/:id', validate(updateContractItemSchema), updateContractItem);
 router.post('/billing/contract-items/:id/cancel', cancelContractItem);
 router.post('/billing/invoices/:id/mark-paid', validate(markInvoicePaidSchema), markInvoicePaid);
+router.post('/billing/invoices/:id/cancel', validate(cancelInvoiceSchema), cancelInvoice);
 
 // §40: رؤى المنصة الحية + طابور الإيقاف + تدقيق المنصة
 router.get('/overview', getPlatformOverview);

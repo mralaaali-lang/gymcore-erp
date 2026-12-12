@@ -4,6 +4,8 @@ import logger from '../config/logger';
 import bcrypt from 'bcrypt';
 import { generateLoginCode, hashLoginCode, issueLoginCode, issueLoginCodes, sendLoginCode } from '../services/loginCode';
 import { whatsapp } from '../services/whatsapp';
+import { isStaffRole, STAFF_ROLES } from '../auth/permissions';
+import { auditFromRequest } from '../services/audit';
 
 // === STAFF / USERS ===
 export const listStaff = async (req: Request, res: Response) => {
@@ -34,22 +36,16 @@ export const getStaff = async (req: Request, res: Response) => {
   } catch (e: any) { logger.error('getStaff failed', { error: e.message }); res.status(500).json({ error: 'Internal error' }); }
 };
 
-// Roles a gym manager is allowed to create (single gym-admin role model:
-// managers may onboard managers, coaches and receptionists alike).
-const MANAGER_CREATABLE_ROLES = new Set(['manager', 'coach', 'receptionist']);
-
 export const createStaff = async (req: Request, res: Response) => {
   const { full_name, email, password, role, phone, salary, commission_pct, pin, ...profile } = req.body;
   const gym_id = req.staff?.gym_id;
-  const creatorRole = req.staff?.role;
 
-  if (creatorRole === 'manager' && !MANAGER_CREATABLE_ROLES.has(role)) {
-    res.status(403).json({
-      error: 'Invalid role. Allowed: manager, coach, receptionist.',
+  if (!isStaffRole(role)) {
+    res.status(400).json({
+      error: `Invalid role. Allowed: ${STAFF_ROLES.join(', ')}.`,
     });
     return;
   }
-
   try {
     const salt = await bcrypt.genSalt(12);
     const password_hash = await bcrypt.hash(password, salt);
@@ -83,6 +79,7 @@ export const createStaff = async (req: Request, res: Response) => {
         p.housing_allowance ?? 0, p.transport_allowance ?? 0, p.other_allowance ?? 0,
         p.annual_leave_days ?? 21, p.sick_leave_days ?? 7, p.monthly_leave_days ?? 2, loginCodeHash]
     );
+    await auditFromRequest(req, 'إنشاء حساب موظف', { permission: 'staff.manage', details: { staff_id: r.rows[0].id, role } });
     // `login_code` is the only time this code exists in plaintext — the caller
     // has to show it to the manager right now or it is gone for good.
     res.status(201).json({ data: { ...r.rows[0], login_code: loginCode } });
@@ -118,6 +115,37 @@ export const updateStaff = async (req: Request, res: Response) => {
   const { full_name, email, role, phone, salary, is_active, commission_pct, pin, ...profile } = req.body;
   const gym_id = req.staff?.gym_id;
   try {
+    let roleChange: { staff_id: string; from: string; to: string } | undefined;
+    // ── Role changes: nobody widens their own authority ────────────────
+    if (role !== undefined && role !== null) {
+      if (!isStaffRole(role)) {
+        res.status(400).json({ error: `Invalid role. Allowed: ${STAFF_ROLES.join(', ')}.` });
+        return;
+      }
+      const current = await query(
+        `SELECT id, role, full_name FROM staff_users WHERE id = $1 AND gym_id = $2`,
+        [id, gym_id]
+      );
+      if (current.rows.length === 0) { res.status(404).json({ error: 'Staff not found' }); return; }
+
+      const currentRole = current.rows[0].role as string;
+      if (currentRole !== role) {
+        // 1) Never your own role — that is the classic self-promotion path.
+        if (id === req.staff?.staff_user_id) {
+          await auditFromRequest(req, 'محاولة تغيير دوره بنفسه', {
+            permission: 'staff.manage',
+            result: 'denied',
+            details: { attempted_role: role },
+          });
+          res.status(403).json({
+            error: 'You cannot change your own role.',
+            code: 'SELF_ESCALATION_BLOCKED',
+          });
+          return;
+        }
+        roleChange = { staff_id: id, from: currentRole, to: role };
+      }
+    }
     const sets: string[] = [
       'full_name=COALESCE($1,full_name)', 'email=COALESCE($2,email)', 'role=COALESCE($3,role)',
       'phone=COALESCE($4,phone)', 'salary=COALESCE($5,salary)', 'is_active=COALESCE($6,is_active)',
@@ -157,6 +185,7 @@ export const updateStaff = async (req: Request, res: Response) => {
       [...vals, id, gym_id]
     );
     if (r.rows.length === 0) { res.status(404).json({ error: 'Staff not found' }); return; }
+    await auditFromRequest(req, roleChange ? 'تغيير دور موظف' : 'تعديل حساب موظف', { permission: 'staff.manage', details: roleChange ?? { staff_id: id } });
     res.json({ data: r.rows[0] });
   } catch (e: any) { logger.error('updateStaff failed', { error: e.message }); res.status(500).json({ error: 'Internal error' }); }
 };
@@ -194,6 +223,7 @@ export const deleteStaff = async (req: Request, res: Response) => {
     }
 
     await query(`DELETE FROM staff_users WHERE id = $1 AND gym_id = $2`, [id, gym_id]);
+    await auditFromRequest(req, 'حذف حساب موظف', { permission: 'staff.manage', details: { staff_id: id } });
     res.status(204).send();
   } catch (e: any) {
     if (e.code === '23503') {
@@ -218,7 +248,7 @@ export const deleteStaff = async (req: Request, res: Response) => {
 export const listTrainers = async (req: Request, res: Response) => {
   const gym_id = req.staff?.gym_id;
   try {
-    const r = await query(`SELECT id, full_name, email, phone, salary FROM staff_users WHERE gym_id=$1 AND role='coach' AND is_active=true ORDER BY full_name`, [gym_id]);
+    const r = await query(`SELECT id, full_name FROM staff_users WHERE gym_id=$1 AND role='coach' AND is_active=true ORDER BY full_name`, [gym_id]);
     res.json({ data: r.rows });
   } catch (e: any) { logger.error('listTrainers failed', { error: e.message }); res.status(500).json({ error: 'Internal error' }); }
 };

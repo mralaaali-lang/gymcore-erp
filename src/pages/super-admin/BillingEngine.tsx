@@ -12,7 +12,7 @@ import {
   initiateFawryPayment,
   listAddons, createAddon, updateAddon, deleteAddon,
   listGymAddons, grantGymAddon, cancelGymAddon,
-  listPlatformGyms, downloadInvoicesCsv,
+  listPlatformGyms, downloadInvoicesCsv, cancelInvoice,
   type BillingPlan, type BillingPlanInput, type BillingInvoice, type PlanModules,
   type BillingCoupon, type CouponInput, type CouponType, type CouponTier,
   type BillingAddon, type GymAddon, type PlatformGym,
@@ -218,6 +218,8 @@ export default function BillingEngine() {
   const [showFawryModal, setShowFawryModal] = useState(false);
   const [fawryInvoice, setFawryInvoice] = useState<BillingInvoice | null>(null);
   const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
+  const [cancelTarget, setCancelTarget] = useState<BillingInvoice | null>(null);
+  const [cancelReason, setCancelReason] = useState('');
   const [exportingInvoices, setExportingInvoices] = useState(false);
   const [fawryResult, setFawryResult] = useState<{ ref: string; url: string } | null>(null);
 
@@ -957,6 +959,21 @@ export default function BillingEngine() {
     </div>
   );
 
+  const cancelInvoiceMutation = useMutation({
+    mutationFn: (payload: { id: string; reason: string }) => cancelInvoice(payload.id, payload.reason),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['billing-invoices'] });
+      queryClient.invalidateQueries({ queryKey: ['platform', 'gym'] });
+      showToast(
+        t(`Invoice ${res.data.invoice_number} cancelled`, `تم إلغاء الفاتورة ${res.data.invoice_number}`),
+        'success'
+      );
+      setCancelTarget(null);
+      setCancelReason('');
+    },
+    onError: (error) => showToast(apiMessage(error, t('Failed to cancel the invoice', 'فشل إلغاء الفاتورة')), 'error'),
+  });
+
   // ── Render: Invoices ──────────────────────────────────
   const exportInvoices = async () => {
     setExportingInvoices(true);
@@ -1041,16 +1058,27 @@ export default function BillingEngine() {
                     </td>
                     <td className="p-4 text-sm text-muted-foreground" dir="ltr">{formatDate(inv.due_date)}</td>
                     <td className="p-4">
-                      {inv.status === 'pending' && (
-                        <button
-                          type="button"
-                          disabled={fawryMutation.isPending}
-                          onClick={() => handleFawryPayment(inv)}
-                          className={BTN_SECONDARY}
-                        >
-                          {t('Pay via Fawry', 'دفع عبر فوري')}
-                        </button>
-                      )}
+                      <div className="flex flex-wrap items-center gap-2">
+                        {inv.status === 'pending' && (
+                          <button
+                            type="button"
+                            disabled={fawryMutation.isPending}
+                            onClick={() => handleFawryPayment(inv)}
+                            className={BTN_SECONDARY}
+                          >
+                            {t('Pay via Fawry', 'دفع عبر فوري')}
+                          </button>
+                        )}
+                        {(inv.status === 'pending' || inv.status === 'overdue') && (
+                          <button
+                            type="button"
+                            onClick={() => { setCancelTarget(inv); setCancelReason(''); }}
+                            className={BTN_SECONDARY}
+                          >
+                            {t('Cancel', 'إلغاء')}
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -2038,6 +2066,54 @@ export default function BillingEngine() {
       {renderDiscountModal()}
       {renderCouponModal()}
       {renderFawryModal()}
+      {cancelTarget && (
+        <Modal
+          open
+          onClose={() => { if (!cancelInvoiceMutation.isPending) { setCancelTarget(null); setCancelReason(''); } }}
+          size="md"
+          disableDismiss={cancelInvoiceMutation.isPending}
+          title={
+            <span className="flex items-center gap-2">
+              <Trash size={20} className="text-destructive" />
+              <span>{t('Cancel invoice', 'إلغاء فاتورة')}</span>
+            </span>
+          }
+          description={t(
+            `Invoice ${cancelTarget.invoice_number} stays in the record with the status "cancelled". The number is never reused.`,
+            `الفاتورة ${cancelTarget.invoice_number} هتفضل في السجل بحالة «ملغاة»، والرقم مايتعادش استخدامه.`
+          )}
+          footer={
+            <>
+              <button
+                type="button"
+                onClick={() => { setCancelTarget(null); setCancelReason(''); }}
+                className={BTN_SECONDARY}
+                disabled={cancelInvoiceMutation.isPending}
+              >
+                {t('Keep it', 'رجوع')}
+              </button>
+              <button
+                type="button"
+                onClick={() => cancelInvoiceMutation.mutate({ id: cancelTarget.id, reason: cancelReason.trim() })}
+                disabled={cancelReason.trim().length < 3 || cancelInvoiceMutation.isPending}
+                className={BTN_PRIMARY}
+              >
+                {cancelInvoiceMutation.isPending ? t('Cancelling...', 'جاري الإلغاء...') : t('Cancel invoice', 'تأكيد الإلغاء')}
+              </button>
+            </>
+          }
+        >
+          <label className={LABEL_CLASS} htmlFor="invoice-cancel-reason">{t('Why is it cancelled?', 'سبب الإلغاء')}</label>
+          <textarea
+            id="invoice-cancel-reason"
+            value={cancelReason}
+            onChange={(e) => setCancelReason(e.target.value)}
+            rows={3}
+            className={FIELD_CLASS}
+            placeholder={t('e.g. created by mistake — wrong gym', 'مثال: اتعملت بالغلط على الصالة الغلط')}
+          />
+        </Modal>
+      )}
       <ManualInvoiceModal
         open={invoiceModalOpen}
         onClose={() => setInvoiceModalOpen(false)}

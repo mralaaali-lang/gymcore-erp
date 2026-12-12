@@ -85,3 +85,9 @@ flowchart TB
 - المخطط أعلاه Mermaid خام: عدّل العقد/الحواف ثم تحقق بالعرض في GitHub (Markdown native) أو في `ARCH_MAP.html` (يضم نفس المخطط عبر mermaid CDN).
 - لا تُضف مربعًا لمنطق غير موجود في الكود؛ كل عقدة يجب أن يكون لها مسار مرجعي في الجداول أعلاه.
 - التوثيق التفصيلي لكل milestone يبقى في `LOCAL_TESTING_REPORT.md` و`TODO.md`؛ هذا الملف للحالة الراهنة فقط بلا تاريخ ولا خارطة طريق.
+
+### Gym staff access and activity
+
+The tenant API checks a fixed capability matrix in `server/src/auth/permissions.ts` for the gym manager, receptionist, coach, accountant, and member. This is separate from platform administration and independent of other products. Staff role checks use the current `staff_users` role. Coach member and attendance queries additionally require a current assignment in that gym. Member portal endpoints use the signed-in member's identity. Existing plan limits still apply independently of role.
+
+The manager can assign staff roles, but cannot change their own role. There is no endpoint for modifying a role's capabilities. `/admin/users?tab=roles` displays the matrix and `?tab=audit` displays gym activity. Migration `090_roles_and_permissions.sql` adds the accountant role and actor metadata to the existing activity log without rewriting historical rows. Authorization refusals and successful capability-gated JSON writes are recorded where this router handles them; this is not a complete trace of every HTTP request.

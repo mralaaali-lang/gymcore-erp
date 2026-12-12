@@ -92,6 +92,7 @@ const iconMap: Record<string, PhosphorIcon> = {
 const ROLE_BASE: Record<UserRole, string> = {
   'super-admin': '/super-admin',
   'gym-admin': '/admin',
+  accountant: '/admin',
   'trainer': '/trainer',
   'reception': '/reception',
   'player': '/player',
@@ -129,7 +130,7 @@ function groupNavItems(items: NavItem[]): NavGroup[] {
 }
 
 export default function Sidebar({ items }: SidebarProps) {
-  const { isSidebarOpen, toggleSidebar, role, language, logout, gymProfile } = useApp();
+  const { isSidebarOpen, toggleSidebar, role, language, logout, gymProfile, can } = useApp();
   const { t } = useTranslation();
   const location = useLocation();
   const rtl = language === 'ar';
@@ -179,6 +180,7 @@ export default function Sidebar({ items }: SidebarProps) {
   const feats = gymProfile?.features;
   const filteredItems = items.filter((item) =>
     item.roles.some((r) => r === role) &&
+    (!item.permission || can(item.permission)) &&
     (!item.requiresFeatures ||
       !Array.isArray(feats) ||
       item.requiresFeatures.every((k) => feats.includes(k)))
@@ -262,7 +264,7 @@ export default function Sidebar({ items }: SidebarProps) {
         }`}
       >
       <div className="py-4 px-4 flex items-center gap-2.5 border-b border-gray-100 shrink-0">
-        <NavLink to={`${ROLE_BASE[role]}/dashboard`} className="flex items-center gap-2.5 min-w-0">
+        <NavLink to={role === 'accountant' ? '/admin/reports/financial' : `${ROLE_BASE[role]}/dashboard`} className="flex items-center gap-2.5 min-w-0">
           <div
             className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-lg shadow-lg shrink-0"
             style={{ background: `linear-gradient(135deg, ${brandColor}, ${brandColor}99)`, boxShadow: `0 8px 16px -4px ${brandColor}55` }}
