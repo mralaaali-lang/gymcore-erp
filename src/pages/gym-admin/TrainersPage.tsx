@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import PasswordField from '../../components/ui/PasswordField';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Users, UserCheck, Clock, Ticket, Plus, Phone, Percent, Wallet, X } from '@phosphor-icons/react';
@@ -331,7 +332,7 @@ export default function TrainersPage() {
             </div>
             <div>
               <label className="block text-sm font-semibold text-gray-500 mb-1.5">{rtl ? 'كلمة المرور' : 'Password'} *</label>
-              <input type="password" dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} />
+              <PasswordField dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} />
             </div>
             <div>
               <label className="block text-sm font-semibold text-gray-500 mb-1.5">{rtl ? 'الهاتف' : 'Phone'}</label>

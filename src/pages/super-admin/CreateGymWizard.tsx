@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useApp } from '../../context/GymBrandContext';
 import { suggestedOwnerEmail, PLATFORM_ACCOUNT_DOMAIN } from '../../utils/platformAccount';
+import PasswordField from '../../components/ui/PasswordField';
 import { useToast } from '../../context/ToastContext';
 import {
   createPlatformGym,
@@ -205,11 +206,16 @@ export default function CreateGymWizard() {
       const axiosErr = err as {
         response?: { data?: { error?: string; details?: Array<{ field?: string; message?: string }> } };
       };
+      // اسم الحقل والرسالة الاتنين عربي من السيرفر — من غير مفتاح إنجليزي.
       const raw = axiosErr?.response?.data;
       const details = Array.isArray(raw?.details)
-        ? (raw!.details as Array<{ field?: string; message?: string }>)
-            .filter((d) => d && (d.field || d.message))
-            .map((d) => `${d.field || ''}${d.field ? ': ' : ''}${d.message || ''}`)
+        ? (raw!.details as Array<{ field?: string; label?: string; message?: string }>)
+            .map((d) => {
+              const label = (d.label || '').trim();
+              const message = (d.message || '').trim();
+              return message ? (label ? `${label}: ${message}` : message) : '';
+            })
+            .filter(Boolean)
             .join(' · ')
         : '';
       setError(details || raw?.error || (isRtl ? 'فشل حفظ بيانات النادي' : 'Failed to save gym'));
@@ -227,8 +233,31 @@ export default function CreateGymWizard() {
 
     // In edit mode, manager credentials are NOT required (gym already has a manager)
     if (!isEditMode) {
-      if (!form.owner_full_name || !form.owner_email || !form.owner_password) {
-        setError(isRtl ? 'يجب إدخال بيانات المدير' : 'Manager name, email, and password are required');
+      // تحقق عربي قبل ما الطلب يروح للسيرفر: رسائل المتصفح الافتراضية إنجليزي،
+      // والخطأ لازم يقول للحقل الغلط باسمه العربي.
+      if (!form.owner_full_name || !form.owner_full_name.trim()) {
+        setError(isRtl ? 'اسم المدير مطلوب' : 'Manager name is required');
+        return;
+      }
+      if (!form.owner_email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.owner_email)) {
+        setError(isRtl ? 'بريد المدير الإلكتروني غير صحيح' : "Manager's email is invalid");
+        return;
+      }
+      const pw = form.owner_password || '';
+      if (pw.length < 8) {
+        setError(isRtl ? 'كلمة مرور المدير: لازم 8 حروف على الأقل' : 'Manager password: at least 8 characters');
+        return;
+      }
+      if (!/[A-Z]/.test(pw)) {
+        setError(isRtl ? 'كلمة مرور المدير: لازم حرف كبير واحد على الأقل (A-Z)' : 'Manager password: needs one uppercase letter');
+        return;
+      }
+      if (!/[a-z]/.test(pw)) {
+        setError(isRtl ? 'كلمة مرور المدير: لازم حرف صغير واحد على الأقل (a-z)' : 'Manager password: needs one lowercase letter');
+        return;
+      }
+      if (!/[0-9]/.test(pw)) {
+        setError(isRtl ? 'كلمة مرور المدير: لازم رقم واحد على الأقل' : 'Manager password: needs one number');
         return;
       }
     }
@@ -372,8 +401,7 @@ export default function CreateGymWizard() {
             </div>
             <div>
               <label className={labelCls}>{isRtl ? 'كلمة المرور المؤقتة' : 'Temporary Password'} *</label>
-              <input
-                type="password"
+              <PasswordField
                 dir="ltr"
                 value={form.owner_password}
                 onChange={(e) => update('owner_password', e.target.value)}

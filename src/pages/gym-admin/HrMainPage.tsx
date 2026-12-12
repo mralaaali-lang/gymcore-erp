@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import PasswordField from '../../components/ui/PasswordField';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Users, UserCheck, UserMinus as UserX, Wallet, Plus, Clock, Trash as Trash2, Pencil, Eye, FileText, Bank as Banknote, Key } from '@phosphor-icons/react';
@@ -354,7 +355,7 @@ export default function HrMainPage() {
               {activeList.map((s) => <option key={s.id} value={s.id}>{s.full_name}</option>)}
             </select>
             <label className="mt-2 block text-sm font-semibold text-gray-500">PIN</label>
-            <input type="password" inputMode="numeric" dir="ltr" value={selfPin} onChange={(e) => setSelfPin(e.target.value.replace(/\D/g, '').slice(0, 8))}
+            <PasswordField inputMode="numeric" dir="ltr" value={selfPin} onChange={(e) => setSelfPin(e.target.value.replace(/\D/g, '').slice(0, 8))}
               className="w-full h-11 px-3 rounded-xl border border-gray-200 text-sm text-center tracking-[0.5em] outline-none" placeholder="••••" />
           </div>
         </Modal>
