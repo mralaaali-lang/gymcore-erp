@@ -50,7 +50,7 @@ import {
   getMemberById,
   createMember,
   updateMember,
-  blacklistMember,
+  blacklistMember, unblacklistMember,
   resetMemberPin,
   cancelSubscription,
   memberLoginCodesBulk,
@@ -278,6 +278,7 @@ router.get('/api/members/:id', requirePermission('members.view'), getMemberById)
 router.post('/api/members', requirePermission('members.create'), planGuard({ checkMembers: true }), validate(createMemberSchema), createMember);
 router.put('/api/members/:id', requirePermission('members.edit'), validate(updateMemberSchema), updateMember);
 router.put('/api/members/:id/blacklist', requirePermission('members.blacklist'), validate(blacklistMemberSchema), blacklistMember);
+router.put('/api/members/:id/unblacklist', requirePermission('members.blacklist'), unblacklistMember);
 // رمز الدخول غير قابل للاسترجاع (هاش فقط) — التوليد من جديد هو الطريق الصادق الوحيد.
 router.post('/api/members/:id/pin-reset', requirePermission('members.codes'), resetMemberPin);
 // الحشد: توليد أكواد الدخول الناقصة على دفعات (bcrypt مقيس 157ms/كود)، أي

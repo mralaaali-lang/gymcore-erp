@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { useApp } from '../../context/GymBrandContext';
 import { useToast } from '../../context/ToastContext';
-import { getMember, getCustomer360, updateMember, resetMemberPin, uploadMemberPhoto, type Customer360Data } from '../../services/api';
+import { getMember, getCustomer360, updateMember, resetMemberPin, uploadMemberPhoto, blacklistMember, unblacklistMember, type Customer360Data } from '../../services/api';
 import PageLoader from '../../components/shared/PageLoader';
 import Modal from '../../components/shared/Modal';
 import UnifiedTabs from '../../components/shared/UnifiedTabs';
@@ -58,6 +58,9 @@ export default function MemberProfileView() {
   // رمز الدخول الجديد يُعرض مرة واحدة فقط (لا يُسترجع بعدها).
   const [freshPin, setFreshPin] = useState<string | null>(null);
   const [pinBusy, setPinBusy] = useState(false);
+  const [blockOpen, setBlockOpen] = useState(false);
+  const [blockReason, setBlockReason] = useState('');
+  const [blockBusy, setBlockBusy] = useState(false);
   // نافذة الاتصال: تعرض الرقم المسجل بخط كبير (مريحة للموبايل).
   const [callOpen, setCallOpen] = useState(false);
   // صورة العضو: تُعرض عند وجودها وتسقط للأحرف الأولى لو الرابط مكسور.
@@ -86,6 +89,33 @@ export default function MemberProfileView() {
       showToast(msg || (rtl ? 'فشل توليد الرمز' : 'PIN generation failed'), 'error');
     } finally {
       setPinBusy(false);
+    }
+  };
+
+  /**
+   * حظر / فك حظر العضو — الحظر بسبب مكتوب، وفك الحظر عكس صريح مسجّل.
+   * قبل كده مكانش فيه أي زرار في المنصة، فالعضو الغلط ماكانش ليه رجعة.
+   */
+  const toggleBlock = async () => {
+    if (!id) return;
+    setBlockBusy(true);
+    try {
+      if (isBlocked) {
+        await unblacklistMember(id);
+        showToast(rtl ? 'تم فك حظر العضو' : 'Member unblocked', 'success');
+      } else {
+        await blacklistMember(id, blockReason.trim());
+        showToast(rtl ? 'تم حظر العضو' : 'Member blocked', 'success');
+      }
+      setBlockOpen(false);
+      setBlockReason('');
+      queryClient.invalidateQueries({ queryKey: ['member', id] });
+      queryClient.invalidateQueries({ queryKey: ['members'] });
+    } catch (e: unknown) {
+      const msg = (e as { response?: { data?: { error?: string } } })?.response?.data?.error;
+      showToast(msg || (rtl ? 'فشل تغيير حالة الحظر' : 'Could not change the block state'), 'error');
+    } finally {
+      setBlockBusy(false);
     }
   };
 
@@ -155,6 +185,8 @@ export default function MemberProfileView() {
   const initials = fullName ? fullName.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase() : '??';
   const pinCode = m.pin_code || m.generated_pin || '----';
   const cardCode = m.card_code || '';
+  const isBlocked = Boolean(m.is_blacklisted);
+  const blockReasonSaved = m.blacklist_reason || '';
   const joinDate = m.join_date || m.created_at?.split('T')[0] || '-';
   const phone = m.phone_number || '';
   const hasPhone = phone.trim().length >= 7;
@@ -310,6 +342,14 @@ export default function MemberProfileView() {
                       className="text-xs font-semibold text-emerald-700 hover:underline disabled:opacity-50 min-h-[32px]"
                     >
                       {pinBusy ? (rtl ? 'جارٍ…' : '…') : (rtl ? 'توليد رمز جديد' : 'Generate new PIN')}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={blockBusy}
+                      onClick={() => { setBlockReason(''); setBlockOpen(true); }}
+                      className="text-xs font-semibold text-rose-700 hover:underline disabled:opacity-50 min-h-[32px]"
+                    >
+                      {isBlocked ? (rtl ? 'فك الحظر' : 'Unblock') : (rtl ? 'حظر العضو' : 'Block member')}
                     </button>
                   </div>
                 )
@@ -670,6 +710,53 @@ export default function MemberProfileView() {
               />
             </div>
           </div>
+        </Modal>
+      )}
+      {blockOpen && (
+        <Modal
+          open
+          onClose={() => { if (!blockBusy) setBlockOpen(false); }}
+          size="md"
+          disableDismiss={blockBusy}
+          title={isBlocked ? (rtl ? 'فك حظر العضو' : 'Unblock member') : (rtl ? 'حظر العضو' : 'Block member')}
+          description={isBlocked
+            ? (rtl ? 'العضو هيرجع يقدر يدخل بوابة الأعضاء ويتسجل حضوره.' : 'The member can use the portal and check in again.')
+            : (rtl ? 'العضو المحظور مايقدرش يدخل البوابة ولا يتسجل حضوره. الحظر بيتسجل بسبب.' : 'A blocked member cannot use the portal or check in. The reason is recorded.')}
+          footer={
+            <>
+              <button type="button" onClick={() => setBlockOpen(false)} disabled={blockBusy} className="rounded-xl px-4 py-2.5 text-sm font-semibold text-gray-600">
+                {rtl ? 'إلغاء' : 'Cancel'}
+              </button>
+              <button
+                type="button"
+                onClick={toggleBlock}
+                disabled={blockBusy || (!isBlocked && blockReason.trim().length < 3)}
+                className={`rounded-xl px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50 ${isBlocked ? 'bg-emerald-600' : 'bg-rose-600'}`}
+              >
+                {blockBusy ? (rtl ? 'جارٍ…' : '…') : isBlocked ? (rtl ? 'تأكيد فك الحظر' : 'Confirm unblock') : (rtl ? 'تأكيد الحظر' : 'Confirm block')}
+              </button>
+            </>
+          }
+        >
+          {isBlocked ? (
+            <p className="text-sm text-gray-600">
+              {rtl ? 'سبب الحظر الحالي' : 'Current reason'}: <strong>{blockReasonSaved || '—'}</strong>
+            </p>
+          ) : (
+            <>
+              <label className="mb-1.5 block text-xs font-semibold text-gray-600" htmlFor="block-reason">
+                {rtl ? 'سبب الحظر' : 'Reason'}
+              </label>
+              <textarea
+                id="block-reason"
+                value={blockReason}
+                onChange={(e) => setBlockReason(e.target.value)}
+                rows={3}
+                className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-200"
+                placeholder={rtl ? 'مثال: عضو تجربة — يُزال بعد الاختبار' : 'e.g. test member — removed after testing'}
+              />
+            </>
+          )}
         </Modal>
       )}
     </div>
