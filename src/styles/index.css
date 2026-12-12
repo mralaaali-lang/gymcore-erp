@@ -241,6 +241,11 @@ table:not(.no-shell-ink) {
 .no-icon-font .icon-chip {
   display: none;
 }
+/* شبكة أمان: حتى لو اتأخر رصد الخط لحظة، اسم الأيقونة ما يفيضش بره الحاوية
+   ويرسم كلمة بيضا كبيرة فوق عنوان الصفحة. */
+.icon-chip {
+  overflow: hidden;
+}
 
 body {
   margin: 0;

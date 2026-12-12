@@ -20,22 +20,37 @@ if ('serviceWorker' in navigator) {
 // name leaking into the label: mark the document and let CSS hide those spans.
 // The shell's own icons are Phosphor SVGs and are unaffected either way.
 //
-// `document.fonts.check()` is not usable here: with no @font-face rule at all
-// (stylesheet blocked) it answers "available" by falling back to a system font.
-// The face list is the honest source — no face, or every face in error, means
-// the glyphs will never arrive.
-if (typeof document !== 'undefined' && document.fonts) {
-  const sync = () => {
-    const faces = Array.from(document.fonts).filter(
-      (face) => face.family.replace(/["']/g, '') === 'Material Symbols Outlined'
-    );
-    const loaded = faces.some((face) => face.status === 'loaded');
-    const dead = faces.length === 0 || faces.every((face) => face.status === 'error');
-    document.documentElement.classList.toggle('no-icon-font', !loaded && dead);
+// Neither `document.fonts.check()` nor the face status list is reliable here: a
+// blocked stylesheet reports "available" (system fallback), and a face whose
+// request is still pending — the common case on a slow or blocked CDN — reports
+// `unloaded`, not `error`, so a status check never fires the flag.
+//
+// So measure the glyph instead. With the icon font, the ligature "buildings"
+// collapses to ONE glyph ≈24px wide; without it, the same markup is nine
+// letters ≈110px wide. Width is the honest signal, whatever the network did.
+if (typeof document !== 'undefined') {
+  const probe = () => {
+    const el = document.createElement('span');
+    el.setAttribute('aria-hidden', 'true');
+    el.style.cssText =
+      'position:fixed;left:-9999px;top:0;visibility:hidden;white-space:nowrap;' +
+      'font-size:24px;line-height:1;font-family:"Material Symbols Outlined"';
+    el.textContent = 'buildings';
+    document.body.appendChild(el);
+    const width = el.getBoundingClientRect().width;
+    el.remove();
+    // A loaded font is one square glyph; anything wider means letters painted.
+    document.documentElement.classList.toggle('no-icon-font', width > 40);
   };
-  document.fonts.ready.then(sync).catch(() => {});
-  // A stylesheet that lands after `fonts.ready` (slow network) clears the flag.
+  const sync = () => {
+    if (document.body) probe();
+  };
+  document.fonts?.ready.then(sync).catch(() => {});
+  document.fonts?.addEventListener('loadingdone', sync);
+  // Late stylesheets and slow CDN responses clear (or set) the flag here too.
   window.addEventListener('load', sync);
+  setTimeout(sync, 1500);
+  setTimeout(sync, 4000);
 }
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
