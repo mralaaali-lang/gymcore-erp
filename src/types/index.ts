@@ -4,7 +4,7 @@ export interface GymBranding {
   primaryColor: string;
 }
 
-export type UserRole = 'super-admin' | 'gym-admin' | 'trainer' | 'reception' | 'player';
+export type UserRole = 'super-admin' | 'gym-admin' | 'trainer' | 'reception' | 'player' | 'accountant';
 
 // IMPORTANT: `owner` is a gym-scoped role (staff_users.gym_id is NOT NULL —
 // an owner always belongs to exactly one gym). It must NEVER map to
@@ -22,6 +22,7 @@ export const ROLE_MAP: Record<string, UserRole> = {
   manager: 'gym-admin',
   coach: 'trainer',
   receptionist: 'reception',
+  accountant: 'accountant',
   member: 'player',
   'super-admin': 'super-admin',
 };
@@ -176,6 +177,9 @@ export interface NavItem {
    *  the plan modules vocabulary are ever used here (products, attendance,
    *  daily_reports) — gating on unknown keys would mass-hide. */
   requiresFeatures?: string[];
+  /** Permission code the API enforces for this area. The sidebar hides the
+   *  item when the session does not hold it (the API refuses it either way). */
+  permission?: string;
 }
 
 export interface MetricCard {

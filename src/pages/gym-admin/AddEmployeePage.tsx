@@ -231,6 +231,7 @@ export default function AddEmployeePage() {
                   <select value={f.role} onChange={(e) => set('role', e.target.value)} className={inputCls}>
                     <option value="coach">{rtl ? 'مدرب' : 'Coach'}</option>
                     <option value="receptionist">{rtl ? 'استقبال' : 'Reception'}</option>
+                    <option value="accountant">{rtl ? 'محاسب' : 'Accountant'}</option>
                     <option value="manager">{rtl ? 'مدير' : 'Manager'}</option>
                   </select>
                 </div>

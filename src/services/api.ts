@@ -344,6 +344,7 @@ export interface RestoredSession {
   full_name?: string;
   email?: string;
   gym?: GymBrief | null;
+  permissions?: string[];
 }
 
 export function tryRestoreSession(): Promise<RestoredSession | null> {
@@ -379,6 +380,8 @@ export function tryRestoreSession(): Promise<RestoredSession | null> {
               gym_id: (u.gym_id as string) || null,
               full_name: u.full_name,
               email: u.email,
+              // Mirror of what the API will allow — the UI hides the rest.
+              permissions: Array.isArray(u.permissions) ? (u.permissions as string[]) : [],
               gym: (res.data?.gym as GymBrief) || null,
             }
           : null;
@@ -4079,3 +4082,30 @@ export async function deleteTrainerProgress(id: string): Promise<{ data: { id: s
 
 export default api;
 
+
+
+// ===== ROLES & PERMISSIONS =====
+
+export interface RolesMatrix {
+  roles: Array<{ code: string; label_ar: string; label_en: string; description_ar: string; description_en: string; permissions: string[] }>;
+  permissions: Array<{ code: string; label_ar: string; label_en: string; scope_ar?: string; scope_en?: string; sort_order: number }>;
+}
+
+export async function getRolesMatrix(): Promise<{ data: RolesMatrix }> {
+  return (await api.get('/api/roles')).data;
+}
+
+export interface AuditEntry {
+  id: string;
+  created_at: string;
+  actor_name: string | null;
+  actor_role: string | null;
+  action_description: string;
+  result: 'allowed' | 'denied';
+  http_method: string | null;
+  route: string | null;
+}
+
+export async function getAuditLogs(): Promise<{ data: AuditEntry[] }> {
+  return (await api.get('/api/audit/logs')).data;
+}

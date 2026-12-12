@@ -71,7 +71,7 @@ const SORTABLE: Record<string, { def: 'asc' | 'desc' }> = {
  * يُدخَل قيمها فعلياً عبر نموذج «اشتراك جديد».
  */
 export default function SubscriptionsPage() {
-  const { language, gymProfile, branding } = useApp();
+  const { language, gymProfile, branding, can } = useApp();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -337,7 +337,7 @@ export default function SubscriptionsPage() {
                 setOrder(picked.desc ? 'desc' : 'asc');
                 setPage(1);
               }}
-              onRowClick={(r) => setEditing(r)}
+              onRowClick={can('subscriptions.cancel') ? (r) => setEditing(r) : undefined}
               rowTitle={() => (rtl ? 'اضغط للتعديل' : 'Click to edit')}
               footer={
                 pagination ? (

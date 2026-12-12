@@ -67,7 +67,7 @@ function localDateStr(d: Date): string {
 const PAGE_LIMIT = 100;
 
 export default function PaymentsPage() {
-  const { language, role, gymProfile } = useApp();
+  const { language, can, gymProfile } = useApp();
   const { showToast } = useToast();
   const queryClient = useQueryClient();
   const rtl = language === 'ar';
@@ -214,7 +214,7 @@ export default function PaymentsPage() {
             <FileText size={15} />
             {rtl ? 'تصدير PDF' : 'Export PDF'}
           </button>
-          {role === 'gym-admin' && (
+          {can('payments.collect') && (
             <button
               onClick={() => setShowModal(true)}
               className="inline-flex items-center gap-1.5 text-sm font-bold text-white bg-orange-500 hover:bg-orange-600 rounded-xl px-4 py-2 shadow-sm transition min-h-[44px]"

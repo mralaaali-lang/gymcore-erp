@@ -6,7 +6,8 @@ export const listProducts = async (req: Request, res: Response) => {
   const gym_id = req.staff?.gym_id;
   const search = req.query.search as string;
   try {
-    let sql = 'SELECT * FROM products WHERE gym_id=$1';
+    const cols = req.staff?.role === 'manager' ? '*' : 'id, name, barcode, stock_quantity, selling_price, min_stock';
+    let sql = `SELECT ${cols} FROM products WHERE gym_id=$1`;
     const params: unknown[] = [gym_id];
     if (search) { sql += ' AND (name ILIKE $2 OR barcode ILIKE $2)'; params.push(`%${search}%`); }
     sql += ' ORDER BY name';
@@ -19,7 +20,8 @@ export const getProduct = async (req: Request, res: Response) => {
   const { id } = req.params;
   const gym_id = req.staff?.gym_id;
   try {
-    const r = await query(`SELECT * FROM products WHERE id=$1 AND gym_id=$2`, [id, gym_id]);
+    const cols = req.staff?.role === 'manager' ? '*' : 'id, name, barcode, stock_quantity, selling_price, min_stock';
+    const r = await query(`SELECT ${cols} FROM products WHERE id=$1 AND gym_id=$2`, [id, gym_id]);
     if (r.rows.length === 0) { res.status(404).json({ error: 'Product not found' }); return; }
     res.json({ data: r.rows[0] });
   } catch (e: any) { logger.error('getProduct failed', { error: e.message }); res.status(500).json({ error: 'Internal error' }); }

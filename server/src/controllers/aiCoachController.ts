@@ -31,6 +31,10 @@ export async function predictChurn(req: Request, res: Response): Promise<void> {
 export async function getWorkoutRecommendation(req: Request, res: Response): Promise<void> {
   const gym_id = req.staff?.gym_id;
   const { member_id } = req.params;
+  if (req.staff?.role === 'member' && req.staff.member_id !== member_id) {
+    res.status(404).json({ error: 'Member not found' });
+    return;
+  }
   try {
     const recommendations = await aiCoach.generateWorkoutRecommendation(gym_id!, member_id);
     res.status(200).json({ data: recommendations });

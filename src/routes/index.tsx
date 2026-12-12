@@ -110,11 +110,11 @@ export default function AppRouter() {
         <Route path="/admin/shifts" element={<Navigate to="/admin/users?tab=shifts" replace />} />
         <Route path="/admin/reports" element={lazyLoad(() => import('../pages/gym-admin/FinancialReports'), ['gym-admin'])} />
         <Route path="/admin/reports/members" element={lazyLoad(() => import('../pages/gym-admin/MembersReport'), ['gym-admin'])} />
-        <Route path="/admin/reports/financial" element={lazyLoad(() => import('../pages/gym-admin/FinancialReport'), ['gym-admin'])} />
+        <Route path="/admin/reports/financial" element={lazyLoad(() => import('../pages/gym-admin/FinancialReport'), ['gym-admin', 'accountant'])} />
         <Route path="/admin/reports/attendance" element={lazyLoad(() => import('../pages/gym-admin/AttendanceReport'), ['gym-admin'])} />
-        <Route path="/admin/reports/subscriptions" element={lazyLoad(() => import('../pages/gym-admin/SubscriptionsReport'), ['gym-admin'])} />
+        <Route path="/admin/reports/subscriptions" element={lazyLoad(() => import('../pages/gym-admin/SubscriptionsReport'), ['gym-admin', 'accountant'])} />
         <Route path="/admin/reports/absent" element={lazyLoad(() => import('../pages/gym-admin/AbsentMembers'), ['gym-admin'])} />
-        <Route path="/admin/reports/employee-sales" element={lazyLoad(() => import('../pages/gym-admin/EmployeeSales'), ['gym-admin'])} />
+        <Route path="/admin/reports/employee-sales" element={lazyLoad(() => import('../pages/gym-admin/EmployeeSales'), ['gym-admin', 'accountant'])} />
         {/* Duplicate /admin/reports/subscriptions removed — first declaration above wins in React Router */}
         <Route path="/admin/analytics" element={lazyLoad(() => import('../pages/gym-admin/BranchAnalytics'), ['gym-admin'])} />
         {/* /admin/hr renders HrMainPage directly; the old Navigate to /admin/users?tab=hr
@@ -132,7 +132,7 @@ export default function AppRouter() {
         <Route path="/admin/sales" element={lazyLoad(() => import('../pages/gym-admin/SalesPage'), ['gym-admin'])} />
         <Route path="/admin/purchases" element={<Navigate to="/admin/products?tab=purchases" replace />} />
         <Route path="/admin/suppliers" element={<Navigate to="/admin/products?tab=suppliers" replace />} />
-        <Route path="/admin/expenses" element={lazyLoad(() => import('../pages/gym-admin/ExpensesPage'), ['gym-admin'])} />
+        <Route path="/admin/expenses" element={lazyLoad(() => import('../pages/gym-admin/ExpensesPage'), ['gym-admin', 'accountant'])} />
         <Route path="/admin/cashbox" element={lazyLoad(() => import('../pages/gym-admin/CashboxPage'), ['gym-admin'])} />
         <Route path="/admin/cashbox/shifts" element={lazyLoad(() => import('../pages/gym-admin/CashboxShiftsPage'), ['gym-admin'])} />
         {/* §45 — DebtsPage is its own collection screen again (was the billing tab). */}
@@ -158,7 +158,7 @@ export default function AppRouter() {
         {/* Legacy aliases — one canonical URL per page */}
         {/* §43 — payments got their own full screen (attendance pattern);
             the old /admin/payments → /admin/reports redirect is retired. */}
-        <Route path="/admin/payments" element={lazyLoad(() => import('../pages/gym-admin/PaymentsPage'), ['gym-admin'])} />
+        <Route path="/admin/payments" element={lazyLoad(() => import('../pages/gym-admin/PaymentsPage'), ['gym-admin', 'accountant'])} />
         <Route path="/admin/retention" element={<Navigate to="/admin/crm" replace />} />
         <Route path="/admin/ai-coach" element={<Navigate to="/admin/analytics" replace />} />
         <Route path="/admin/leaderboard" element={<Navigate to="/admin/analytics" replace />} />
@@ -171,13 +171,7 @@ export default function AppRouter() {
         <Route path="/trainer/clients" element={lazyLoad(() => import('../pages/gym-admin/MemberList'), ['trainer'])} />
         <Route path="/trainer/clients/:id" element={lazyLoad(() => import('../pages/gym-admin/MemberProfile'), ['trainer'])} />
         <Route path="/trainer/attendance" element={lazyLoad(() => import('../pages/gym-admin/AttendanceRecords'), ['trainer'])} />
-        <Route path="/trainer/training" element={lazyLoad(() => import('../pages/trainer/TrainerDashboard'), ['trainer'])} />
-        <Route path="/trainer/training/sessions" element={lazyLoad(() => import('../pages/trainer/SessionManagement'), ['trainer'])} />
-        <Route path="/trainer/training/pt" element={lazyLoad(() => import('../pages/trainer/PersonalTraining'), ['trainer'])} />
-        <Route path="/trainer/training/clients" element={lazyLoad(() => import('../pages/trainer/ClientProgress'), ['trainer'])} />
         {/* §41 — trainer daily progress log (trainer_progress_logs, migration 069) */}
-        <Route path="/trainer/progress" element={lazyLoad(() => import('../pages/trainer/TrainerProgress'), ['trainer'])} />
-        <Route path="/trainer/training/mobile" element={lazyLoad(() => import('../pages/trainer/TrainerMobileDashboard'), ['trainer'])} />
         {/* Legacy alias — ai-coach was a placeholder alias of the manager
             analytics page, not coach content */}
         <Route path="/trainer/ai-coach" element={<Navigate to="/trainer/dashboard" replace />} />
@@ -190,6 +184,8 @@ export default function AppRouter() {
         {/* Legacy alias — checkin rendered the same AttendanceRecords page */}
         <Route path="/reception/checkin" element={<Navigate to="/reception/attendance" replace />} />
         <Route path="/reception/members" element={lazyLoad(() => import('../pages/gym-admin/MemberList'), ['reception'])} />
+        <Route path="/reception/subscriptions" element={lazyLoad(() => import('../pages/gym-admin/SubscriptionsPage'), ['reception'])} />
+        <Route path="/reception/payments" element={lazyLoad(() => import('../pages/gym-admin/PaymentsPage'), ['reception'])} />
         <Route path="/reception/attendance" element={lazyLoad(() => import('../pages/gym-admin/AttendanceRecords'), ['reception'])} />
         {/* Store hub rendered for reception with the tab bar hidden —
             purchases/suppliers tabs are manager-only (§23). */}
@@ -236,6 +232,7 @@ export default function AppRouter() {
 /** Redirects to the role-prefixed equivalent path */
 function RoleRedirect({ to }: { to: string }) {
   const { role } = useApp();
+  if (role === 'accountant') return <Navigate to='/admin/reports/financial' replace />;
   const base = role === 'super-admin' ? '/super-admin'
     : role === 'gym-admin' ? '/admin'
     : role === 'trainer' ? '/trainer'

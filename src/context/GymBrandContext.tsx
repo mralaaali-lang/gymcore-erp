@@ -18,6 +18,10 @@ interface AppContextProps extends AppState {
   gymProfile: GymBrief | null;
   /** Logged-in staff identity from /auth/me. */
   account: { full_name?: string; email?: string } | null;
+  /** Permission codes the API will honour for this session (mirror only). */
+  permissions: string[];
+  /** Convenience check used to hide what the API would refuse. */
+  can: (permission: string) => boolean;
 }
 
 const initialState: AppState = {
@@ -78,6 +82,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   const [sessionReady, setSessionReady] = useState(false);
   const [gymProfile, setGymProfile] = useState<GymBrief | null>(null);
   const [account, setAccount] = useState<{ full_name?: string; email?: string } | null>(null);
+  const [permissions, setPermissions] = useState<string[]>([]);
 
   useEffect(() => {
     tryRestoreSession().then((restored) => {
@@ -96,6 +101,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         if (restored.full_name || restored.email) {
           setAccount({ full_name: restored.full_name, email: restored.email });
         }
+        setPermissions(restored.permissions ?? []);
       }
       setSessionReady(true);
     }).catch(() => setSessionReady(true));
@@ -116,6 +122,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     tryRestoreSession()
       .then((r) => {
         if (r?.gym) setGymProfile(r.gym);
+        if (r) setPermissions(r.permissions ?? []);
       })
       .catch(() => {});
   }, [state.isAuthenticated, state.role, gymProfile]);
@@ -141,6 +148,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     apiLogout();
     setGymProfile(null);
     setAccount(null);
+    setPermissions([]);
     dispatch({ type: 'LOGOUT' });
   };
 
@@ -167,6 +175,8 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         logout,
         gymProfile,
         account,
+        permissions,
+        can: (permission: string) => permissions.includes(permission),
       }}
     >
       <div className={state.language === 'ar' ? 'font-arabic' : 'font-sans'}>
