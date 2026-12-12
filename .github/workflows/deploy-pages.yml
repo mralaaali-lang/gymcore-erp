@@ -1,0 +1,83 @@
+# ====================================================================
+# GymCore ERP — deploy the frontend to GitHub Pages
+# ====================================================================
+# The Pages project site is served from a subpath
+# (https://<user>.github.io/gymcore-erp/), so the build has to use
+# --base=/gymcore-erp/ or every asset URL points at the domain root and
+# 404s. The published site is the static frontend only: signing in needs
+# the Express backend, which GitHub Pages cannot host.
+# ====================================================================
+
+name: Deploy frontend to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.ts'
+      - 'tailwind.config.js'
+      - 'postcss.config.js'
+      - 'tsconfig.json'
+      - 'components.json'
+      - '.github/workflows/deploy-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build frontend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build for the /gymcore-erp/ subpath
+        run: npx vite build --base=/gymcore-erp/
+
+      # Project sites have no SPA rewrite. Serving the app shell as 404.html
+      # keeps a refresh on a deep link (/gymcore-erp/admin/members) inside the
+      # app instead of showing GitHub's 404 page.
+      - name: Add SPA fallback
+        run: cp dist/index.html dist/404.html
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    name: Deploy to Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

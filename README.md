@@ -55,6 +55,14 @@ docker compose up -d --build
 
 ⚠️ لا تشغّل النسختين معاً على 9000/6379 — واحدة فقط في كل مرة.
 
+### GitHub Pages (الواجهة فقط) | Frontend on GitHub Pages
+
+اللينك: https://mralaaali-lang.github.io/gymcore-erp/ — ينشر تلقائيًا عبر `.github/workflows/deploy-pages.yml` عند كل push على `main` (أو يدويًا من `workflow_dispatch`)، ويبني الواجهة بـ `vite build --base=/gymcore-erp/` ثم ينشر `dist` على Pages بـ `actions/deploy-pages`.
+
+- الموقع ثابت (Static) فقط: شاشة الدخول تفتح، لكن تسجيل الدخول وأي شاشة بيانات تحتاج الباكند (Express + PostgreSQL) على رابط عام — Pages ما بيشغّلش Node.
+- الواجهة بتستخدم مسار نسبي افتراضيًا (`VITE_API_URL` فاضي ⇒ الطلبات تروح لنفس النطاق). لو عندك باكند منشور، مرّر `VITE_API_URL` وقت البناء، مثلًا `VITE_API_URL=https://api.example.com npx vite build --base=/gymcore-erp/`.
+- روابط الصفحات العميقة (`/gymcore-erp/admin/members` مثلًا) بتشتغل عند التحديث لأن البناء بينسخ `index.html` إلى `404.html`.
+
 ### Admin Access | بيانات دخول المدير
 
 لا توجد بيانات دخول افتراضية في المشروع. أنشئ أول سوبر أدمن بالطريقة الآمنة الموضحة في server/PLATFORM_ADMIN_BOOTSTRAP.md، ثم أضف مديري الصالات من شاشة المستخدمين داخل كل صالة.

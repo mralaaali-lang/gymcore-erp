@@ -32,9 +32,15 @@ function SuspenseWrapper({ children }: { children: React.ReactNode }) {
   );
 }
 
+// Vite's base is '/gymcore-erp/' when the app is served from a subpath (the
+// GitHub Pages project site) and '/' in dev. The router has to match that
+// prefix: without it every route falls through the '*' redirect to /login,
+// which leaves the subpath and lands on a 404.
+const routerBasename = import.meta.env.BASE_URL.replace(/\/+$/, '') || '/';
+
 export default function AppRouter() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={routerBasename}>
       <Routes>
 
         {/* Public */}
