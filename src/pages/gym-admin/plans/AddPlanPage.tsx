@@ -8,6 +8,7 @@ import { createOffer } from '../../../services/api';
 import { currencySymbol } from '../../../utils/currency';
 import { WEEK_DAYS } from '../subscriptions/shared';
 import SportSelect from '../subscriptions/SportSelect';
+import Icon from '../../../components/ui/Icon';
 
 // ====================================================================
 // إضافة باقة (/admin/plans/add) — فورم واحد عريض من فوق لتحت:
@@ -107,14 +108,14 @@ export default function AddPlanPage() {
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="text-sm font-semibold text-gray-700">
-                  <span className="material-symbols-outlined text-base align-middle ml-1">fitness_center</span>
+                  <Icon name="fitness_center" size={16} className="align-middle ml-1" />
                   {rtl ? 'الرياضة' : 'Sport'}
                 </label>
                 <Link
                   to="/admin/sports"
                   className="text-xs font-semibold text-gray-400 hover:text-emerald-600"
                 >
-                  <span className="material-symbols-outlined text-sm align-middle ml-0.5">settings</span>
+                  <Icon name="settings" size={14} className="align-middle ml-0.5" />
                   {rtl ? 'إدارة الرياضات' : 'Manage sports'}
                 </Link>
               </div>
@@ -157,7 +158,7 @@ export default function AddPlanPage() {
             </div>
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-1">
-                <span className="material-symbols-outlined text-base align-middle ml-1">ac_unit</span>
+                <Icon name="ac_unit" size={16} className="align-middle ml-1" />
                 {rtl ? 'أيام التجميد المسموحة' : 'Freeze days allowed'}
               </label>
               <input className={inputCls} type="number" min={0} step={1} value={freeze} onChange={(e) => setFreeze(e.target.value)} />
@@ -170,7 +171,7 @@ export default function AddPlanPage() {
         {/* أيام الحضور */}
         <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-5">
           <p className="text-sm font-semibold text-gray-700 mb-3">
-            <span className="material-symbols-outlined text-base align-middle ml-1">calendar_month</span>
+            <Icon name="calendar_month" size={16} className="align-middle ml-1" />
             {rtl ? 'أيام الحضور في الباقة' : 'Attendance days'}
           </p>
           <div className="flex flex-wrap gap-2">
