@@ -147,7 +147,7 @@ export default function SystemSettings() {
               if (bool) {
                 const checked = val === 'true' || val === '1';
                 return (
-                  <div key={key} className="flex items-center justify-between py-2">
+                  <div key={key} className="flex items-center justify-between gap-3 py-2 max-w-md">
                     <span className="text-sm text-gray-900 font-medium">{settingLabel(key, isRtl)}</span>
                     <label className="relative inline-flex items-center cursor-pointer">
                       <input type="checkbox" checked={checked} onChange={() => setFormValues({ ...formValues, [key]: checked ? 'false' : 'true' })} className="sr-only peer" />
