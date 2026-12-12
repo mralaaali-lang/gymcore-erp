@@ -49,7 +49,8 @@ COPY --from=backend /app/dist ./dist
 COPY --from=backend /app/package.json ./
 COPY --from=backend /app/migrations ./migrations
 COPY --from=frontend /fe/dist ./public_frontend
-RUN mkdir -p /app/logs /app/uploads && chown -R appuser:appgroup /app
+# /backups is an absolute path in server/src/controllers/backup.ts
+RUN mkdir -p /app/logs /app/uploads /backups && chown -R appuser:appgroup /app /backups
 USER appuser
 ENV NODE_ENV=production
 ENV PORT=4000
