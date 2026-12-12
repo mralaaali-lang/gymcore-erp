@@ -363,6 +363,10 @@ export default function CreateGymWizard() {
       owner_password: form.owner_password,
       owner_full_name: form.owner_full_name,
       plan_tier: form.plan_tier || 'basic',
+      // الباقة الحقيقية ودورة الفوترة: من غيرهم السيرفر مايعملش عقد ولا يحسب
+      // تاريخ الانتهاء، والصالة تطلع «0 عقود» بلا سند مالي.
+      plan_id: form.plan_id || (selectedPlan?.id ?? undefined),
+      billing_cycle: form.billing_cycle || 'monthly',
       subscription_expires_at: form.subscription_expires_at || undefined,
       is_active: form.is_active,
       dba_name: form.dba_name || undefined,
