@@ -6,6 +6,7 @@ import PageLoader from '../../components/shared/PageLoader';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import StatusBadge from '../../components/ui/StatusBadge';
+import Icon from '../../components/ui/Icon';
 
 const statusVariant: Record<string, 'success' | 'warning' | 'error' | 'neutral'> = {
   active: 'success',
@@ -53,7 +54,7 @@ export default function AthleteDashboard() {
             <p className="text-sm text-white/80">{isRtl ? 'مرحبا بعودتك' : 'Welcome back'}</p>
             <h1 className="text-2xl font-bold text-white">{member?.full_name}</h1>
           </div>
-          <span className="material-symbols-outlined text-3xl">fitness_center</span>
+          <Icon name="fitness_center" size={30} />
         </div>
       </div>
 
@@ -92,7 +93,7 @@ export default function AthleteDashboard() {
             <Card key={c.id}>
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0">
-                  <span className="material-symbols-outlined">fitness_center</span>
+                  <Icon name="fitness_center" size={20} />
                 </div>
                 <div className="flex-1">
                   <p className="text-sm font-medium text-gray-900">{c.name}</p>
@@ -116,7 +117,7 @@ export default function AthleteDashboard() {
           {recent.slice(0, 3).map((v: any) => (
             <div key={v.id} className="p-4 flex items-center gap-4">
               <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined">login</span>
+                <Icon name="login" size={20} />
               </div>
               <div className="flex-1">
                 <p className="text-sm text-gray-900">
@@ -134,11 +135,11 @@ export default function AthleteDashboard() {
 
       <div className="grid grid-cols-2 gap-3">
         <Button variant="primary">
-          <span className="material-symbols-outlined">calendar_add_on</span>
+          <Icon name="calendar_add_on" size={20} />
           {isRtl ? 'حجز حصة' : 'Book Class'}
         </Button>
         <Button variant="secondary">
-          <span className="material-symbols-outlined">trending_up</span>
+          <Icon name="trending_up" size={20} />
           {isRtl ? 'عرض التقدم' : 'View Progress'}
         </Button>
       </div>

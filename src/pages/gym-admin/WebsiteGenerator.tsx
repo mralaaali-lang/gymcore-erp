@@ -6,6 +6,7 @@ import { getSettings, updateSettings, uploadGymLogo } from '../../services/api';
 import UnifiedTabs from '../../components/shared/UnifiedTabs';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
+import Icon from '../../components/ui/Icon';
 
 const WEBSITE_TABS = ['Settings', 'Homepage', 'Pages', 'Bookings', 'Instructors', 'Location', 'Schedule', 'Forms', 'Gallery', 'Pricing'] as const;
 type WebsiteTab = typeof WEBSITE_TABS[number];
@@ -206,11 +207,11 @@ export default function WebsiteGenerator() {
               {form.logoPreview ? (
                 <img src={form.logoPreview} alt="" className="w-full h-full object-cover" />
               ) : (
-                <span className="material-symbols-outlined text-2xl text-gray-500">image</span>
+                <Icon name="image" size={24} className="text-gray-500" />
               )}
             </div>
             <label className="px-4 py-2 border border-gray-200 rounded-xl text-sm font-medium text-gray-900 bg-white hover:bg-gray-50 transition cursor-pointer flex items-center gap-2">
-              <span className="material-symbols-outlined text-lg">upload</span>
+              <Icon name="upload" size={18} />
               {rtl ? 'رفع شعار' : 'Upload Logo'}
               <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleLogoSelect} />
             </label>
@@ -245,7 +246,7 @@ export default function WebsiteGenerator() {
       {activeTab === 'Settings' && renderSettings()}
       {activeTab !== 'Settings' && (
         <Card className="p-12 text-center">
-          <span className="material-symbols-outlined text-5xl text-gray-500/30 block mb-3">web</span>
+          <Icon name="web" size={48} className="text-gray-500/30 block mb-3" />
           <p className="text-gray-500 font-medium">{rtl ? TAB_LABELS[activeTab].ar : TAB_LABELS[activeTab].en}</p>
           <p className="text-sm text-gray-500/60 mt-1">{rtl ? 'قيد التطوير' : 'Coming soon'}</p>
         </Card>
