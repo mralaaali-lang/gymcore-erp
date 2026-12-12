@@ -67,7 +67,9 @@ export interface RetentionRow {
   month: string; // ISO month start (timestamp)
   new_members: number;
   renewals: number;
-  retention_rate: number; // % renewals/new that month
+  /** Of the members who started that month, how many still hold an active subscription. */
+  retained_members?: number;
+  retention_rate: number; // % retained/new that month
 }
 
 /** Single summary object — NOT an array. */
