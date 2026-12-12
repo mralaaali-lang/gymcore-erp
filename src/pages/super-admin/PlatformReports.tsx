@@ -428,7 +428,7 @@ export default function PlatformReports() {
             <button type="button" onClick={handleExportCSV}
               className="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-on-primary text-sm font-bold hover:bg-primary/90 transition-colors">
               <Download size={16} />
-              {T('Export CSV', 'تصدير CSV')}
+              {T('Export CSV', 'تصدير')}
             </button>
           </div>
         }

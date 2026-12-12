@@ -112,7 +112,7 @@ export default function TenantToolbar({
         type="button"
         onClick={exportCSV}
         className="p-2.5 bg-white border border-gray-200 rounded-xl text-gray-600 hover:border-emerald-300 hover:text-emerald-600 transition-colors"
-        title={isRtl ? 'تصدير CSV' : 'Export CSV'}
+        title={isRtl ? 'تصدير' : 'Export CSV'}
       >
         <Download size={16} />
       </button>

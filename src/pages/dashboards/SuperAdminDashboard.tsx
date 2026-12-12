@@ -201,17 +201,17 @@ export default function SuperAdminDashboard() {
         {/* ═══ مركز الإجراءات — كروت روابط لكل عملية حقيقية ═══ */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
           {[
-            { to: '/super-admin/tenants/new', icon: Plus, la: 'إضافة صالة', en: 'Add gym', hint: 'Provision + seed', tone: 'bg-emerald-500 text-white' },
-            { to: '/super-admin/billing', icon: FileText, la: 'العقود والفواتير', en: 'Contracts', hint: 'Billing engine', tone: 'bg-white border border-gray-200 text-gray-700' },
-            { to: '/super-admin/support', icon: Headset, la: 'الدعم', en: 'Support', hint: `${ov?.operations.open_tickets ?? 0} ${isRtl ? 'مفتوحة' : 'open'}`, tone: 'bg-white border border-gray-200 text-gray-700' },
-            { to: '/super-admin/broadcast', icon: Megaphone, la: 'بث رسالة', en: 'Broadcast', hint: 'All tenants', tone: 'bg-white border border-gray-200 text-gray-700' },
-            { to: '/super-admin/security', icon: ShieldCheck, la: 'الأمان', en: 'Security', hint: 'Sessions + admins', tone: 'bg-white border border-gray-200 text-gray-700' },
-            { to: '/super-admin/monitor', icon: Activity, la: 'المراقبة', en: 'Monitor', hint: 'System health', tone: 'bg-white border border-gray-200 text-gray-700' },
+            { to: '/super-admin/tenants/new', icon: Plus, la: 'إضافة صالة', en: 'Add gym', hintAr: 'تجهيز وبذر', hintEn: 'Provision + seed', tone: 'bg-emerald-500 text-white' },
+            { to: '/super-admin/billing', icon: FileText, la: 'العقود والفواتير', en: 'Contracts', hintAr: 'محرك الفوترة', hintEn: 'Billing engine', tone: 'bg-white border border-gray-200 text-gray-700' },
+            { to: '/super-admin/support', icon: Headset, la: 'الدعم', en: 'Support', hintAr: `${ov?.operations.open_tickets ?? 0} مفتوحة`, hintEn: `${ov?.operations.open_tickets ?? 0} open`, tone: 'bg-white border border-gray-200 text-gray-700' },
+            { to: '/super-admin/broadcast', icon: Megaphone, la: 'بث رسالة', en: 'Broadcast', hintAr: 'كل الصالات', hintEn: 'All tenants', tone: 'bg-white border border-gray-200 text-gray-700' },
+            { to: '/super-admin/security', icon: ShieldCheck, la: 'الأمان', en: 'Security', hintAr: 'الجلسات والمشرفون', hintEn: 'Sessions + admins', tone: 'bg-white border border-gray-200 text-gray-700' },
+            { to: '/super-admin/monitor', icon: Activity, la: 'المراقبة', en: 'Monitor', hintAr: 'حالة النظام', hintEn: 'System health', tone: 'bg-white border border-gray-200 text-gray-700' },
           ].map((a) => (
             <Link key={a.to} to={a.to} className={`${a.tone} rounded-2xl p-4 flex flex-col gap-2 hover:shadow-md hover:scale-[1.01] active:scale-[0.99] transition-all shadow-sm`}>
               <a.icon size={18} className={a.tone.includes('bg-emerald-500') ? 'text-white' : 'text-emerald-600'} />
               <span className="text-sm font-bold">{isRtl ? a.la : a.en}</span>
-              <span className={`text-[11px] ${a.tone.includes('bg-emerald-500') ? 'text-emerald-100' : 'text-gray-400'}`} dir="ltr">{a.hint}</span>
+              <span className={`text-[11px] ${a.tone.includes('bg-emerald-500') ? 'text-emerald-100' : 'text-gray-400'}`}>{isRtl ? a.hintAr : a.hintEn}</span>
             </Link>
           ))}
         </div>
