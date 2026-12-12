@@ -5,6 +5,7 @@ import { useToast } from '../../../context/ToastContext';
 import Toggle from '../../../components/ui/Toggle';
 import Button from '../../../components/ui/Button';
 import PageLoader from '../../../components/shared/PageLoader';
+import Icon from '../../../components/ui/Icon';
 
 // تبويب الإشعارات: كل سطر (وصف يمين + رقم في النص + toggle شمال) يُستهلك:
 // تذكير الديون يظهر/يخفي زرار الواتساب في الديون، عتبة الانتهاء للمركز
@@ -90,7 +91,7 @@ export default function NotificationsTab() {
       </p>
       <div className="flex justify-start pt-1">
         <Button variant="primary" onClick={save} disabled={mutation.isPending} className="!bg-orange-500 hover:!bg-orange-600">
-          <span className="material-symbols-outlined text-lg">{mutation.isPending ? 'sync' : 'save'}</span>
+          <Icon name={mutation.isPending ? 'sync' : 'save'} size={18} className="" />
           {rtl ? 'حفظ' : 'Save'}
         </Button>
       </div>

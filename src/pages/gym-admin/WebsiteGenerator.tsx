@@ -220,7 +220,7 @@ export default function WebsiteGenerator() {
 
         <div className="flex justify-end pt-4">
           <Button variant="primary" onClick={handleSave} disabled={saveMutation.isPending}>
-            <span className="material-symbols-outlined text-lg">{saveMutation.isPending ? 'sync' : 'save'}</span>
+            <Icon name={saveMutation.isPending ? 'sync' : 'save'} size={18} className="" />
             {rtl ? 'حفظ' : 'Save'}
           </Button>
         </div>

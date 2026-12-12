@@ -160,7 +160,7 @@ export default function MigrationTab() {
           return (
             <div key={entity.id} className="border border-gray-100 rounded-3xl p-4 shadow-sm hover:shadow-md transition-shadow bg-white">
               <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3">
-                <span className="material-symbols-outlined text-2xl">{entity.icon}</span>
+                <Icon name={entity.icon} size={24} className="" />
               </div>
               <h3 className="text-sm font-bold text-gray-900 mb-1">{rtl ? entity.labelAr : entity.labelEn}</h3>
               <p className="text-xs text-gray-500 mb-3">{rtl ? entity.descAr : entity.descEn}</p>

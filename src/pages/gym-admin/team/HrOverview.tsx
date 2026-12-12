@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApp } from '../../../context/GymBrandContext';
 import { formatMoney } from '../../../utils/currency';
 import { listStaff, listPayroll, processPayroll, getStaffAttendanceSummary } from '../../../services/api';
+import Icon from '../../../components/ui/Icon';
 
 // HR & payroll tab — content of the old HRDashboard page without its
 // standalone title (TeamPage's header now owns the page title).
@@ -106,7 +107,7 @@ export default function HrOverview() {
             onClick={() => setShowPayForm(!showPayForm)}
             className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-xl text-sm font-semibold hover:bg-petrol-light transition-colors"
           >
-            <span className="material-symbols-outlined text-lg">payments</span>
+            <Icon name="payments" size={18} className="" />
             {showPayForm ? (rtl ? 'إلغاء' : 'Cancel') : (rtl ? 'صرف راتب' : 'Pay salary')}
           </button>
         </div>

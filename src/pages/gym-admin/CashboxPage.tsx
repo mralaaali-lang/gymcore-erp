@@ -442,7 +442,7 @@ function DayTable({ rows, currency, tone, emptyText, emptyIcon, emptyAction }: {
       maxHeight="max-h-80"
       empty={
         <div className="flex flex-col items-center gap-1 py-6">
-          <span className="material-symbols-outlined text-4xl text-ink-faint">{emptyIcon ?? 'inbox'}</span>
+          <Icon name={emptyIcon ?? 'inbox'} size={36} className="text-ink-faint" />
           <p className="text-sm text-ink-faint">{emptyText}</p>
           {emptyAction}
         </div>

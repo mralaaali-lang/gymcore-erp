@@ -8,6 +8,7 @@ import { fmtNum } from '../../utils/date';
 import { StatCard, EmptyState } from '../../components/dashboard';
 import Spinner from '../../components/ui/Spinner';
 import { Users, Wallet, Bank as Banknote, Percent } from '@phosphor-icons/react';
+import Icon from '../../components/ui/Icon';
 
 // ====================================================================
 // مبيعات الموظفين (/admin/reports/employee-sales) — مربوط بزر
@@ -56,7 +57,7 @@ export default function EmployeeSales() {
           onClick={() => window.history.back()}
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-600 bg-white border border-gray-200 rounded-xl px-3.5 py-2 hover:bg-gray-50 transition min-h-[44px]"
         >
-          <span className="material-symbols-outlined text-lg">arrow_forward</span>
+          <Icon name="arrow_forward" size={18} className="" />
           {rtl ? 'التقارير' : 'Reports'}
         </button>
       </div>
@@ -132,7 +133,7 @@ export default function EmployeeSales() {
                           <span className="font-semibold text-gray-900 whitespace-nowrap">{r.staff_name}</span>
                         ) : (
                           <span className="inline-flex items-center gap-1.5 font-semibold text-gray-400 whitespace-nowrap">
-                            <span className="material-symbols-outlined text-lg">person_off</span>
+                            <Icon name="person_off" size={18} className="" />
                             {rtl ? 'غير محدد' : 'Unknown'}
                           </span>
                         )}

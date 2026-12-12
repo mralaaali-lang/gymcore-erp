@@ -12,6 +12,7 @@ import {
   type PlatformGymDetail,
 } from '../../services/api';
 import { ArrowRight, Upload, Image as ImageIcon, X, CheckCircle as CheckCircle2 } from '@phosphor-icons/react';
+import Icon from '../../components/ui/Icon';
 
 interface WizardForm {
   // Hero
@@ -557,7 +558,7 @@ export default function CreateGymWizard() {
                 onClick={() => navigate(`/super-admin/billing?gym=${editId}`)}
                 className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary/10 text-primary border border-primary/20 rounded-xl font-medium hover:bg-primary/20 transition-colors"
               >
-                <span className="material-symbols-outlined">receipt_long</span>
+                <Icon name="receipt_long" size={20} className="" />
                 {isRtl ? 'عرض فواتير الصالة' : 'View Gym Invoices'}
               </button>
             </div>
@@ -721,7 +722,7 @@ export default function CreateGymWizard() {
               className="flex items-center gap-2.5 px-8 py-3 bg-emerald-500 text-white rounded-xl font-bold hover:bg-emerald-600 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-emerald-500/25"
             >
               {saveMutation.isPending ? (
-                <span className="material-symbols-outlined animate-spin text-base">progress_activity</span>
+                <Icon name="progress_activity" size={16} className="animate-spin" />
               ) : (
                 <CheckCircle2 size={18} />
               )}

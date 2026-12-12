@@ -9,6 +9,7 @@ import PageLoader from '../../components/shared/PageLoader';
 import Card from '../../components/ui/Card';
 import StatusBadge from '../../components/ui/StatusBadge';
 import AnnouncementsPanel from './marketing/AnnouncementsPanel';
+import Icon from '../../components/ui/Icon';
 
 // §26: AnnouncementsPage merged in as the "Announcements" tab; the old
 // /admin/announcements route redirects here with ?tab=Announcements.
@@ -102,7 +103,7 @@ export default function MarketingAutomation() {
         renderReferralRows(referrals)
       ) : (
         <div className="text-center py-8 text-gray-500">
-          <span className="material-symbols-outlined text-4xl block mb-2">group</span>
+          <Icon name="group" size={36} className="block mb-2" />
           <p className="text-sm">{rtl ? 'لا توجد إحالات' : 'No referrals'}</p>
         </div>
       )}

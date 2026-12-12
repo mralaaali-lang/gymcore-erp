@@ -11,6 +11,7 @@ import DataTable, { type TableColumn } from '../../components/ui/DataTable';
 import { SkeletonStats, SkeletonTable } from '../../components/shared/Skeleton';
 import { TrendUp as TrendingUp, TrendDown as TrendingDown, Users, ArrowRight } from '@phosphor-icons/react';
 import { sportName, useSportsCatalog } from './subscriptions/shared';
+import Icon from '../../components/ui/Icon';
 
 // ====================================================================
 // تقرير حضور المدربين (/admin/trainer-attendance/report) — شهري لا يومي.
@@ -91,7 +92,7 @@ export default function CoachAttendanceReportPage() {
               onClick={print}
               className="inline-flex items-center gap-1.5 bg-sky-100 hover:bg-sky-200 text-sky-700 text-sm font-bold px-4 py-2.5 rounded-2xl transition min-h-[44px]"
             >
-              <span className="material-symbols-outlined text-lg">picture_as_pdf</span>
+              <Icon name="picture_as_pdf" size={18} className="" />
               PDF
             </button>
             <button

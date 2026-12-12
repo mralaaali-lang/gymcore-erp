@@ -5,6 +5,7 @@ import { useToast } from '../../../context/ToastContext';
 import Toggle from '../../../components/ui/Toggle';
 import Button from '../../../components/ui/Button';
 import PageLoader from '../../../components/shared/PageLoader';
+import Icon from '../../../components/ui/Icon';
 
 // تبويب الاشتراكات: 3 كروت سياسات — كل حقل يُستهلك فعليًا:
 // التجميد (الحد + التمديد) في مسار التجميد، السماح في تسجيل الحضور،
@@ -78,7 +79,7 @@ export default function SubscriptionsTab() {
 
       <div className="flex justify-start pt-1">
         <Button variant="primary" onClick={save} disabled={mutation.isPending} className="!bg-orange-500 hover:!bg-orange-600">
-          <span className="material-symbols-outlined text-lg">{mutation.isPending ? 'sync' : 'save'}</span>
+          <Icon name={mutation.isPending ? 'sync' : 'save'} size={18} className="" />
           {rtl ? 'حفظ' : 'Save'}
         </Button>
       </div>

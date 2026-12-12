@@ -3,6 +3,7 @@ import type { GymBranding, AppState, AppAction, UserRole } from '../types';
 import { ROLE_MAP } from '../types';
 import { tryRestoreSession, logout as apiLogout, type GymBrief } from '../services/api';
 import i18n from '../i18n';
+import Icon from '../components/ui/Icon';
 
 interface AppContextProps extends AppState {
   updateBranding: (branding: Partial<GymBranding>) => void;
@@ -147,7 +148,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     return (
       <div className="flex items-center justify-center min-h-screen bg-background">
         <div className="text-center">
-          <span className="material-symbols-outlined animate-spin text-4xl text-petrol">sync</span>
+          <Icon name="sync" size={36} className="animate-spin text-petrol" />
         </div>
       </div>
     );

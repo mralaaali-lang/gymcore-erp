@@ -48,7 +48,7 @@ function SectionTitle({ icon, children }: { icon: string; children: React.ReactN
   return (
     <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
       <span className="w-9 h-9 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-        <span className="material-symbols-outlined text-xl">{icon}</span>
+        <Icon name={icon} size={20} className="" />
       </span>
       {children}
     </h3>

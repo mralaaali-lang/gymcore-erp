@@ -7,6 +7,7 @@ import { useToast } from '../../context/ToastContext';
 import { useApiQuery } from '../../hooks/useApiQuery';
 import { clockIn, listCoachesSummary } from '../../services/api';
 import { sportName, useSportsCatalog } from './subscriptions/shared';
+import Icon from '../../components/ui/Icon';
 
 // ====================================================================
 // تسجيل حضور مدرب (/admin/trainer-attendance/add) — طريقتان لنفس العملية:
@@ -99,7 +100,7 @@ export default function TrainerCheckInPage() {
           {/* اليمين — الفورم الرسمي (للحالات الاستثنائية) */}
           <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-5">
             <h2 className="text-base font-bold text-gray-900 mb-1">
-              <span className="material-symbols-outlined text-emerald-600 align-middle ml-1">login</span>
+              <Icon name="login" size={20} className="text-emerald-600 align-middle ml-1" />
               {rtl ? 'تسجيل حضور' : 'Clock in'}
             </h2>
             <p className="text-xs text-gray-400 mb-4">
@@ -148,7 +149,7 @@ export default function TrainerCheckInPage() {
           {/* الشمال — التسجيل السريع (الافتراضي) */}
           <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-5">
             <h2 className="text-base font-bold text-gray-900 mb-1">
-              <span className="material-symbols-outlined text-amber-500 align-middle ml-1">bolt</span>
+              <Icon name="bolt" size={20} className="text-amber-500 align-middle ml-1" />
               {rtl ? 'تسجيل سريع' : 'Quick check-in'}
             </h2>
             <p className="text-xs text-gray-400 mb-4">

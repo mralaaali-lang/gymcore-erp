@@ -13,6 +13,7 @@ import PageLoader from '../../components/shared/PageLoader';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import { Users, CalendarDots, Timer, Trash, Pencil, FloppyDisk } from '@phosphor-icons/react';
+import Icon from '../../components/ui/Icon';
 
 // §41 — trainer daily progress log. Real CRUD on trainer_progress_logs
 // (migration 069) via /api/trainer-progress/* — one row per trainer per day;
@@ -159,7 +160,7 @@ export default function TrainerProgress() {
           <div className="flex items-end">
             <Button type="submit" variant="primary" disabled={saveMutation.isPending} className="w-full min-h-[48px] justify-center">
               {saveMutation.isPending
-                ? <span className="material-symbols-outlined animate-spin">progress_activity</span>
+                ? <Icon name="progress_activity" size={20} className="animate-spin" />
                 : <FloppyDisk size={18} />}
               {isRtl ? 'حفظ' : 'Save'}
             </Button>

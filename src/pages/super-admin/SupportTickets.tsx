@@ -11,6 +11,7 @@ import UnifiedTabs from '../../components/shared/UnifiedTabs';
 import PageLoader from '../../components/shared/PageLoader';
 import Card from '../../components/ui/Card';
 import StatusBadge from '../../components/ui/StatusBadge';
+import Icon from '../../components/ui/Icon';
 
 const statusVariants: Record<string, 'success' | 'warning' | 'error' | 'neutral'> = {
   open: 'warning', in_progress: 'warning',
@@ -75,7 +76,7 @@ export default function SupportTickets() {
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3 flex-1">
                 <span className="w-10 h-10 rounded-2xl bg-emerald-500 flex items-center justify-center shrink-0">
-                  <span className="material-symbols-outlined text-white text-xl">confirmation_number</span>
+                  <Icon name="confirmation_number" size={20} className="text-white" />
                 </span>
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1 flex-wrap">

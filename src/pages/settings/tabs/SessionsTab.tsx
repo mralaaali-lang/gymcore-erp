@@ -131,13 +131,11 @@ export default function SessionsTab() {
                   <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
                     isCurrent ? 'bg-emerald-100 text-emerald-600' : 'bg-gray-100 text-gray-500'
                   }`}>
-                    <span className="material-symbols-outlined text-xl">
-                      {os === 'Windows' ? 'desktop_windows' :
+                    <Icon name={os === 'Windows' ? 'desktop_windows' :
                        os === 'macOS' ? 'laptop_mac' :
                        os === 'Linux' ? 'laptop' :
                        os === 'Android' ? 'phone_android' :
-                       os === 'iOS' ? 'phone_iphone' : 'devices'}
-                    </span>
+                       os === 'iOS' ? 'phone_iphone' : 'devices'} size={20} className="" />
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">

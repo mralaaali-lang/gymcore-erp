@@ -9,6 +9,7 @@ import DataTable, { type TableColumn } from '../../components/ui/DataTable';
 import { SkeletonStats, SkeletonTable } from '../../components/shared/Skeleton';
 import { Users, UserMinus as UserX, Clock } from '@phosphor-icons/react';
 import MemberContactButtons from '../../components/members/MemberContact';
+import Icon from '../../components/ui/Icon';
 
 // ====================================================================
 // الأعضاء الغائبون (/admin/reports/absent) — مربوط بزر «الأعضاء
@@ -135,7 +136,7 @@ export default function AbsentMembers() {
           onClick={() => navigate('/admin/reports')}
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-600 bg-white border border-gray-200 rounded-xl px-3.5 py-2 hover:bg-gray-50 transition min-h-[44px]"
         >
-          <span className="material-symbols-outlined text-lg">arrow_forward</span>
+          <Icon name="arrow_forward" size={18} className="" />
           {rtl ? 'رجوع' : 'Back'}
         </button>
       </div>

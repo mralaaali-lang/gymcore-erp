@@ -23,6 +23,7 @@ import PageLoader from '../../components/shared/PageLoader';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import StatusBadge from '../../components/ui/StatusBadge';
+import Icon from '../../components/ui/Icon';
 
 interface SessionRow {
   id: string;
@@ -198,11 +199,11 @@ export default function TrainerDashboard() {
 
       <div className="flex gap-3">
         <Button variant="primary" onClick={() => navigate('/trainer/training/pt')}>
-          <span className="material-symbols-outlined">event_available</span>
+          <Icon name="event_available" size={20} className="" />
           {isRtl ? 'إدارة الجلسات' : 'Manage Sessions'}
         </Button>
         <Button variant="secondary" onClick={() => navigate('/trainer/training/clients')}>
-          <span className="material-symbols-outlined">trending_up</span>
+          <Icon name="trending_up" size={20} className="" />
           {isRtl ? 'تقدم الأعضاء' : 'Client Progress'}
         </Button>
       </div>
