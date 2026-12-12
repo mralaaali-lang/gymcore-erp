@@ -316,6 +316,10 @@ export const createGymSchema = z.object({
 
 export const setGymActiveSchema = z.object({
   is_active: z.boolean(),
+  /** Why the gym is being suspended — required when switching it off. */
+  reason: z.string().trim().max(500).optional(),
+  /** Optional end date for the suspension (ISO yyyy-mm-dd). */
+  until: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 });
 
 export const createSaleSchema = z.object({
