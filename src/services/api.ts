@@ -902,6 +902,12 @@ export async function blacklistMember(id: string, reason: string) {
   return res.data;
 }
 
+/** فك الحظر — الحظر بلا رجعة كان مشكلة، والعضو المحظور لازم يقدر يرجع. */
+export async function unblacklistMember(id: string) {
+  const res = await api.put(`/api/members/${id}/unblacklist`);
+  return res.data;
+}
+
 // توليد رمز دخول جديد (يُعرض مرة واحدة — لا يُسترجع بعدها).
 // `send` يبعته كمان واتساب على رقم العضو المسجَّل.
 export async function resetMemberPin(id: string): Promise<{ data: { pin: string; sent?: boolean; phone?: string | null; channel?: WhatsAppChannel } }> {

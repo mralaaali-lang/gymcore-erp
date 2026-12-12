@@ -466,6 +466,39 @@ export const cancelSubscription = async (req: Request, res: Response): Promise<v
   }
 };
 
+/**
+ * PUT /api/members/:id/unblacklist — فك الحظر.
+ *
+ * الحظر كان بلا رجعة من الواجهة: العضو المحظور ماكانش ليه طريق يرجع،
+ * فبقى فيه عكس صريح مسجّل في سجل الحركات بنفس الصلاحية.
+ */
+export const unblacklistMember = async (req: Request, res: Response): Promise<void> => {
+  const { id } = req.params;
+  const gym_id = req.staff?.gym_id;
+  const staff_user_id = req.staff?.staff_user_id;
+  try {
+    const result = await query(
+      `UPDATE members SET is_blacklisted = false, blacklist_reason = NULL
+        WHERE id = $1 AND gym_id = $2 AND deleted_at IS NULL
+        RETURNING id, full_name, is_blacklisted`,
+      [id, gym_id]
+    );
+    if (result.rows.length === 0) {
+      res.status(404).json({ error: 'Member not found.' });
+      return;
+    }
+    await query(
+      `INSERT INTO activity_logs (gym_id, staff_user_id, action_description, ip_address)
+       VALUES ($1, $2, $3, $4)`,
+      [gym_id, staff_user_id, `فك حظر العضو: ${result.rows[0].full_name}`, req.ip]
+    );
+    res.json({ data: result.rows[0] });
+  } catch (e: unknown) {
+    logger.error('unblacklistMember failed', { error: (e as Error).message });
+    res.status(500).json({ error: 'Internal error' });
+  }
+};
+
 export const blacklistMember = async (req: Request, res: Response): Promise<void> => {
   const { id } = req.params;
   const { reason } = req.body;
