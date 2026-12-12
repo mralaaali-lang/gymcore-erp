@@ -1,0 +1,209 @@
+import { useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { ArrowRight, Users, Receipt, FileText } from '@phosphor-icons/react';
+import { useApp } from '../../context/GymBrandContext';
+import { useApiQuery } from '../../hooks/useApiQuery';
+import { getPlatformGym, listContracts, listInvoices } from '../../services/api';
+import { Panel, StatCard } from '../../components/dashboard';
+import Spinner from '../../components/ui/Spinner';
+import { formatDate } from '../../utils/date';
+
+/**
+ * صفحة تفاصيل الصالة — مكان واحد لمن يفتح صالة من دليل الصالات ويسأل:
+ * مين الأعضاء، إيه فواتيرها، إيه تاريخ عقودها، وبوصل استهلاكها إيه.
+ * قبل كده كل دي كانت متفرقة على شاشات المنصة أو غير متاحة أصلًا.
+ */
+const TABS = ['overview', 'invoices', 'contracts'] as const;
+type Tab = (typeof TABS)[number];
+
+export default function TenantDetail() {
+  const { id = '' } = useParams();
+  const navigate = useNavigate();
+  const { language } = useApp();
+  const rtl = language === 'ar';
+  const [tab, setTab] = useState<Tab>('overview');
+
+  const { data: gymRes, isLoading } = useApiQuery(
+    ['platform', 'gym', id],
+    () => getPlatformGym(id),
+    { enabled: !!id, staleTime: 30_000 }
+  );
+  const { data: invoicesRes } = useApiQuery(
+    ['platform', 'gym', id, 'invoices'],
+    () => listInvoices({ gym_id: id, limit: 50 }),
+    { enabled: !!id, staleTime: 30_000 }
+  );
+  const { data: contractsRes } = useApiQuery(
+    ['platform', 'gym', id, 'contracts'],
+    () => listContracts({ gym_id: id }),
+    { enabled: !!id, staleTime: 30_000 }
+  );
+
+  const gym = gymRes?.data;
+  const invoices = invoicesRes?.data ?? [];
+  const contracts = contractsRes?.data ?? [];
+
+  const t = (ar: string, en: string) => (rtl ? ar : en);
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-24">
+        <Spinner size="lg" />
+      </div>
+    );
+  }
+
+  if (!gym) {
+    return (
+      <Panel className="p-6">
+        <p className="text-sm text-on-surface-variant">{t('الصالة مش موجودة.', 'Gym not found.')}</p>
+        <button
+          type="button"
+          onClick={() => navigate('/super-admin/tenants')}
+          className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary"
+        >
+          <ArrowRight size={16} className={rtl ? '' : 'rotate-180'} />
+          {t('رجوع لدليل الصالات', 'Back to tenants')}
+        </button>
+      </Panel>
+    );
+  }
+
+  const invoicesTotal = invoices.reduce((sum, inv) => sum + Number(inv.amount ?? 0), 0);
+  const openInvoices = invoices.filter((inv) => inv.status !== 'paid' && inv.status !== 'cancelled').length;
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => navigate('/super-admin/tenants')}
+            aria-label={t('رجوع', 'Back')}
+            className="w-9 h-9 rounded-xl border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-on-surface"
+          >
+            <ArrowRight size={16} className={rtl ? '' : 'rotate-180'} />
+          </button>
+          <div>
+            <h2 className="text-lg font-bold text-on-surface">{gym.name}</h2>
+            <p className="text-xs text-on-surface-variant" dir="ltr">{gym.subdomain}</p>
+          </div>
+        </div>
+        <span
+          className={`px-3 py-1 rounded-full text-xs font-bold ${
+            gym.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+          }`}
+        >
+          {gym.is_active ? t('نشطة', 'Active') : t('موقوفة', 'Suspended')}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard icon={Users} label={t('الأعضاء النشطون', 'Active members')} value={gym.active_members_count ?? 0} accent="emerald" />
+        <StatCard icon={Users} label={t('الموظفون النشطون', 'Active staff')} value={gym.active_staff_count ?? 0} accent="sky" />
+        <StatCard icon={Receipt} label={t('فواتير غير مسددة', 'Open invoices')} value={openInvoices} accent={openInvoices > 0 ? 'amber' : 'emerald'} />
+        <StatCard icon={FileText} label={t('عقود', 'Contracts')} value={contracts.length} accent="violet" />
+      </div>
+
+      <div className="flex gap-2 border-b border-outline-variant">
+        {TABS.map((key) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setTab(key)}
+            className={`px-4 py-2 text-sm font-semibold border-b-2 -mb-px transition-colors ${
+              tab === key ? 'border-primary text-primary' : 'border-transparent text-on-surface-variant hover:text-on-surface'
+            }`}
+          >
+            {key === 'overview' ? t('نظرة عامة', 'Overview') : key === 'invoices' ? t('الفواتير', 'Invoices') : t('العقود', 'Contracts')}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'overview' && (
+        <Panel className="p-5 space-y-4">
+          <dl className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 text-sm">
+            {[
+              [t('الباقة', 'Plan'), gym.plan_name || gym.plan_tier || '—'],
+              [t('تاريخ الإنشاء', 'Created'), gym.created_at ? formatDate(gym.created_at) : '—'],
+              [t('انتهاء الاشتراك', 'Subscription ends'), gym.subscription_expires_at ? formatDate(gym.subscription_expires_at) : '—'],
+              [t('المدير', 'Owner'), gym.owner_full_name || '—'],
+              [t('بريد المدير', 'Owner email'), gym.owner_email || '—'],
+              [t('الهاتف', 'Phone'), gym.phone || '—'],
+              [t('العملة', 'Currency'), gym.currency || '—'],
+              [t('المنطقة الزمنية', 'Timezone'), gym.timezone || '—'],
+            ].map(([label, value]) => (
+              <div key={String(label)} className="flex items-center justify-between gap-3 border-b border-outline-variant/60 pb-2">
+                <dt className="text-on-surface-variant">{label}</dt>
+                <dd className="font-semibold text-on-surface text-end" dir="auto">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="text-xs text-on-surface-variant">
+            {t('إجمالي فواتير الصالة', 'Invoices total')}: {invoicesTotal.toFixed(2)} {gym.currency || ''}
+          </p>
+        </Panel>
+      )}
+
+      {tab === 'invoices' && (
+        <Panel className="p-0 overflow-hidden">
+          {invoices.length === 0 ? (
+            <p className="p-6 text-sm text-on-surface-variant">{t('مفيش فواتير للصالة دي.', 'No invoices for this gym.')}</p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead className="bg-surface-container-low text-on-surface-variant">
+                <tr>
+                  <th className="text-start p-3">{t('الفترة', 'Period')}</th>
+                  <th className="text-start p-3">{t('الباقة', 'Plan')}</th>
+                  <th className="text-start p-3">{t('المبلغ', 'Amount')}</th>
+                  <th className="text-start p-3">{t('الحالة', 'Status')}</th>
+                  <th className="text-start p-3">{t('تاريخ الدفع', 'Paid at')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {invoices.map((inv) => (
+                  <tr key={inv.id} className="border-t border-outline-variant/60">
+                    <td className="p-3">{formatDate(inv.period_start)} → {formatDate(inv.period_end)}</td>
+                    <td className="p-3">{inv.plan_name || '—'}</td>
+                    <td className="p-3">{Number(inv.amount).toFixed(2)}</td>
+                    <td className="p-3">{inv.status}</td>
+                    <td className="p-3">{inv.paid_at ? formatDate(inv.paid_at) : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </Panel>
+      )}
+
+      {tab === 'contracts' && (
+        <Panel className="p-0 overflow-hidden">
+          {contracts.length === 0 ? (
+            <p className="p-6 text-sm text-on-surface-variant">{t('مفيش عقود مسجّلة للصالة دي.', 'No contracts recorded for this gym.')}</p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead className="bg-surface-container-low text-on-surface-variant">
+                <tr>
+                  <th className="text-start p-3">{t('يبدأ', 'Starts')}</th>
+                  <th className="text-start p-3">{t('التجديد', 'Renews')}</th>
+                  <th className="text-start p-3">{t('السعر', 'Price')}</th>
+                  <th className="text-start p-3">{t('الحالة', 'Status')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {contracts.map((c) => (
+                  <tr key={c.id} className="border-t border-outline-variant/60">
+                    <td className="p-3">{formatDate(c.start_date)}</td>
+                    <td className="p-3">{c.renewal_date ? formatDate(c.renewal_date) : '—'}</td>
+                    <td className="p-3">{Number(c.price ?? 0).toFixed(2)} {c.currency}</td>
+                    <td className="p-3">{c.status}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </Panel>
+      )}
+    </div>
+  );
+}
