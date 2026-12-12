@@ -147,8 +147,9 @@ export const createGym = async (req: Request, res: Response): Promise<void> => {
     );
 
     await client.query(
-      `INSERT INTO activity_logs (gym_id, staff_user_id, platform_admin_id, action_description, ip_address)
-       VALUES ($1, $2, $3, $4, $5)`,
+      `INSERT INTO activity_logs (gym_id, staff_user_id, platform_admin_id, actor_name, actor_role, action_description, ip_address)
+       VALUES ($1, $2, $3,
+               (SELECT full_name FROM platform_admins WHERE id = $3), 'platform_admin', $4, $5)`,
       [gym.id, null, req.platformAdmin?.platform_admin_id, `Gym created: ${gym.name} — owner: ${owner.email}`, req.ip]
     );
 
@@ -386,8 +387,9 @@ export const setGymActive = async (req: Request, res: Response): Promise<void> =
     }
 
     await client.query(
-      `INSERT INTO activity_logs (gym_id, staff_user_id, platform_admin_id, action_description, ip_address)
-       VALUES ($1, $2, $3, $4, $5)`,
+      `INSERT INTO activity_logs (gym_id, staff_user_id, platform_admin_id, actor_name, actor_role, action_description, ip_address)
+       VALUES ($1, $2, $3,
+               (SELECT full_name FROM platform_admins WHERE id = $3), 'platform_admin', $4, $5)`,
       [id, null, req.platformAdmin?.platform_admin_id,
        is_active ? 'Gym reactivated' : `Gym suspended: ${String(reason).trim()}${until ? ` until ${until}` : ''}`,
        req.ip]
@@ -478,8 +480,9 @@ export const updateGymSubscription = async (req: Request, res: Response): Promis
     const changes = [resolvedPlanId || plan_tier ? `plan → ${resolvedPlanId || plan_tier}` : '', subscription_expires_at ? `expires → ${subscription_expires_at}` : ''].filter(Boolean).join(', ');
 
     await client.query(
-      `INSERT INTO activity_logs (gym_id, staff_user_id, platform_admin_id, action_description, ip_address)
-       VALUES ($1, $2, $3, $4, $5)`,
+      `INSERT INTO activity_logs (gym_id, staff_user_id, platform_admin_id, actor_name, actor_role, action_description, ip_address)
+       VALUES ($1, $2, $3,
+               (SELECT full_name FROM platform_admins WHERE id = $3), 'platform_admin', $4, $5)`,
       [id, null, req.platformAdmin?.platform_admin_id, `Subscription updated: ${changes}`, req.ip]
     );
 
@@ -679,8 +682,9 @@ export const impersonateGym = async (req: Request, res: Response): Promise<void>
 
     // Log the impersonation
     await client.query(
-      `INSERT INTO activity_logs (gym_id, platform_admin_id, action_description, ip_address)
-       VALUES ($1, $2, $3, $4)`,
+      `INSERT INTO activity_logs (gym_id, platform_admin_id, actor_name, actor_role, action_description, ip_address)
+       VALUES ($1, $2,
+               (SELECT full_name FROM platform_admins WHERE id = $2), 'platform_admin', $3, $4)`,
       [id, req.platformAdmin?.platform_admin_id, `Super Admin impersonated gym: ${owner.full_name} (${owner.email})`, req.ip]
     );
     await client.query('COMMIT');
