@@ -402,7 +402,7 @@ export default function AddGymModal({ open, onClose, onSuccess }: AddGymModalPro
                   className="w-full px-4 py-3 border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white transition-colors"
                   required
                   disabled={isSubmitting}
-                />
+                 showRules />
                 <p className="text-[11px] text-gray-400 mt-1.5">
                   {isRtl ? 'يجب أن تحتوي على حرف كبير وحرف صغير ورقم (مثال: Gym@2024)' : 'Must include uppercase, lowercase & number (e.g. Gym@2024)'}
                 </p>

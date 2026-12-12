@@ -120,7 +120,7 @@ export default function ResetPasswordPage() {
                     minLength={8}
                     required
                     autoFocus
-                  />
+                   showRules />
                 </div>
               </div>
 
@@ -139,7 +139,7 @@ export default function ResetPasswordPage() {
                     dir="ltr"
                     minLength={8}
                     required
-                  />
+                   showRules />
                 </div>
               </div>
 

@@ -5,6 +5,7 @@ import { useApp } from '../../context/GymBrandContext';
 import { suggestedOwnerEmail, PLATFORM_ACCOUNT_DOMAIN } from '../../utils/platformAccount';
 import PasswordField from '../../components/ui/PasswordField';
 import { createManualInvoice } from '../../services/api';
+import { usePasswordPolicy, passwordIsValid } from '../../hooks/usePasswordPolicy';
 import { useToast } from '../../context/ToastContext';
 import {
   createPlatformGym,
@@ -100,6 +101,10 @@ export default function CreateGymWizard() {
     logoFile: null,
     logoPreview: '',
   });
+
+  // نفس شروط السيرفر: الزرار مقفول لحد ما كل شرط يتحقق.
+  const passwordPolicy = usePasswordPolicy();
+  const passwordOk = passwordIsValid(passwordPolicy, form.owner_password);
 
   // خطوة الدفع: طريقة الدفع + أول فاتورة. الفاتورة بتتعمل بعد إنشاء الصالة
   // (السيرفر هو اللي بيرقّمها ويحسب الإجمالي)، والصف بيظهر في «العقود والفواتير».
@@ -708,9 +713,10 @@ export default function CreateGymWizard() {
                 value={form.owner_password}
                 onChange={(e) => update('owner_password', e.target.value)}
                 placeholder="••••••••"
-                minLength={8}
                 className={inputCls}
                 required
+                showRules
+                rtl={isRtl}
               />
             </div>
           </div>
@@ -881,7 +887,8 @@ export default function CreateGymWizard() {
             </button>
             <button
               type="submit"
-              disabled={saveMutation.isPending || !form.gym_name || (!isEditMode && (!form.owner_full_name || !form.owner_email || !form.owner_password))}
+              disabled={saveMutation.isPending || !form.gym_name || (!isEditMode && (!form.owner_full_name || !form.owner_email || !passwordOk))}
+              title={!isEditMode && !passwordOk ? (isRtl ? 'كلمة المرور لسه مش مكتملة الشروط' : 'Password requirements are not met yet') : undefined}
               className="flex items-center gap-2.5 px-8 py-3 bg-emerald-500 text-white rounded-xl font-bold hover:bg-emerald-600 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-emerald-500/25"
             >
               {saveMutation.isPending ? (

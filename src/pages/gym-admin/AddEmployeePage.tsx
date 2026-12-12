@@ -238,7 +238,7 @@ export default function AddEmployeePage() {
                 </div>
                 <div className="sm:col-span-2">
                   <label className={labelCls}>{rtl ? 'كلمة مرور الدخول (6+ أحرف)' : 'Login password (6+ chars)'} <span className="text-red-500">*</span></label>
-                  <PasswordField dir="ltr" value={f.password} onChange={(e) => set('password', e.target.value)} className={inputCls} />
+                  <PasswordField dir="ltr" value={f.password} onChange={(e) => set('password', e.target.value)} className={inputCls}  showRules rtl={rtl} />
                 </div>
               </>
             )}
@@ -270,7 +270,7 @@ export default function AddEmployeePage() {
             <div>
               <label className={labelCls}>{rtl ? 'PIN الحضور الذاتي (4-8 أرقام، اختياري)' : 'Self check-in PIN (4-8 digits, optional)'}</label>
               <PasswordField inputMode="numeric" dir="ltr" value={f.pin} onChange={(e) => set('pin', e.target.value.replace(/\D/g, '').slice(0, 8))}
-                placeholder={isEdit ? (rtl ? 'فارغ = إبقاء الحالي' : 'Empty = keep current') : '••••'} className={inputCls} />
+                placeholder={isEdit ? (rtl ? 'فارغ = إبقاء الحالي' : 'Empty = keep current') : '••••'} className={inputCls}  showRules rtl={rtl} />
             </div>
 
             {/* كود الدخول (شاشة /team-login) — غير الـPIN اللي فوق تمامًا:
