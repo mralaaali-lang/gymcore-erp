@@ -54,6 +54,7 @@ import {
   resetMemberPin,
   cancelSubscription,
   memberLoginCodesBulk,
+  memberLoginCodesPending,
 } from '../controllers/members';
 import {
   staffLogin,
@@ -283,6 +284,7 @@ router.put('/api/members/:id/unblacklist', requirePermission('members.blacklist'
 router.post('/api/members/:id/pin-reset', requirePermission('members.codes'), resetMemberPin);
 // الحشد: توليد أكواد الدخول الناقصة على دفعات (bcrypt مقيس 157ms/كود)، أي
 // عميل يعيد النداء على `remaining` حتى الصفر — لا طلب طويل العمر.
+router.get('/api/members/login-codes/pending', requirePermission('members.codes'), memberLoginCodesPending);
 router.post('/api/members/login-codes/bulk', requirePermission('members.codes'), memberLoginCodesBulk);
 // §34ج — استيراد CSV الحقيقي (tabs/Settings→MigrationTab) — كل صف يُكتب فعلًا
 // أو يُرفض برسالة صادقة، بلا أي توست وهمي.
