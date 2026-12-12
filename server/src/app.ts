@@ -9,6 +9,7 @@ import { URL } from 'url';
 import jwt from 'jsonwebtoken';
 import * as Sentry from '@sentry/node';
 import routes from './routes';
+import { isPrivateAddress } from './utils/clientIp';
 import adminRoutes from './routes/admin';
 import platformRoutes from './routes/platform';
 import billingEngineRoutes from './routes/billing.routes';
@@ -95,7 +96,13 @@ app.use(express.json({
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 if (process.env.TRUST_PROXY === 'true') {
-  app.set('trust proxy', 1);
+  // عدد القفزات قدام التطبيق مش ثابت: على Render الطلب بيعدي على edge وعلى
+  // موازن داخلي، فـ`trust proxy = 1` بيوقّف عند العنوان الداخلي (10.x) —
+  // وده اللي كان بيخلي سجل التدقيق والجلسات يعرضوا عنوان مش بتاع العميل.
+  // الأمان هنا إننا نثق في القفزات الداخلية بس: req.ip يبقى أول عنوان عام
+  // من اليمين = العميل الحقيقي، وأي X-Forwarded-For مزوّر بيتحط على الشمال
+  // فمش بيتاخد.
+  app.set('trust proxy', (ip: string) => isPrivateAddress(ip));
 }
 
 app.use((req, res, next) => {
