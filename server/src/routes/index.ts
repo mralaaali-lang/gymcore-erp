@@ -4,6 +4,7 @@ import path from 'path';
 import { authenticateAndIsolateTenant, requireRole } from '../middleware/auth';
 import { requirePermission, requireAnyPermission } from '../middleware/permission';
 import { validate } from '../middleware/validate';
+import { passwordPolicyPayload } from '../validators/passwordPolicy';
 import { authRateLimit, qrRateLimit } from '../middleware/rateLimit';
 
 const photoStorage = multer.diskStorage({
@@ -227,6 +228,8 @@ router.get('/health', (_req, res) => {
 // ====================================================================
 // AUTH ROUTES — Public with rate limiting
 // ====================================================================
+// سياسة كلمة المرور: الواجهة بتعرض نفس الشروط اللي السيرفر بيرفض بيها.
+router.get('/auth/password-policy', (_req, res) => { res.json({ data: passwordPolicyPayload() }); });
 router.post('/auth/login', authRateLimit, validate(loginSchema), staffLogin);
 router.post('/auth/refresh', authRateLimit, validate(refreshTokenSchema), refreshAccessToken);
 router.get('/auth/me', authenticateAndIsolateTenant, getAuthMe);
