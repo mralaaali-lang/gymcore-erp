@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { getAuditLogs, getRolesMatrix } from '../../../services/api';
 import { useApp } from '../../../context/GymBrandContext';
+import { activityTextAr } from '../../../utils/activityText';
 
 export function PermissionsMatrix() {
   const { language, tenantId } = useApp();
@@ -58,7 +59,7 @@ export function ActivityLog() {
       <tbody>{data.data.map((entry) => <tr key={entry.id} className="border-t border-gray-100">
         <td className="p-4 whitespace-nowrap">{new Date(entry.created_at).toLocaleString(ar ? 'ar-EG' : 'en-GB')}</td>
         <td className="p-4">{entry.actor_name || (ar ? 'الاسم غير مسجل' : 'Name not recorded')}</td>
-        <td className="p-4">{entry.action_description}{entry.route && <small className="block text-gray-500" dir="ltr">{entry.http_method} {entry.route}</small>}</td>
+        <td className="p-4">{ar ? activityTextAr(entry.action_description) : entry.action_description}{entry.route && <small className="block text-gray-500" dir="ltr">{entry.http_method} {entry.route}</small>}</td>
         <td className={`p-4 ${entry.result === 'denied' ? 'text-red-700' : 'text-emerald-800'}`}>{entry.result === 'denied' ? (ar ? 'مرفوض' : 'Denied') : (ar ? 'مسجّل' : 'Recorded')}</td>
       </tr>)}</tbody>
     </table>
