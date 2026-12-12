@@ -235,6 +235,12 @@ table:not(.no-shell-ink) {
 .no-icon-font .material-symbols-outlined {
   display: none;
 }
+/* الحاوية الملوّنة للأيقونة (11×11 في كروت الإحصاء، 10×10 في عنوان الصفحة)
+   بتبان دايرة فاضية لو الأيقونة اختفت — تتشال معاها. الفليكس gap بيتحسب
+   على العناصر الظاهرة بس، فمفيش فراغ بيسيب مكانها. */
+.no-icon-font .icon-chip {
+  display: none;
+}
 
 body {
   margin: 0;

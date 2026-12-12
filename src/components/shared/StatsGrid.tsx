@@ -93,7 +93,7 @@ export default function StatsGrid({
           >
             <div className="flex items-center gap-3">
               {stat.icon && (
-                <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${c.bg}`}>
+                <div className={`icon-chip w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${c.bg}`}>
                   <span className={`material-symbols-outlined text-2xl ${c.icon}`}>
                     {stat.icon}
                   </span>
