@@ -1350,7 +1350,7 @@ export default function BillingEngine() {
             <div>
               <label className={LABEL_CLASS}>{t('Badge (English)', 'شريط على الكارت (إنجليزي)')}</label>
               <input type="text" value={planForm.badge} onChange={(e) => patchPlanForm({ badge: e.target.value })}
-                className={FIELD_CLASS} placeholder="Most popular" dir="ltr" />
+                className={FIELD_CLASS} placeholder={t('الأكثر شيوعًا', 'Most popular')} dir="ltr" />
             </div>
           </div>
 
@@ -1845,7 +1845,7 @@ export default function BillingEngine() {
           <div>
             <label className={LABEL_CLASS}>{t('Module keys (comma separated)', 'مفاتيح الوحدات (بفاصلة)')}</label>
             <input type="text" value={akeys} onChange={(e) => setAkeys(e.target.value)}
-              className={`${FIELD_CLASS} font-mono`} placeholder="products, inventory" dir="ltr" />
+              className={`${FIELD_CLASS} font-mono`} placeholder={t('منتجات، مخزون', 'products, inventory')} dir="ltr" />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
