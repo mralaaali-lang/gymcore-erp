@@ -284,6 +284,7 @@ export const getGym = async (req: Request, res: Response): Promise<void> => {
                g.address_street, g.address_state, g.address_zip,
                g.timezone, g.language, g.logo_url, g.dba_name,
                g.date_format, g.time_format, g.first_day_of_week,
+               g.suspension_reason, g.suspended_until,
                g.plan_id, p.name AS plan_name, p.price_monthly, p.price_yearly,
                (SELECT COUNT(*)::int
                 FROM members m
@@ -355,18 +356,28 @@ export const getGym = async (req: Request, res: Response): Promise<void> => {
 // ====================================================================
 export const setGymActive = async (req: Request, res: Response): Promise<void> => {
   const { id } = req.params;
-  const { is_active } = req.body;
+  const { is_active, reason, until } = req.body;
 
   if (typeof is_active !== 'boolean') {
     res.status(400).json({ error: 'is_active (boolean) is required.' });
+    return;
+  }
+  // تعليق بلا سبب قرار مش موثّق: نرفضه بدل ما نخزّن «موقوفة» مجهولة السبب.
+  if (!is_active && !String(reason || '').trim()) {
+    res.status(400).json({ error: 'A reason is required to suspend a gym.' });
     return;
   }
 
   const client = await getAdminClient();
   try {
     const result = await client.query(
-      `UPDATE gyms SET is_active = $1 WHERE id = $2 RETURNING id, name, is_active`,
-      [is_active, id]
+      `UPDATE gyms
+          SET is_active = $1,
+              suspension_reason = CASE WHEN $1 THEN NULL ELSE $3 END,
+              suspended_until = CASE WHEN $1 THEN NULL ELSE $4::date END
+        WHERE id = $2
+        RETURNING id, name, is_active, suspension_reason, suspended_until`,
+      [is_active, id, is_active ? null : String(reason).trim(), is_active ? null : until || null]
     );
     if (result.rows.length === 0) {
       await client.query('ROLLBACK').catch(() => {});
@@ -377,7 +388,9 @@ export const setGymActive = async (req: Request, res: Response): Promise<void> =
     await client.query(
       `INSERT INTO activity_logs (gym_id, staff_user_id, platform_admin_id, action_description, ip_address)
        VALUES ($1, $2, $3, $4, $5)`,
-      [id, null, req.platformAdmin?.platform_admin_id, `Gym ${is_active ? 'reactivated' : 'suspended'}`, req.ip]
+      [id, null, req.platformAdmin?.platform_admin_id,
+       is_active ? 'Gym reactivated' : `Gym suspended: ${String(reason).trim()}${until ? ` until ${until}` : ''}`,
+       req.ip]
     );
 
     await client.query('COMMIT');
