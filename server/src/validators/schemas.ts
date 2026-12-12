@@ -295,7 +295,9 @@ export const createGymSchema = z.object({
   timezone: z.string().optional(),
   logo_url: z.string().url().or(z.string().startsWith('/')).optional().nullable(),
   // Canonical tiers are basic/premium/enterprise; professional kept as legacy alias.
-  plan_tier: z.enum(['basic', 'premium', 'professional', 'enterprise']).optional(),
+  // plan_tier بقى مرآة نصية للباقة الحقيقية (plan_id)، وأسماء الباقات بقت
+  // «الانطلاق»/«الاحتراف» — فقصرها على ٣ قيم قديمة كان بيمنع إنشاء أي صالة.
+  plan_tier: sanitizedString().optional(),
   // Extended Create Gym Wizard fields — consumed by platformGyms.createGym.
   dba_name: sanitizedString({ max: 255 }).optional(),
   address_street: sanitizedString({ max: 500 }).optional(),
