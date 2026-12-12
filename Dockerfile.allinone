@@ -1,0 +1,61 @@
+# ====================================================================
+# GymCore ERP — single-service image (API + SPA on one origin)
+# --------------------------------------------------------------------
+# The SPA and the API must share one origin: the session cookies are
+# HttpOnly with sameSite=strict, so a separate frontend domain would
+# never send them and every /api call would 401. This image builds the
+# Vite bundle and the Express backend, then serves both from Express.
+#
+# Build context: repository root.
+# ====================================================================
+
+# ---- Stage 1: frontend (Vite) ----
+FROM node:20-alpine AS frontend
+WORKDIR /fe
+ENV npm_config_fund=false npm_config_audit=false
+COPY package.json package-lock.json* ./
+RUN npm ci --no-audit --no-fund
+COPY tsconfig.json vite.config.ts postcss.config.js tailwind.config.js index.html ./
+COPY public/ ./public/
+COPY src/ ./src/
+RUN npm run build
+
+# ---- Stage 2: backend build (TypeScript -> dist) ----
+FROM node:20-alpine AS backend
+WORKDIR /app
+ENV NODE_OPTIONS=--openssl-legacy-provider npm_config_fund=false npm_config_audit=false
+RUN apk add --no-cache python3 make g++
+COPY server/package.json server/package-lock.json* ./
+RUN npm ci --no-audit --no-fund
+COPY server/tsconfig.json ./
+COPY server/src/ ./src/
+COPY server/migrations/ ./migrations/
+RUN npm run build
+
+# ---- Stage 3: production dependencies only ----
+FROM node:20-alpine AS prod-deps
+WORKDIR /app
+ENV npm_config_fund=false npm_config_audit=false
+COPY server/package.json server/package-lock.json* ./
+RUN npm ci --omit=dev --no-audit --no-fund
+
+# ---- Stage 4: runtime ----
+FROM node:20-alpine AS production
+RUN apk add --no-cache dumb-init wget curl
+WORKDIR /app
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+COPY --from=prod-deps /app/node_modules ./node_modules
+COPY --from=backend /app/dist ./dist
+COPY --from=backend /app/package.json ./
+COPY --from=backend /app/migrations ./migrations
+COPY --from=frontend /fe/dist ./public_frontend
+# /backups is an absolute path in server/src/controllers/backup.ts
+RUN mkdir -p /app/logs /app/uploads /backups && chown -R appuser:appgroup /app /backups
+USER appuser
+ENV NODE_ENV=production
+ENV PORT=4000
+EXPOSE 4000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:4000/health || exit 1
+ENTRYPOINT ["dumb-init", "--"]
+CMD ["node", "dist/app.js"]
