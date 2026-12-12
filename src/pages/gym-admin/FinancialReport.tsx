@@ -55,6 +55,9 @@ export default function FinancialReport() {
   );
   const data = res?.data;
   const t = data?.totals;
+  // مفيش مصروفات مسجلة في النطاق: الرقم إيراد صافي مش «ربح» — ما نكتبش
+  // «صافي الربح» على رقم المصروف فيه صفر لسه ما اتسجلش.
+  const noExpenses = !t || Number(t.expenses) === 0;
 
   const applyRange = (from: string, to: string) => {
     setDraftFrom(from);
@@ -164,7 +167,7 @@ export default function FinancialReport() {
         <div class="box">
           <div class="row"><span>${escapeHtml(rtl ? 'إجمالي الإيرادات' : 'Total revenue')}</span><strong>${escapeHtml(money(t.revenue))} (${fmtNum(t.revenue_count)})</strong></div>
           <div class="row"><span>${escapeHtml(rtl ? 'إجمالي المصروفات' : 'Total expenses')}</span><strong>${escapeHtml(money(t.expenses))} (${fmtNum(t.expenses_count)})</strong></div>
-          <div class="row total"><span>${escapeHtml(rtl ? 'صافي الربح' : 'Net profit')}</span><strong>${escapeHtml(money(t.net))}</strong></div>
+          <div class="row total"><span>${escapeHtml(noExpenses ? (rtl ? 'إيراد − مصروف مسجل (بدون مصروفات مسجلة)' : 'Revenue − recorded expenses (no expenses recorded)') : (rtl ? 'صافي الربح' : 'Net profit'))}</span><strong>${escapeHtml(money(t.net))}</strong></div>
         </div>
         <h1 style="margin-top:18px">${escapeHtml(rtl ? 'حسب طريقة الدفع' : 'By payment method')}</h1>
         <table><thead><tr><th>${escapeHtml(rtl ? 'الطريقة' : 'Method')}</th><th>${escapeHtml(rtl ? 'العمليات' : 'Count')}</th><th>${escapeHtml(rtl ? 'الإجمالي' : 'Total')}</th></tr></thead>
@@ -182,7 +185,7 @@ export default function FinancialReport() {
         head,
         [rtl ? 'إجمالي الإيرادات' : 'Revenue', String(t!.revenue_count), money(t!.revenue)],
         [rtl ? 'إجمالي المصروفات' : 'Expenses', String(t!.expenses_count), money(t!.expenses)],
-        [rtl ? 'صافي الربح' : 'Net', '', money(t!.net)],
+        [noExpenses ? (rtl ? 'إيراد − مصروف مسجل' : 'Revenue − recorded expenses') : (rtl ? 'صافي الربح' : 'Net'), '', money(t!.net)],
         ['—', '', ''],
         ...(data.methods.map((m) => [paymentMethodLabel(m.method), String(m.count), money(m.total)])),
       ];
@@ -295,9 +298,13 @@ export default function FinancialReport() {
             />
             <StatCard
               icon={Wallet}
-              label={rtl ? 'صافي الربح' : 'Net profit'}
+              label={noExpenses
+                ? (rtl ? 'إيراد − مصروف مسجل' : 'Revenue − recorded expenses')
+                : (rtl ? 'صافي الربح' : 'Net profit')}
               value={money(t.net)}
-              sub={t.net >= 0 ? (rtl ? 'ربح' : 'Profit') : (rtl ? 'خسارة' : 'Loss')}
+              sub={noExpenses
+                ? (rtl ? 'بدون مصروفات مسجلة' : 'No expenses recorded')
+                : (t.net >= 0 ? (rtl ? 'ربح' : 'Profit') : (rtl ? 'خسارة' : 'Loss'))}
               accent={t.net >= 0 ? 'emerald' : 'rose'}
             />
           </div>
