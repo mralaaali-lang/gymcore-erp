@@ -665,6 +665,29 @@ export const resetMemberPin = async (req: Request, res: Response): Promise<void>
  * (they can always ask from the sign-in screen, which uses the number they
  * type rather than the one on file).
  */
+/**
+ * GET /api/members/login-codes/pending — كام عضو هيتأثر قبل ما نولّد أكواد.
+ *
+ * التوليد الجماعي بيمسح ويعيد كتابة كود كل عضو ملوش كود، والكود بيظهر مرة
+ * واحدة بس. من غير رقم قبل التنفيذ، الأدمن بيدوس على زرار مش عارف هو
+ * هيغيّر كام حساب — فالرقم بيتعرض ويتطلب تأكيد صريح.
+ */
+export const memberLoginCodesPending = async (req: Request, res: Response): Promise<void> => {
+  const gym_id = req.staff?.gym_id;
+  try {
+    const r = await query(
+      `SELECT COUNT(*)::int AS eligible,
+              COUNT(*) FILTER (WHERE phone_encrypted IS NULL AND phone_number IS NULL)::int AS without_phone
+         FROM members
+        WHERE gym_id = $1 AND deleted_at IS NULL AND pin_code_hash IS NULL`,
+      [gym_id]);
+    res.json({ data: r.rows[0] || { eligible: 0, without_phone: 0 } });
+  } catch (e: unknown) {
+    logger.error('memberLoginCodesPending failed', { error: (e as Error).message });
+    res.status(500).json({ error: 'Internal error' });
+  }
+};
+
 export const memberLoginCodesBulk = async (req: Request, res: Response): Promise<void> => {
   const gym_id = req.staff?.gym_id;
   const staff_user_id = req.staff?.staff_user_id;

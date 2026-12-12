@@ -2133,6 +2133,12 @@ export async function bulkStaffLoginCodes(limit = 100) {
   return res.data as { data: BulkLoginCodesResult };
 }
 
+/** كام عضو هيتأثر بالتوليد الجماعي — بيتعرض قبل التأكيد. */
+export async function getMemberLoginCodesPending() {
+  const res = await api.get('/api/members/login-codes/pending');
+  return res.data as { data: { eligible: number; without_phone: number } };
+}
+
 export async function bulkMemberLoginCodes(limit = 100) {
   const res = await api.post('/api/members/login-codes/bulk', { limit });
   return res.data as { data: BulkLoginCodesResult };
