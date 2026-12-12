@@ -3066,7 +3066,7 @@ export async function cancelContractItem(itemId: string): Promise<{ data: Contra
 export async function markInvoicePaid(invoiceId: string, payload?: {
   payment_method?: string;
   payment_reference?: string;
-}): Promise<{ data: ContractInvoice }> {
+}): Promise<{ data: ContractInvoice & { subscription_renewal?: { extended: boolean; newRenewal?: string; reason?: string } } }> {
   const res = await api.post(`/platform/billing/invoices/${invoiceId}/mark-paid`, payload ?? {});
   return res.data;
 }
