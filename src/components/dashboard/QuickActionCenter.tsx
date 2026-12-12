@@ -247,7 +247,7 @@ function AddStaffForm({ defaultRole, onDone }: { defaultRole: 'coach' | 'recepti
       <Field label={rtl ? 'البريد الإلكتروني (اسم الدخول)' : 'Email (login)'} required>
         <input className={inputCls} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
       </Field>
-      <Field label={rtl ? 'كلمة السر (٦ أحرف على الأقل)' : 'Password (min 6 chars)'} required>
+      <Field label={rtl ? 'كلمة السر (6 أحرف على الأقل)' : 'Password (min 6 chars)'} required>
         <input className={inputCls} type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} autoComplete="new-password" />
       </Field>
       <Field label={rtl ? 'التليفون (اختياري)' : 'Phone (optional)'}>
@@ -412,7 +412,7 @@ function CheckInForm() {
               <div className="p-6 text-center">
                 <QrCode size={36} className="mx-auto text-gray-300 mb-2" />
                 <p className="text-xs text-gray-500 mb-3">
-                  {rtl ? 'وجّه الكاميرا إلى رمز الدخول في تطبيق العضو (الرمز يتجدد كل ٣٠ ثانية)' : 'Point the camera at the member app pass (rotates every 30s)'}
+                  {rtl ? 'وجّه الكاميرا إلى رمز الدخول في تطبيق العضو (الرمز يتجدد كل 30 ثانية)' : 'Point the camera at the member app pass (rotates every 30s)'}
                 </p>
                 <button onClick={startCamera} className="min-h-[58px] md:min-h-0 rounded-xl bg-gray-900 text-white px-5 md:px-4 py-2 text-base md:text-sm font-bold hover:bg-gray-700">
                   {rtl ? 'تشغيل الكاميرا' : 'Start camera'}
@@ -516,7 +516,7 @@ function TodayAttendance() {
       </div>
       <p className="text-[11px] text-gray-400">
         {rtl
-          ? 'ملاحظة: الصالة لا تسجّل خروجًا بعد — «متواجدون الآن» = من حضروا خلال آخر ٣ ساعات.'
+          ? 'ملاحظة: الصالة لا تسجّل خروجًا بعد — «متواجدون الآن» = من حضروا خلال آخر 3 ساعات.'
           : `Note: no check-out is recorded yet — "in now" = checked in within the last ${PRESENT_WINDOW_HOURS} hours.`}
       </p>
       {records.length === 0 ? (
@@ -640,7 +640,7 @@ function PaymentForm({ onDone, presetMember }: { onDone: () => void; presetMembe
         </select>
       </Field>
       <Field label={rtl ? 'البيان (اختياري)' : 'Description (optional)'}>
-        <input className={inputCls} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={rtl ? 'مثال: تجديد اشتراك ٣ شهور' : 'e.g. 3-month renewal'} />
+        <input className={inputCls} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={rtl ? 'مثال: تجديد اشتراك 3 شهور' : 'e.g. 3-month renewal'} />
       </Field>
       <SubmitButton pending={mut.isPending} disabled={!member || !Number(amount)} label={rtl ? 'تسجيل الدفعة' : 'Record payment'} />
     </form>
