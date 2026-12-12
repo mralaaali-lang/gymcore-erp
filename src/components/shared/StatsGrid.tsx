@@ -2,6 +2,7 @@
 import { useApp } from '../../context/GymBrandContext';
 import { CARD_CLASS, CARD_CLICKABLE_CLASS } from '../dashboard/tokens';
 import CountUp from './CountUp';
+import Icon from '../ui/Icon';
 
 export interface StatItem {
   /** Unique key */
@@ -94,9 +95,7 @@ export default function StatsGrid({
             <div className="flex items-center gap-3">
               {stat.icon && (
                 <div className={`icon-chip w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${c.bg}`}>
-                  <span className={`material-symbols-outlined text-2xl ${c.icon}`}>
-                    {stat.icon}
-                  </span>
+                  <Icon name={stat.icon} size={24} className={c.icon} />
                 </div>
               )}
               <span className="text-sm font-medium text-muted-foreground">{stat.label}</span>
@@ -112,9 +111,7 @@ export default function StatsGrid({
               </span>
               {stat.trend && (
                 <span className={`inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full shrink-0 ${stat.trend.positive ? 'bg-series-3/10 text-series-3' : 'bg-series-6/10 text-series-6'}`}>
-                  <span className="material-symbols-outlined text-base">
-                    {stat.trend.positive ? 'trending_up' : 'trending_down'}
-                  </span>
+                  <Icon name={stat.trend.positive ? 'trending_up' : 'trending_down'} size={16} />
                   {stat.trend.value}
                 </span>
               )}

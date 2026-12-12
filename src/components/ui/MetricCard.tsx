@@ -1,4 +1,5 @@
 import { useApp } from '../../context/GymBrandContext';
+import Icon from './Icon';
 
 interface MetricCardProps {
   label: string;
@@ -27,7 +28,7 @@ export default function MetricCard({ label, value, icon, trend, color = 'primary
     >
       <div className="flex items-center gap-3">
         <div className="icon-chip w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: c.bg }}>
-          <span className="material-symbols-outlined text-2xl" style={{ color: c.icon }}>{icon}</span>
+          <Icon name={icon} size={24} style={{ color: c.icon }} />
         </div>
         <span className="text-sm font-medium text-gray-500">{label}</span>
       </div>
@@ -36,9 +37,7 @@ export default function MetricCard({ label, value, icon, trend, color = 'primary
         <span className="text-2xl md:text-3xl text-gray-900 font-bold tracking-tight">{value}</span>
         {trend && (
           <span className={`inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full shrink-0 ${trend.positive ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-500'}`}>
-            <span className="material-symbols-outlined text-base">
-              {trend.positive ? 'trending_up' : 'trending_down'}
-            </span>
+            <Icon name={trend.positive ? 'trending_up' : 'trending_down'} size={16} />
             {trend.value}
           </span>
         )}
