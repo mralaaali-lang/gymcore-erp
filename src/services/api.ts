@@ -2801,7 +2801,7 @@ export async function cancelGymAddon(gymId: string, assignmentId: string): Promi
   return res.data;
 }
 
-export async function listInvoices(params?: { status?: string; limit?: number }): Promise<{ data: BillingInvoice[] }> {
+export async function listInvoices(params?: { status?: string; gym_id?: string; limit?: number }): Promise<{ data: BillingInvoice[] }> {
   const res = await api.get('/platform/billing/invoices', { params });
   return res.data;
 }
