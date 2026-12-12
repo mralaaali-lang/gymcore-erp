@@ -1,3 +1,4 @@
+import Icon from '../ui/Icon';
 // wa.me needs full international digits. Egyptian numbers arrive as
 // 01xxxxxxxxx (or with a 00/2 prefix); normalize all of them to 20… + 9.
 // Single source shared by the debts screen and the absent-members report.
@@ -22,7 +23,7 @@ export function CallButton({ phone, rtl }: { phone?: string | null; rtl: boolean
       aria-label={rtl ? 'اتصال' : 'Call'}
       className="w-11 min-h-[44px] inline-flex items-center justify-center rounded-xl bg-orange-500 hover:bg-orange-600 text-white shadow-sm transition"
     >
-      <span className="material-symbols-outlined text-xl">call</span>
+      <Icon name="call" size={20} />
     </a>
   );
 }
@@ -46,7 +47,7 @@ export function WhatsAppButton({
       aria-label={rtl ? 'واتساب' : 'WhatsApp'}
       className="w-11 min-h-[44px] inline-flex items-center justify-center rounded-xl bg-green-500 hover:bg-green-600 text-white shadow-sm transition"
     >
-      <span className="material-symbols-outlined text-xl">chat</span>
+      <Icon name="chat" size={20} />
     </button>
   );
 }
