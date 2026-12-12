@@ -281,14 +281,14 @@ export default function FinancialReport() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <StatCard
               icon={TrendingUp}
-              label={rtl ? 'إجمالي الإيرادات' : 'Total revenue'}
+              label={rtl ? 'إيرادات فترة الفلتر' : 'Revenue in range'}
               value={money(t.revenue)}
               sub={`(${fmtNum(t.revenue_count)} ${rtl ? 'عملية' : 'ops'})`}
               accent="emerald"
             />
             <StatCard
               icon={TrendingDown}
-              label={rtl ? 'إجمالي المصروفات' : 'Total expenses'}
+              label={rtl ? 'مصروفات فترة الفلتر' : 'Expenses in range'}
               value={money(t.expenses)}
               sub={`(${fmtNum(t.expenses_count)} ${rtl ? 'عملية' : 'ops'})`}
               accent="rose"
