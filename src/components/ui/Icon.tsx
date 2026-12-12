@@ -1,0 +1,103 @@
+import {
+  ArrowsClockwise,
+  Camera,
+  ChartBar,
+  ChatCircle,
+  CheckCircle,
+  ClipboardText,
+  FunnelSimple,
+  Key,
+  MagnifyingGlassMinus,
+  Money,
+  NotePencil,
+  Phone,
+  Printer,
+  SquaresFour,
+  UploadSimple,
+  UserPlus,
+  type Icon as PhosphorIcon,
+} from '@phosphor-icons/react';
+
+/**
+ * Phosphor-backed icon set.
+ *
+ * The app used to draw icons with the Material Symbols web font from the
+ * Google CDN. When that font fails to load the browser paints the icon's
+ * NAME as text — a button reads "save", a page header reads "buildings" — and
+ * no amount of CSS hides it reliably. Phosphor ships the glyphs as inline
+ * SVGs in the bundle, so there is nothing to fail.
+ *
+ * Add a name here, then swap the `<span className="material-symbols-outlined">`
+ * for `<Icon name="..." />`. Names are the Material ones so existing markup
+ * reads the same.
+ */
+const ICONS: Record<string, PhosphorIcon> = {
+  bar_chart: ChartBar,
+  call: Phone,
+  chat: ChatCircle,
+  check_circle: CheckCircle,
+  fact_check: ClipboardText,
+  filter_list: FunnelSimple,
+  payments: Money,
+  photo_camera: Camera,
+  print: Printer,
+  refresh: ArrowsClockwise,
+  sticky_note_2: NotePencil,
+  grid_on: SquaresFour,
+  group_add: UserPlus,
+  key: Key,
+  search_off: MagnifyingGlassMinus,
+  upload_file: UploadSimple,
+};
+
+export interface IconProps {
+  /** Material Symbols name, mapped to a Phosphor glyph above. */
+  name: string;
+  /** Rendered size in px. Defaults to 20. */
+  size?: number;
+  className?: string;
+  /** Phosphor weight. Bold matches the old font's optical weight at UI sizes. */
+  weight?: 'thin' | 'light' | 'regular' | 'bold' | 'fill' | 'duotone';
+  'aria-hidden'?: boolean;
+}
+
+export default function Icon({
+  name,
+  size = 20,
+  className = '',
+  weight = 'bold',
+  'aria-hidden': ariaHidden = true,
+}: IconProps) {
+  const Glyph = ICONS[name];
+  if (!Glyph) {
+    if (import.meta.env.DEV) {
+      // eslint-disable-next-line no-console
+      console.warn(`[Icon] no Phosphor mapping for "${name}"`);
+    }
+    return null;
+  }
+  return (
+    <Glyph
+      size={size}
+      weight={weight}
+      className={`shrink-0 ${className}`.trim()}
+      aria-hidden={ariaHidden}
+    />
+  );
+}
+
+/**
+ * Text-size class → px, for the codemod that converts
+ * `<span className="material-symbols-outlined text-lg">` call sites.
+ */
+export const SIZE_BY_CLASS: Record<string, number> = {
+  'text-xs': 12,
+  'text-sm': 14,
+  'text-base': 16,
+  'text-lg': 18,
+  'text-xl': 20,
+  'text-2xl': 24,
+  'text-3xl': 30,
+  'text-4xl': 36,
+  'text-5xl': 48,
+};
