@@ -1,5 +1,6 @@
 ﻿import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import PasswordField from '../../components/ui/PasswordField';
 import { useApp } from '../../context/GymBrandContext';
 import { useToast } from '../../context/ToastContext';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -542,8 +543,7 @@ export default function OnboardingWizard() {
               </div>
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-semibold text-gray-500">{t('كلمة المرور', 'Password')}</label>
-                <input
-                  type="password"
+                <PasswordField
                   value={adminForm.password}
                   onChange={(e) => setAdminForm((prev) => ({ ...prev, password: e.target.value }))}
                   placeholder="••••••••"

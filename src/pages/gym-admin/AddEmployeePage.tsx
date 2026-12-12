@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import PasswordField from '../../components/ui/PasswordField';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, FloppyDisk as Save, Key } from '@phosphor-icons/react';
@@ -237,7 +238,7 @@ export default function AddEmployeePage() {
                 </div>
                 <div className="sm:col-span-2">
                   <label className={labelCls}>{rtl ? 'كلمة مرور الدخول (6+ أحرف)' : 'Login password (6+ chars)'} <span className="text-red-500">*</span></label>
-                  <input type="password" dir="ltr" value={f.password} onChange={(e) => set('password', e.target.value)} className={inputCls} />
+                  <PasswordField dir="ltr" value={f.password} onChange={(e) => set('password', e.target.value)} className={inputCls} />
                 </div>
               </>
             )}
@@ -268,7 +269,7 @@ export default function AddEmployeePage() {
             </div>
             <div>
               <label className={labelCls}>{rtl ? 'PIN الحضور الذاتي (4-8 أرقام، اختياري)' : 'Self check-in PIN (4-8 digits, optional)'}</label>
-              <input type="password" inputMode="numeric" dir="ltr" value={f.pin} onChange={(e) => set('pin', e.target.value.replace(/\D/g, '').slice(0, 8))}
+              <PasswordField inputMode="numeric" dir="ltr" value={f.pin} onChange={(e) => set('pin', e.target.value.replace(/\D/g, '').slice(0, 8))}
                 placeholder={isEdit ? (rtl ? 'فارغ = إبقاء الحالي' : 'Empty = keep current') : '••••'} className={inputCls} />
             </div>
 

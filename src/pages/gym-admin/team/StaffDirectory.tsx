@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import PasswordField from '../../../components/ui/PasswordField';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApp } from '../../../context/GymBrandContext';
@@ -296,7 +297,7 @@ export default function StaffDirectory() {
             {!editingUser && (
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">{rtl ? 'كلمة المرور' : 'Password'}</label>
-                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} />
+                <PasswordField value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} />
               </div>
             )}
             <div>

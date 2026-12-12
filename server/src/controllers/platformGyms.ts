@@ -182,7 +182,7 @@ export const createGym = async (req: Request, res: Response): Promise<void> => {
     Sentry.captureException(error);
     const pgError = error as { code?: string; constraint?: string; message: string };
     if (pgError.code === '23505') {
-      res.status(400).json({ error: 'A gym with this subdomain (or owner email) already exists.' });
+      res.status(400).json({ error: 'الاسم المختصر (أو بريد المدير) مستخدم بالفعل — جرّب اسم مختصر تاني.' });
       return;
     }
     logger.error('createGym failed', { error: pgError.message });
@@ -315,7 +315,7 @@ export const getGym = async (req: Request, res: Response): Promise<void> => {
     await client.query('COMMIT');
 
     if (result.rows.length === 0) {
-      res.status(404).json({ error: 'Gym not found.' });
+      res.status(404).json({ error: 'الصالة غير موجودة.' });
       return;
     }
 
@@ -369,7 +369,7 @@ export const setGymActive = async (req: Request, res: Response): Promise<void> =
   }
   // تعليق بلا سبب قرار مش موثّق: نرفضه بدل ما نخزّن «موقوفة» مجهولة السبب.
   if (!is_active && !String(reason || '').trim()) {
-    res.status(400).json({ error: 'A reason is required to suspend a gym.' });
+    res.status(400).json({ error: 'لازم تكتب سبب تعليق الصالة.' });
     return;
   }
 
@@ -386,7 +386,7 @@ export const setGymActive = async (req: Request, res: Response): Promise<void> =
     );
     if (result.rows.length === 0) {
       await client.query('ROLLBACK').catch(() => {});
-      res.status(404).json({ error: 'Gym not found.' });
+      res.status(404).json({ error: 'الصالة غير موجودة.' });
       return;
     }
 
@@ -433,7 +433,7 @@ export const updateGymSubscription = async (req: Request, res: Response): Promis
     return;
   }
   if (!plan_tier && !plan_id && !subscription_expires_at) {
-    res.status(400).json({ error: 'At least one of plan_id, plan_tier or subscription_expires_at is required.' });
+    res.status(400).json({ error: 'لازم تحدد الخطة أو تاريخ انتهاء الاشتراك.' });
     return;
   }
 
@@ -476,7 +476,7 @@ export const updateGymSubscription = async (req: Request, res: Response): Promis
 
     if (result.rows.length === 0) {
       await client.query('ROLLBACK').catch(() => {});
-      res.status(404).json({ error: 'Gym not found.' });
+      res.status(404).json({ error: 'الصالة غير موجودة.' });
       return;
     }
 
@@ -524,7 +524,7 @@ export const updateGymFull = async (req: Request, res: Response): Promise<void> 
     const existing = await client.query('SELECT id FROM gyms WHERE id = $1', [id]);
     if (existing.rows.length === 0) {
       await client.query('ROLLBACK').catch(() => {});
-      res.status(404).json({ error: 'Gym not found.' });
+      res.status(404).json({ error: 'الصالة غير موجودة.' });
       return;
     }
 
@@ -560,7 +560,7 @@ export const updateGymFull = async (req: Request, res: Response): Promise<void> 
     if (is_active !== undefined) add('is_active', is_active);
 
     if (sets.length === 0) {
-      res.status(400).json({ error: 'No fields provided to update.' });
+      res.status(400).json({ error: 'مفيش أي بيانات للتعديل.' });
       return;
     }
 
@@ -603,7 +603,7 @@ export const deleteGym = async (req: Request, res: Response): Promise<void> => {
 
   // Safety: require explicit confirmation string to prevent accidental deletes
   if (confirmation !== 'DELETE') {
-    res.status(400).json({ error: 'Confirmation string "DELETE" is required to delete a gym.' });
+    res.status(400).json({ error: 'لازم تكتب DELETE للتأكيد قبل حذف الصالة.' });
     return;
   }
 
@@ -614,7 +614,7 @@ export const deleteGym = async (req: Request, res: Response): Promise<void> => {
     // An archived gym is invisible to the console, so re-deleting it is a 404.
     if (existing.rows.length === 0 || existing.rows[0].deleted_at) {
       await client.query('ROLLBACK');
-      res.status(404).json({ error: 'Gym not found.' });
+      res.status(404).json({ error: 'الصالة غير موجودة.' });
       return;
     }
     const gymName = existing.rows[0].name;
@@ -669,7 +669,7 @@ export const impersonateGym = async (req: Request, res: Response): Promise<void>
 
     if (ownerResult.rows.length === 0) {
       await client.query('ROLLBACK').catch(() => {});
-      res.status(404).json({ error: 'No active manager found for this gym.' });
+      res.status(404).json({ error: 'مفيش مدير نشط للصالة دي.' });
       return;
     }
 
@@ -727,7 +727,7 @@ export const checkSubdomainAvailability = async (req: Request, res: Response): P
   }
   const normalized = subdomain.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 100);
   if (!normalized) {
-    res.status(400).json({ error: 'Invalid subdomain format.' });
+    res.status(400).json({ error: 'صيغة الاسم المختصر غير صحيحة.' });
     return;
   }
   const client = await getAdminClient();

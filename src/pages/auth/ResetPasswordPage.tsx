@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import PasswordField from '../../components/ui/PasswordField';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Lock, CheckCircle as CheckCircle2, XCircle, ArrowLeft, ArrowRight } from '@phosphor-icons/react';
 import { useApp } from '../../context/GymBrandContext';
@@ -109,8 +110,8 @@ export default function ResetPasswordPage() {
                 </label>
                 <div className="group flex items-center gap-3 px-4 py-3.5 rounded-xl border border-white/10 bg-white/5 transition-all duration-200 hover:border-white/20 focus-within:border-auth-accent focus-within:bg-auth-accent/5 focus-within:ring-1 focus-within:ring-auth-accent/30">
                   <Lock size={18} className="text-white/30 transition-colors duration-200 group-focus-within:text-auth-accent" />
-                  <input
-                    type="password"
+                  <PasswordField
+                    wrapperClassName="flex-1 min-w-0"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="flex-1 min-w-0 bg-transparent text-white text-base outline-none no-focus-floor placeholder-white/25"
@@ -129,8 +130,8 @@ export default function ResetPasswordPage() {
                 </label>
                 <div className="group flex items-center gap-3 px-4 py-3.5 rounded-xl border border-white/10 bg-white/5 transition-all duration-200 hover:border-white/20 focus-within:border-auth-accent focus-within:bg-auth-accent/5 focus-within:ring-1 focus-within:ring-auth-accent/30">
                   <Lock size={18} className="text-white/30 transition-colors duration-200 group-focus-within:text-auth-accent" />
-                  <input
-                    type="password"
+                  <PasswordField
+                    wrapperClassName="flex-1 min-w-0"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     className="flex-1 min-w-0 bg-transparent text-white text-base outline-none no-focus-floor placeholder-white/25"

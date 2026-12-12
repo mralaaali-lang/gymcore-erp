@@ -1,5 +1,6 @@
 ﻿import { useState, useRef, useEffect } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
+import PasswordField from '../../components/ui/PasswordField';
 import {
   createPlatformGym,
   uploadGymLogo,
@@ -137,9 +138,13 @@ export default function AddGymModal({ open, onClose, onSuccess }: AddGymModalPro
     onError: (err: unknown) => {
       const axiosErr = err as { response?: { data?: { error?: string; details?: Array<{ field: string; message: string }> } } };
       const serverMsg = axiosErr?.response?.data?.error;
-      const details = axiosErr?.response?.data?.details;
+      const details = axiosErr?.response?.data?.details as Array<{ field?: string; label?: string; message?: string }> | undefined;
       if (details && details.length > 0) {
-        setError(serverMsg + ': ' + details.map(d => d.field + ' ' + d.message).join(' | '));
+        // الحقل والرسالة عربي من السيرفر؛ مفيش مفتاح إنجليزي في النص.
+        setError(details
+          .map((d) => ((d.label || '').trim() ? `${(d.label as string).trim()}: ${d.message || ''}` : (d.message || '')))
+          .filter(Boolean)
+          .join(' · '));
       } else if (serverMsg) {
         setError(serverMsg);
       } else {
@@ -388,8 +393,7 @@ export default function AddGymModal({ open, onClose, onSuccess }: AddGymModalPro
                 <label className="block text-sm font-semibold text-gray-700 mb-2">
                   {isRtl ? 'كلمة المرور المؤقتة' : 'Temporary Password'} *
                 </label>
-                <input
-                  type="password"
+                <PasswordField
                   dir="ltr"
                   value={form.owner_password}
                   onChange={(e) => update('owner_password', e.target.value)}
