@@ -227,7 +227,7 @@ export default function PaymentsPage() {
       {/* Four summary cards — RTL start at the right, computed over the
           applied DATE RANGE (the method filter never changes them). */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <StatCard icon={Wallet} label={rtl ? 'إجمالي المدفوعات' : 'Total payments'} value={money(stats.total_sum ?? 0)} sub={todayPill} accent="emerald" />
+        <StatCard icon={Wallet} label={rtl ? 'مدفوعات الفترة' : 'Payments in range'} value={money(stats.range_sum ?? 0)} sub={todayPill} accent="emerald" />
         <StatCard icon={Banknote} label={rtl ? 'نقدي' : 'Cash'} value={money(stats.range_cash ?? 0)} accent="amber" />
         <StatCard icon={HandCoins} label={rtl ? 'تحويل' : 'Transfer'} value={money(stats.range_bank ?? 0)} accent="sky" />
         <StatCard icon={Smartphone} label={rtl ? 'فودافون كاش' : 'Vodafone Cash'} value={money(stats.range_vodafone ?? 0)} accent="rose" />
