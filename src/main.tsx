@@ -48,6 +48,10 @@ if (typeof document !== 'undefined') {
   // nothing else. Stop at anything interactive — an icon-only close button must
   // stay clickable even if its glyph is missing.
   const INTERACTIVE = 'button, a, [role="button"], input, label, select, textarea';
+  // A shell is small: a 24-56px circle or pill around one glyph. Anything
+  // bigger is a layout container, and hiding it would take the page with it —
+  // that is exactly the bug this guard exists to avoid.
+  const MAX_SHELL_PX = 80;
   const paints = (el: Element) => {
     const cs = getComputedStyle(el);
     if (cs.display === 'none' || cs.visibility === 'hidden') return false;
@@ -55,15 +59,17 @@ if (typeof document !== 'undefined') {
     return box.width > 0 || box.height > 0;
   };
   const hideEmptyShells = () => {
-    if (!document.documentElement.classList.contains('no-icon-font')) {
-      document.querySelectorAll('.icon-shell-empty').forEach((el) => el.classList.remove('icon-shell-empty'));
-      return;
-    }
+    // Start clean: a shell that filled in after the first pass must come back.
+    document.querySelectorAll('.icon-shell-empty').forEach((el) => el.classList.remove('icon-shell-empty'));
+    if (!document.documentElement.classList.contains('no-icon-font')) return;
     document.querySelectorAll('.material-symbols-outlined').forEach((icon) => {
       let child: Node = icon;
       let node = icon.parentElement;
       for (let depth = 0; node && depth < 3; depth += 1) {
         if (node.matches(INTERACTIVE)) break;
+        const box = node.getBoundingClientRect();
+        if (box.width > MAX_SHELL_PX || box.height > MAX_SHELL_PX) break;
+        if (node.querySelector('input, textarea, select, button, a, img, svg, form')) break;
         const hasOther = Array.from(node.childNodes).some((n) => {
           if (n === child) return false;
           if (n.nodeType === Node.TEXT_NODE) return (n.textContent || '').trim().length > 0;
@@ -71,7 +77,15 @@ if (typeof document !== 'undefined') {
           return paints(n as Element);
         });
         if (hasOther) break;
-        node.classList.add('icon-shell-empty');
+        // Only hide something that actually paints: a transparent wrapper
+        // around the icon is already invisible, so keep walking up.
+        const cs = getComputedStyle(node);
+        const paintsChrome =
+          cs.backgroundColor !== 'rgba(0, 0, 0, 0)' ||
+          cs.backgroundImage !== 'none' ||
+          parseFloat(cs.borderTopWidth || '0') > 0 ||
+          parseFloat(cs.borderRadius || '0') > 0;
+        if (paintsChrome) node.classList.add('icon-shell-empty');
         child = node;
         node = node.parentElement;
       }
