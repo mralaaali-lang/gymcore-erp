@@ -4,6 +4,7 @@ import { getAdminClient } from '../config/database';
 import logger from '../config/logger';
 import { logPlatformAudit } from '../utils/platformAudit';
 import { nextInvoiceNumber } from '../utils/invoiceNumber';
+import { extendSubscriptionForPaidInvoice } from '../services/subscriptionRenewal';
 import {
   resolvePlanPricing,
   pricingProblem,
@@ -64,11 +65,14 @@ export const initiateFawryPayment = async (req: Request, res: Response): Promise
   const fawryRefNumber = `FWR-${Date.now()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
   const client = await getAdminClient();
   try {
+    let renewal: unknown = null;
     if (invoice_id) {
       await client.query(
         `UPDATE billing_invoices SET payment_method = 'fawry', fawry_ref_number = $1, status = 'paid', paid_at = NOW() WHERE id = $2`,
         [fawryRefNumber, invoice_id]
       );
+      // نفس قاعدة التحصيل اليدوي: الدفع بيمدّد العقد والاشتراك.
+      renewal = await extendSubscriptionForPaidInvoice(client, invoice_id);
     }
     await client.query('COMMIT');
     res.json({
@@ -76,6 +80,7 @@ export const initiateFawryPayment = async (req: Request, res: Response): Promise
         fawry_ref_number: fawryRefNumber,
         payment_url: `https://atfawry.com/pay/${fawryRefNumber}`,
         amount,
+        subscription_renewal: renewal,
         message: 'Payment initiated successfully.',
       },
     });
