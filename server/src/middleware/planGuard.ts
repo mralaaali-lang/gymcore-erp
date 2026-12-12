@@ -78,7 +78,8 @@ export const planGuard = (opts: PlanGuardOptions = {}) => {
       // Check subscription is active
       if (gym.subscription_status === 'suspended' || gym.subscription_status === 'expired') {
         res.status(403).json({
-          error: `Subscription is ${gym.subscription_status}. Please renew to access this feature.`,
+          error: `اشتراك الصالة ${gym.subscription_status === 'expired' ? 'منتهي' : 'موقوف'} — جدّد الاشتراك عشان الخاصية دي تشتغل.`,
+          code: 'SUBSCRIPTION_INACTIVE',
           plan: gym.plan_name,
         });
         return;
@@ -93,7 +94,9 @@ export const planGuard = (opts: PlanGuardOptions = {}) => {
         const missing = opts.requireFeatures.filter((f) => !planFeatures.includes(f));
         if (missing.length > 0) {
           res.status(403).json({
-            error: 'Feature not available on current plan',
+            error: `الخاصية دي مش ضمن باقة «${gym.plan_name || 'الحالية'}». رقّي الباقة لـ«الاحتراف» عشان تستخدمها.`,
+          code: 'FEATURE_NOT_IN_PLAN',
+          upgrade_plan: 'الاحتراف',
             missing_features: missing,
             plan: gym.plan_name,
           });
@@ -110,7 +113,9 @@ export const planGuard = (opts: PlanGuardOptions = {}) => {
         const memberCount = counterResult.rows[0]?.current_members_count || 0;
         if (memberCount >= gym.max_members) {
           res.status(403).json({
-            error: 'Member limit reached for current plan',
+            error: `وصلت لحد ${gym.max_members} عضو في باقة «${gym.plan_name || 'الحالية'}» (عندك ${memberCount}). رقّي لـ«الاحتراف» لإضافة أعضاء بلا حد.`,
+            code: 'MEMBER_LIMIT_REACHED',
+            upgrade_plan: 'الاحتراف',
             limit: gym.max_members,
             current: memberCount,
             plan: gym.plan_name,
@@ -128,7 +133,9 @@ export const planGuard = (opts: PlanGuardOptions = {}) => {
         const staffCount = counterResult.rows[0]?.current_staff_count || 0;
         if (staffCount >= gym.max_staff) {
           res.status(403).json({
-            error: 'Staff limit reached for current plan',
+            error: `وصلت لحد ${gym.max_staff} مستخدم في باقة «${gym.plan_name || 'الحالية'}» (عندك ${staffCount}). رقّي لـ«الاحتراف» لمستخدمين بلا حد.`,
+            code: 'STAFF_LIMIT_REACHED',
+            upgrade_plan: 'الاحتراف',
             limit: gym.max_staff,
             current: staffCount,
             plan: gym.plan_name,
@@ -146,7 +153,9 @@ export const planGuard = (opts: PlanGuardOptions = {}) => {
         const branchCount = counterResult.rows[0]?.current_branches_count || 0;
         if (branchCount >= gym.max_branches) {
           res.status(403).json({
-            error: 'Branch limit reached for current plan',
+            error: `وصلت لحد ${gym.max_branches} فرع في باقة «${gym.plan_name || 'الحالية'}». رقّي لـ«الاحتراف» لفروع بلا حد.`,
+            code: 'BRANCH_LIMIT_REACHED',
+            upgrade_plan: 'الاحتراف',
             limit: gym.max_branches,
             current: branchCount,
             plan: gym.plan_name,

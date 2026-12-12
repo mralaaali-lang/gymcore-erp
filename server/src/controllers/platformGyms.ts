@@ -62,6 +62,7 @@ export const createGym = async (req: Request, res: Response): Promise<void> => {
     let resolvedPlanTier = plan_tier || 'basic';
     let resolvedSubscriptionExpiresAt: string | null = null;
 
+    let planPrice: number | null = null;
     if (resolvedPlanId) {
       const planResult = await client.query(
         `SELECT name, price_monthly, price_yearly FROM billing_plans WHERE id = $1`,
@@ -69,6 +70,7 @@ export const createGym = async (req: Request, res: Response): Promise<void> => {
       );
       if (planResult.rows.length > 0) {
         resolvedPlanTier = planResult.rows[0].name.toLowerCase();
+        planPrice = Number(billing_cycle === 'yearly' ? planResult.rows[0].price_yearly : planResult.rows[0].price_monthly);
         const now = new Date();
         if (billing_cycle === 'yearly') {
           now.setFullYear(now.getFullYear() + 1);
@@ -142,6 +144,27 @@ export const createGym = async (req: Request, res: Response): Promise<void> => {
        VALUES ($1, $2, $3, $4, 'active', $5, true, $6)`,
       [gym.name, gym.subdomain, resolvedPlanId, billing_cycle || 'monthly', resolvedSubscriptionExpiresAt, gym.created_at]
     );
+
+    // العقد هو سند الصالة المالي. من غيره الصالة بتشتغل على خطة بلا عقد،
+    // فالتجديد والترقية والتنبيهات مالهاش مرجع — فبيتعمل هنا مع الإنشاء.
+    if (resolvedPlanId) {
+      const cycle = billing_cycle === 'yearly' ? 'yearly' : 'monthly';
+      await client.query(
+        `INSERT INTO platform_contracts
+           (gym_id, plan_id, cycle, price, currency, status, start_date, renewal_date, auto_renew, notes, created_by)
+         VALUES ($1, $2, $3, $4, $5, 'active', CURRENT_DATE, $6, true, $7, $8)`,
+        [
+          gym.id,
+          resolvedPlanId,
+          cycle,
+          Number.isFinite(planPrice as number) ? planPrice : 0,
+          currency || 'EGP',
+          resolvedSubscriptionExpiresAt ? String(resolvedSubscriptionExpiresAt).slice(0, 10) : null,
+          'أُنشئ تلقائيًا مع إنشاء الصالة',
+          req.platformAdmin?.platform_admin_id || null,
+        ]
+      );
+    }
 
     await client.query(
       `INSERT INTO gym_usage_counters (gym_id, current_members_count, current_staff_count, current_branches_count, updated_at)
