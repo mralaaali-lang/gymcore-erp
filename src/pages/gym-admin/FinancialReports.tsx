@@ -307,7 +307,7 @@ export default function FinancialReports() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
             <StatCard
               icon={TrendingUp}
-              label={rtl ? 'إجمالي الإيرادات' : 'Total revenue'}
+              label={rtl ? 'إيرادات فترة الفلتر' : 'Revenue in range'}
               value={money(k.revenue)}
               arrow="up"
               accent="emerald"
@@ -315,7 +315,7 @@ export default function FinancialReports() {
             />
             <StatCard
               icon={TrendingDown}
-              label={rtl ? 'إجمالي المصروفات' : 'Total expenses'}
+              label={rtl ? 'مصروفات فترة الفلتر' : 'Expenses in range'}
               value={money(k.expenses)}
               arrow="down"
               accent="rose"
