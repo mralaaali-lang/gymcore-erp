@@ -1,14 +1,17 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowRight, Users, Receipt, FileText } from '@phosphor-icons/react';
+import { ArrowRight, Users, Receipt, FileText, Plus, DownloadSimple } from '@phosphor-icons/react';
 import { useApp } from '../../context/GymBrandContext';
 import { useApiQuery } from '../../hooks/useApiQuery';
-import { getPlatformGym, listContracts, listInvoices, setPlatformGymActive } from '../../services/api';
+import {
+  getPlatformGym, listContracts, listInvoices, setPlatformGymActive, downloadInvoicesCsv,
+} from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { Panel, StatCard } from '../../components/dashboard';
 import Spinner from '../../components/ui/Spinner';
 import { formatDate } from '../../utils/date';
+import ManualInvoiceModal from '../../components/shared/ManualInvoiceModal';
 
 /**
  * صفحة تفاصيل الصالة — مكان واحد لمن يفتح صالة من دليل الصالات ويسأل:
@@ -25,6 +28,8 @@ export default function TenantDetail() {
   const rtl = language === 'ar';
   const [tab, setTab] = useState<Tab>('overview');
   const [suspending, setSuspending] = useState(false);
+  const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
+  const [exportingInvoices, setExportingInvoices] = useState(false);
   const [reason, setReason] = useState('');
   const [until, setUntil] = useState('');
   const queryClient = useQueryClient();
@@ -98,7 +103,7 @@ export default function TenantDetail() {
     );
   }
 
-  const invoicesTotal = invoices.reduce((sum, inv) => sum + Number(inv.amount ?? 0), 0);
+  const invoicesTotal = invoices.reduce((sum, inv) => sum + Number(inv.total_amount ?? 0), 0);
   const openInvoices = invoices.filter((inv) => inv.status !== 'paid' && inv.status !== 'cancelled').length;
 
   return (
@@ -241,31 +246,82 @@ export default function TenantDetail() {
 
       {tab === 'invoices' && (
         <Panel className="p-0 overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant/60 p-3">
+            <span className="text-xs font-semibold text-on-surface-variant">
+              {t(`${invoices.length} فاتورة`, `${invoices.length} invoice(s)`)}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setInvoiceModalOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-xs font-bold text-white"
+              >
+                <Plus size={14} />
+                {t('فاتورة جديدة', 'New invoice')}
+              </button>
+              <button
+                type="button"
+                disabled={exportingInvoices || invoices.length === 0}
+                onClick={async () => {
+                  setExportingInvoices(true);
+                  try {
+                    await downloadInvoicesCsv({ gym_id: id });
+                    showToast(t('تم تنزيل ملف الفواتير', 'Invoice file downloaded'), 'success');
+                  } catch {
+                    showToast(t('فشل التصدير', 'Export failed'), 'error');
+                  } finally {
+                    setExportingInvoices(false);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-outline-variant px-3 py-2 text-xs font-semibold text-on-surface-variant disabled:opacity-50"
+              >
+                <DownloadSimple size={14} />
+                {exportingInvoices ? t('جاري التصدير...', 'Exporting...') : t('تصدير CSV', 'Export CSV')}
+              </button>
+            </div>
+          </div>
           {invoices.length === 0 ? (
             <p className="p-6 text-sm text-on-surface-variant">{t('مفيش فواتير للصالة دي.', 'No invoices for this gym.')}</p>
           ) : (
-            <table className="w-full text-sm">
-              <thead className="bg-surface-container-low text-on-surface-variant">
-                <tr>
-                  <th className="text-start p-3">{t('الفترة', 'Period')}</th>
-                  <th className="text-start p-3">{t('الباقة', 'Plan')}</th>
-                  <th className="text-start p-3">{t('المبلغ', 'Amount')}</th>
-                  <th className="text-start p-3">{t('الحالة', 'Status')}</th>
-                  <th className="text-start p-3">{t('تاريخ الدفع', 'Paid at')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {invoices.map((inv) => (
-                  <tr key={inv.id} className="border-t border-outline-variant/60">
-                    <td className="p-3">{formatDate(inv.period_start)} → {formatDate(inv.period_end)}</td>
-                    <td className="p-3">{inv.plan_name || '—'}</td>
-                    <td className="p-3">{Number(inv.amount).toFixed(2)}</td>
-                    <td className="p-3">{inv.status}</td>
-                    <td className="p-3">{inv.paid_at ? formatDate(inv.paid_at) : '—'}</td>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-surface-container-low text-on-surface-variant">
+                  <tr>
+                    <th className="text-start p-3">{t('الفاتورة', 'Invoice')}</th>
+                    <th className="text-start p-3">{t('الفترة', 'Period')}</th>
+                    <th className="text-start p-3">{t('قبل الضريبة', 'Subtotal')}</th>
+                    <th className="text-start p-3">{t('الضريبة', 'VAT')}</th>
+                    <th className="text-start p-3">{t('الإجمالي', 'Total')}</th>
+                    <th className="text-start p-3">{t('الحالة', 'Status')}</th>
+                    <th className="text-start p-3">{t('الاستحقاق', 'Due')}</th>
+                    <th className="text-start p-3">{t('تاريخ الدفع', 'Paid at')}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {invoices.map((inv) => (
+                    <tr key={inv.id} className="border-t border-outline-variant/60">
+                      <td className="p-3">
+                        <div className="font-mono text-xs font-semibold" dir="ltr">{inv.invoice_number}</div>
+                        <div className="text-[11px] text-on-surface-variant">
+                          {inv.source === 'manual' ? t('يدوية', 'Manual') : inv.plan_name || '—'}
+                        </div>
+                      </td>
+                      <td className="p-3" dir="ltr">
+                        {formatDate(inv.billing_period_start)} → {formatDate(inv.billing_period_end)}
+                      </td>
+                      <td className="p-3 font-mono" dir="ltr">{Number(inv.base_amount ?? 0).toFixed(2)}</td>
+                      <td className="p-3 font-mono text-on-surface-variant" dir="ltr">{Number(inv.tax_amount ?? 0).toFixed(2)}</td>
+                      <td className="p-3 font-mono font-semibold" dir="ltr">
+                        {Number(inv.total_amount ?? 0).toFixed(2)} {inv.currency}
+                      </td>
+                      <td className="p-3">{inv.status}</td>
+                      <td className="p-3" dir="ltr">{inv.due_date ? formatDate(inv.due_date) : '—'}</td>
+                      <td className="p-3" dir="ltr">{inv.paid_at ? formatDate(inv.paid_at) : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </Panel>
       )}
@@ -298,6 +354,14 @@ export default function TenantDetail() {
           )}
         </Panel>
       )}
+
+      <ManualInvoiceModal
+        open={invoiceModalOpen}
+        onClose={() => setInvoiceModalOpen(false)}
+        rtl={rtl}
+        gyms={[{ id, name: gym?.name ?? '', currency: gym?.currency }]}
+        presetGymId={id}
+      />
     </div>
   );
 }
