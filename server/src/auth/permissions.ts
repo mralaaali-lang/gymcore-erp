@@ -51,6 +51,7 @@ export const PERMISSIONS: PermissionDef[] = [
   { code: 'payments.collect', module: 'payments', action: 'collect', label_ar: 'تحصيل دفعة', label_en: 'Collect payments', sort_order: 40 },
   { code: 'payments.view', module: 'payments', action: 'view', label_ar: 'عرض المدفوعات', label_en: 'View payments', sort_order: 41 },
   { code: 'payments.refund', module: 'payments', action: 'refund', label_ar: 'استرداد مبلغ', label_en: 'Refund payments', sort_order: 42 },
+  { code: 'payments.void', module: 'payments', action: 'void', label_ar: 'إلغاء دفعة مسجلة بالغلط', label_en: 'Void a recorded payment', sort_order: 43 },
 
   // ── المصروفات والمالية ────────────────────────────────────────────────
   { code: 'expenses.view', module: 'expenses', action: 'view', label_ar: 'عرض المصروفات', label_en: 'View expenses', sort_order: 50 },
@@ -211,6 +212,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<GymRole, string[]> = {
     'finance.view',
     'finance.debts',
     'payments.view',
+    'payments.void',
     'expenses.view',
     'expenses.manage',
     'subscriptions.view',
