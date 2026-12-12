@@ -2,6 +2,7 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useApp } from '../../context/GymBrandContext';
+import { suggestedOwnerEmail, PLATFORM_ACCOUNT_DOMAIN } from '../../utils/platformAccount';
 import { useToast } from '../../context/ToastContext';
 import {
   createPlatformGym,
@@ -98,12 +99,22 @@ export default function CreateGymWizard() {
     logoPreview: '',
   });
 
+  // البريد الافتراضي بيتولّد من اسم الصالة، وبيتوقف عن المزامنة أول ما الأدمن
+  // يكتب بريده بنفسه (عشان مايمسحش شغله).
+  const [ownerEmailTouched, setOwnerEmailTouched] = useState(false);
+
   // Load gym data in edit mode
   const { data: gymDetail } = useQuery({
     queryKey: ['platform', 'gym', editId],
     queryFn: () => getPlatformGym(editId!),
     enabled: isEditMode,
   });
+
+  useEffect(() => {
+    if (isEditMode || ownerEmailTouched) return;
+    const suggested = suggestedOwnerEmail(form.gym_name, form.dba_name);
+    if (suggested) setForm((prev) => (prev.owner_email === suggested ? prev : { ...prev, owner_email: suggested }));
+  }, [form.gym_name, form.dba_name, isEditMode, ownerEmailTouched]);
 
   useEffect(() => {
     if (isEditMode && gymDetail?.data) {
@@ -348,11 +359,16 @@ export default function CreateGymWizard() {
                 type="email"
                 dir="ltr"
                 value={form.owner_email}
-                onChange={(e) => update('owner_email', e.target.value)}
-                placeholder="manager@gym.com"
+                onChange={(e) => { setOwnerEmailTouched(true); update('owner_email', e.target.value); }}
+                placeholder={`name@${PLATFORM_ACCOUNT_DOMAIN}`}
                 className={inputCls}
                 required
               />
+              <p className="mt-1.5 text-xs text-on-surface-variant">
+                {isRtl
+                  ? `اتولّد من اسم الصالة على دومين المنصة (${PLATFORM_ACCOUNT_DOMAIN}) — تقدر تعدّله.`
+                  : `Generated from the gym name on the platform domain (${PLATFORM_ACCOUNT_DOMAIN}) — editable.`}
+              </p>
             </div>
             <div>
               <label className={labelCls}>{isRtl ? 'كلمة المرور المؤقتة' : 'Temporary Password'} *</label>
