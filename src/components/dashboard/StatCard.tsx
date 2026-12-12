@@ -56,7 +56,7 @@ export default function StatCard({
     <Tag
       type={onClick ? 'button' : undefined}
       onClick={onClick}
-      className={`${CARD_HOVER_CLASS} text-start w-full [container-type:inline-size] ${onClick ? 'cursor-pointer' : ''}`}
+      className={`${CARD_HOVER_CLASS} text-start w-full overflow-hidden [container-type:inline-size] ${onClick ? 'cursor-pointer' : ''}`}
     >
       {/* الأيقونة يمين في المنتصف (أول عنصر = يمين في RTL) والنص جنبها */}
       <div className="flex items-center gap-3">
@@ -74,19 +74,19 @@ export default function StatCard({
           <p className="font-medium text-muted-foreground mt-0.5 truncate whitespace-nowrap text-[clamp(11px,4.5cqw,14px)]">{label}</p>
           {arrowDir ? (
             <span
-              className={`mt-1.5 inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full whitespace-nowrap ${
+              className={`mt-1.5 inline-flex items-start gap-1 text-xs font-bold px-2.5 py-1 rounded-full whitespace-normal max-w-full min-w-0 ${
                 arrowPositive ? 'bg-series-3/10 text-series-3' : 'bg-series-6/10 text-series-6'
               }`}
             >
-              {arrowPositive ? <TrendingUp size={13} /> : <TrendingDown size={13} />}
+              {arrowPositive ? <TrendingUp size={13} className="shrink-0 mt-0.5" /> : <TrendingDown size={13} className="shrink-0 mt-0.5" />}
               {trend}
             </span>
           ) : subIsHighlight ? (
-            <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full whitespace-nowrap bg-series-3/10 text-series-3">
+            <span className="mt-1.5 inline-flex items-start gap-1 text-xs font-bold px-2.5 py-1 rounded-full whitespace-normal max-w-full min-w-0 bg-series-3/10 text-series-3">
               {sub}
             </span>
           ) : subTone === 'red' && sub ? (
-            <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full whitespace-nowrap bg-series-6/10 text-series-6">
+            <span className="mt-1.5 inline-flex items-start gap-1 text-xs font-bold px-2.5 py-1 rounded-full whitespace-normal max-w-full min-w-0 bg-series-6/10 text-series-6">
               {sub}
             </span>
           ) : sub ? (
