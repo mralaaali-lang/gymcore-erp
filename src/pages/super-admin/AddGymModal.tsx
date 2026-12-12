@@ -8,6 +8,7 @@ import {
   type CreateGymWizardPayload,
 } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
+import { suggestedOwnerEmail, PLATFORM_ACCOUNT_DOMAIN } from '../../utils/platformAccount';
 import { useApp } from '../../context/GymBrandContext';
 import { X, Upload, Image as ImageIcon, CheckCircle } from '@phosphor-icons/react';
 import Icon from '../../components/ui/Icon';
@@ -76,6 +77,9 @@ export default function AddGymModal({ open, onClose, onSuccess }: AddGymModalPro
     logoFile: null,
     logoPreview: '',
   });
+
+  // بريد حساب الصالة بيتولّد من اسم الصالة لحد ما الأدمن يكتب واحد بنفسه.
+  const [ownerEmailTouched, setOwnerEmailTouched] = useState(false);
 
   const [subdomainStatus, setSubdomainStatus] = useState<'idle' | 'checking' | 'available' | 'taken'>('idle');
   const [subdomainMsg, setSubdomainMsg] = useState<string>('');
@@ -225,6 +229,12 @@ export default function AddGymModal({ open, onClose, onSuccess }: AddGymModalPro
   const update = (field: keyof FormData, value: string | boolean) =>
     setForm((prev) => ({ ...prev, [field]: value }));
 
+  useEffect(() => {
+    if (ownerEmailTouched) return;
+    const suggested = suggestedOwnerEmail(form.gym_name);
+    if (suggested) setForm((prev) => (prev.owner_email === suggested ? prev : { ...prev, owner_email: suggested }));
+  }, [form.gym_name, ownerEmailTouched]);
+
   const handleSubdomainFocus = () => {
     setSubdomainAutoGen(false);
   };
@@ -362,12 +372,17 @@ export default function AddGymModal({ open, onClose, onSuccess }: AddGymModalPro
                   type="email"
                   dir="ltr"
                   value={form.owner_email}
-                  onChange={(e) => update('owner_email', e.target.value)}
-                  placeholder="owner@gym.com"
+                  onChange={(e) => { setOwnerEmailTouched(true); update('owner_email', e.target.value); }}
+                  placeholder={`name@${PLATFORM_ACCOUNT_DOMAIN}`}
                   className="w-full px-4 py-3 border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white transition-colors"
                   required
                   disabled={isSubmitting}
                 />
+                <p className="mt-1.5 text-xs text-gray-500">
+                  {isRtl
+                    ? `اتولّد من اسم الصالة على دومين المنصة (${PLATFORM_ACCOUNT_DOMAIN}) — تقدر تعدّله.`
+                    : `Generated from the gym name on the platform domain (${PLATFORM_ACCOUNT_DOMAIN}) — editable.`}
+                </p>
               </div>
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-2">
