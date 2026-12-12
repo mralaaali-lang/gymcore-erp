@@ -46,7 +46,14 @@ import {
   Wallet,
   ArrowUp,
   ArrowDown,
-  Scales
+  Scales,
+  Cake,
+  Certificate,
+  CreditCard,
+  Envelope,
+  FirstAid,
+  GenderNeuter,
+  Palette
 } from '@phosphor-icons/react';
 
 /**
@@ -114,6 +121,15 @@ const ICONS: Record<string, PhosphorIcon> = {
   arrow_upward: ArrowUp,
   arrow_downward: ArrowDown,
   scale: Scales,
+  sync: ArrowsClockwise,
+  phone: Phone,
+  email: Envelope,
+  gender: GenderNeuter,
+  birth: Cake,
+  medical: FirstAid,
+  pay: CreditCard,
+  plan: Certificate,
+  theme: Palette,
 };
 
 export interface IconProps {
