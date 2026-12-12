@@ -303,9 +303,9 @@ export default function TenantDirectory() {
                       <td className="p-4 whitespace-nowrap">
                         <button
                           type="button"
-                          onClick={() => gym.contract_id && setDetailId(gym.contract_id)}
+                          onClick={() => navigate(`/super-admin/tenants/${gym.id}`)}
                           className="text-start group"
-                          disabled={!gym.contract_id}
+                          title={T('Open gym page', 'افتح صفحة الصالة')}
                         >
                           <p className="text-gray-900 font-medium group-hover:text-primary transition-colors">{gym.name}</p>
                           <p className="text-xs text-gray-500 mt-0.5" dir="ltr">{gym.subdomain}</p>

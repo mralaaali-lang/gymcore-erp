@@ -62,7 +62,7 @@ export default function AppRouter() {
         <Route path="/super-admin/tenants" element={lazyLoad(() => import('../pages/super-admin/TenantDirectory'), ['super-admin'])} />
         <Route path="/super-admin/tenants/new" element={lazyLoad(() => import('../pages/super-admin/CreateGymWizard'), ['super-admin'])} />
         <Route path="/super-admin/tenants/:id/edit" element={lazyLoad(() => import('../pages/super-admin/CreateGymWizard'), ['super-admin'])} />
-        <Route path="/super-admin/tenants/:id" element={lazyLoad(() => import('../pages/super-admin/TenantDirectory'), ['super-admin'])} />
+        <Route path="/super-admin/tenants/:id" element={lazyLoad(() => import('../pages/super-admin/TenantDetail'), ['super-admin'])} />
         <Route path="/super-admin/tenants/:id/handover" element={lazyLoad(() => import('../pages/super-admin/GymHandover'), ['super-admin'])} />
         <Route path="/super-admin/billing" element={lazyLoad(() => import('../pages/super-admin/BillingEngine'), ['super-admin'])} />
         <Route path="/super-admin/reports" element={lazyLoad(() => import('../pages/super-admin/PlatformReports'), ['super-admin'])} />

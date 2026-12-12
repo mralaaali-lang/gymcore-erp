@@ -450,7 +450,7 @@ export const deleteBillingPlan = async (req: Request, res: Response): Promise<vo
 export const listInvoices = async (req: Request, res: Response): Promise<void> => {
   const client = await getAdminClient();
   try {
-    const { status, limit: qLimit } = req.query;
+    const { status, gym_id, limit: qLimit } = req.query;
     const limit = Math.min(parseInt(qLimit as string) || 50, 200);
     let whereClause = 'WHERE 1=1';
     const params: unknown[] = [];
@@ -458,6 +458,11 @@ export const listInvoices = async (req: Request, res: Response): Promise<void> =
     if (status) {
       whereClause += ` AND i.status = $${i++}`;
       params.push(status);
+    }
+    // Tenant detail page: one gym's invoices, not the whole platform's.
+    if (gym_id) {
+      whereClause += ` AND i.gym_id = $${i++}`;
+      params.push(gym_id);
     }
     const result = await client.query(
       `SELECT i.*, g.name AS gym_name, p.name AS plan_name
