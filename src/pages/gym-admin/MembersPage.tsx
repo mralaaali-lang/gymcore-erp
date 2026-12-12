@@ -15,6 +15,7 @@ import { DashboardPage, PrimaryAction } from '../../components/dashboard';
 import EditMemberModal from './EditMemberModal';
 import ImportMembersModal from './ImportMembersModal';
 import BulkLoginCodesDialog from '../../components/staff/BulkLoginCodesDialog';
+import Icon from '../../components/ui/Icon';
 
 // §34د-1 — ONE truth per member: the subscription status from the server
 // (`subscription_status`, LEFT JOIN on the latest member_subscriptions row).
@@ -374,7 +375,7 @@ export default function MembersPage() {
               onClick={() => setShowImport(true)}
               className="flex items-center gap-1.5 h-10 px-3 border rounded-lg text-label-sm transition-colors bg-surface-container-low text-on-surface-variant border-outline-variant hover:bg-surface-container-high"
             >
-              <span className="material-symbols-outlined text-lg">upload_file</span>
+              <Icon name="upload_file" size={18} />
               <span>{rtl ? 'استيراد' : 'Import'}</span>
             </button>
             <button
@@ -383,7 +384,7 @@ export default function MembersPage() {
               disabled={exporting}
               className="flex items-center gap-1.5 h-10 px-3 border rounded-lg text-label-sm transition-colors bg-surface-container-low text-on-surface-variant border-outline-variant hover:bg-surface-container-high disabled:opacity-60"
             >
-              <span className="material-symbols-outlined text-lg">grid_on</span>
+              <Icon name="grid_on" size={18} />
               <span>{exporting ? '…' : 'Excel'}</span>
             </button>
             {/* The cut-over: 2 463 of the members here still have no login code.
@@ -393,7 +394,7 @@ export default function MembersPage() {
               onClick={() => setShowCodes(true)}
               className="flex items-center gap-1.5 h-10 px-3 border rounded-lg text-label-sm transition-colors bg-surface-container-low text-on-surface-variant border-outline-variant hover:bg-surface-container-high"
             >
-              <span className="material-symbols-outlined text-lg">key</span>
+              <Icon name="key" size={18} />
               <span>{rtl ? 'أكواد الدخول' : 'Login codes'}</span>
             </button>
           </>
@@ -403,7 +404,7 @@ export default function MembersPage() {
       {/* Success Banner */}
       {justAdded && (
         <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl px-4 py-3 flex items-center gap-2 text-sm">
-          <span className="material-symbols-outlined text-emerald-600">check_circle</span>
+          <Icon name="check_circle" size={20} className="text-emerald-600" />
           {rtl ? 'تم إضافة المشترك بنجاح!' : 'Member added successfully!'}
         </div>
       )}
@@ -424,7 +425,7 @@ export default function MembersPage() {
       {isEmpty && !loading && (
         <Card className="p-12 text-center">
           <span className="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-4">
-            <span className="material-symbols-outlined text-4xl">group_add</span>
+            <Icon name="group_add" size={36} />
           </span>
           <h2 className="text-xl font-bold text-gray-900 mb-1">
             {rtl ? 'لا يوجد مشتركون بعد' : 'No members yet'}
@@ -443,7 +444,7 @@ export default function MembersPage() {
       {isEmptySearch && !loading && (
         <Card className="p-12 text-center">
           <span className="w-14 h-14 rounded-2xl bg-gray-100 flex items-center justify-center mx-auto mb-3">
-            <span className="material-symbols-outlined text-3xl text-gray-400">search_off</span>
+            <Icon name="search_off" size={30} className="text-gray-400" />
           </span>
           <p className="text-gray-500">{rtl ? 'لا توجد نتائج مطابقة' : 'No matching results found'}</p>
         </Card>

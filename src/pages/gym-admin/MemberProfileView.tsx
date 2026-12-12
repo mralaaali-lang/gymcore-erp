@@ -15,6 +15,7 @@ import { formatMoney } from '../../utils/currency';
 // §35ج — real printed membership card: 6-digit per-gym card_code (migration 063)
 // encoded in a QR that the unified check-in field understands.
 import { printMemberCard, latestActiveEnd } from '../../utils/memberCard';
+import Icon from '../../components/ui/Icon';
 
 // §34ج — messaging/documents/ranks tabs removed: no screens exist behind them
 // and they only rendered a "Coming soon" card. The tab bar now shows truth.
@@ -217,7 +218,7 @@ export default function MemberProfileView() {
       {/* Success banner */}
       {showSuccess && (
         <div className="px-4 py-3 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center gap-3 text-emerald-800 text-sm font-medium">
-          <span className="material-symbols-outlined text-lg text-emerald-600">check_circle</span>
+          <Icon name="check_circle" size={18} className="text-emerald-600" />
           {rtl ? 'تمت إضافة المشترك بنجاح!' : 'Member added successfully!'}
         </div>
       )}
@@ -255,7 +256,7 @@ export default function MemberProfileView() {
                   </div>
                 )}
                 <span className="absolute inset-0 rounded-3xl bg-black/0 group-hover:bg-black/30 transition flex items-center justify-center">
-                  <span className="material-symbols-outlined text-white text-2xl opacity-0 group-hover:opacity-100 transition">photo_camera</span>
+                  <Icon name="photo_camera" size={24} className="text-white opacity-0 group-hover:opacity-100 transition" />
                 </span>
               </button>
               <h2 className="text-lg font-bold text-gray-900 leading-tight">{fullName}</h2>
@@ -294,7 +295,7 @@ export default function MemberProfileView() {
                       rel="noopener noreferrer"
                       className="mt-1.5 inline-flex min-h-[32px] items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline"
                     >
-                      <span className="material-symbols-outlined text-sm">chat</span>
+                      <Icon name="chat" size={14} />
                       {rtl ? 'ابعته واتساب' : 'Send on WhatsApp'}
                     </a>
                   ) : null}
@@ -333,7 +334,7 @@ export default function MemberProfileView() {
                   }}
                   className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 hover:text-emerald-700 min-h-[40px]"
                 >
-                  <span className="material-symbols-outlined text-base">print</span>
+                  <Icon name="print" size={16} />
                   {rtl ? 'طباعة البطاقة' : 'Print card'}
                 </button>
               </div>
@@ -348,7 +349,7 @@ export default function MemberProfileView() {
                 className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center hover:bg-emerald-100 transition"
                 title={rtl ? 'اتصال' : 'Call'}
               >
-                <span className="material-symbols-outlined text-xl">call</span>
+                <Icon name="call" size={20} />
               </button>
               <button
                 onClick={() => {
@@ -361,7 +362,7 @@ export default function MemberProfileView() {
                 className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center hover:bg-emerald-100 transition"
                 title={rtl ? 'واتساب' : 'WhatsApp'}
               >
-                <span className="material-symbols-outlined text-xl">chat</span>
+                <Icon name="chat" size={20} />
               </button>
               {/* §34ج — fake «بطاقة» toast button removed; §35ج shipped the real
                   printed card above (كود العضوية + طباعة البطاقة). */}
@@ -424,7 +425,7 @@ export default function MemberProfileView() {
               <Card>
                 <h3 className="text-base font-bold text-gray-900 mb-4 flex items-center gap-2">
                   <span className="w-9 h-9 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-                    <span className="material-symbols-outlined text-xl">bar_chart</span>
+                    <Icon name="bar_chart" size={20} />
                   </span>
                   {rtl ? 'إحصائيات الحضور' : 'Attendance Overview'}
                 </h3>
@@ -443,7 +444,7 @@ export default function MemberProfileView() {
                   </div>
                 ) : (
                   <div className="flex items-center justify-center h-24 text-gray-300">
-                    <span className="material-symbols-outlined text-4xl">bar_chart</span>
+                    <Icon name="bar_chart" size={36} />
                   </div>
                 )}
               </Card>
@@ -454,7 +455,7 @@ export default function MemberProfileView() {
               <Card>
                 <div className="flex items-center gap-2 mb-3">
                   <span className="w-9 h-9 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-                    <span className="material-symbols-outlined text-xl">sticky_note_2</span>
+                    <Icon name="sticky_note_2" size={20} />
                   </span>
                   <h3 className="text-base font-bold text-gray-900">
                     {rtl ? 'الملاحظات الطبية' : 'Medical Notes'}
@@ -484,7 +485,7 @@ export default function MemberProfileView() {
               <Card>
                 <div className="flex items-center gap-2 mb-3">
                   <span className="w-9 h-9 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-                    <span className="material-symbols-outlined text-xl">payments</span>
+                    <Icon name="payments" size={20} />
                   </span>
                   <h3 className="text-base font-bold text-gray-900">
                     {rtl ? 'المدفوعات' : 'Payments'}
@@ -513,7 +514,7 @@ export default function MemberProfileView() {
             <Card>
               <h3 className="text-base font-bold text-gray-900 mb-4 flex items-center gap-2">
                 <span className="w-9 h-9 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-                  <span className="material-symbols-outlined text-xl">fact_check</span>
+                  <Icon name="fact_check" size={20} />
                 </span>
                 {rtl ? 'سجل الحضور' : 'Attendance Records'}
               </h3>
@@ -550,7 +551,7 @@ export default function MemberProfileView() {
                 </div>
               ) : (
                 <div className="flex items-center justify-center h-24 text-gray-300">
-                  <span className="material-symbols-outlined text-4xl">fact_check</span>
+                  <Icon name="fact_check" size={36} />
                 </div>
               )}
             </Card>
@@ -583,7 +584,7 @@ export default function MemberProfileView() {
                   href={`tel:${phone.replace(/\s/g, '')}`}
                   className="flex items-center justify-center gap-2 w-full rounded-2xl bg-emerald-600 py-3.5 text-base font-bold text-white hover:bg-emerald-700 min-h-[52px]"
                 >
-                  <span className="material-symbols-outlined text-xl">call</span>
+                  <Icon name="call" size={20} />
                   {rtl ? 'اتصال الآن' : 'Call now'}
                 </a>
               </>
