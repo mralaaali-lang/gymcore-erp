@@ -224,7 +224,7 @@ export default function Sidebar({ items }: SidebarProps) {
             <span className="text-[13px] leading-tight truncate">{item.label}</span>
 
             {item.premium && !item.badge && (
-              <Sparkles size={13} className="ms-auto shrink-0 text-amber-400" />
+              <span className="ms-auto shrink-0 flex items-center justify-center w-[18px] h-[18px] rounded-md bg-amber-100 text-amber-600" title={item.label}><Sparkles size={11} weight="fill" /></span>
             )}
             {item.badge !== undefined && item.badge !== 0 && item.badge !== '0' && (
               typeof item.badge === 'number' ? (
