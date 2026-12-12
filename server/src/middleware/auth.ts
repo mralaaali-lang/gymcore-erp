@@ -5,6 +5,8 @@ import { type GymRole, isStaffRole } from '../auth/permissions';
 import logger from '../config/logger';
 import { setTenantGymId } from '../config/tenantContext';
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export interface TokenPayload {
   staff_user_id?: string;
   member_id?: string;
@@ -72,9 +74,15 @@ export const authenticateAndIsolateTenant = async (req: Request, res: Response, 
     }
 
     if (req.staff.role === 'member') {
+      // معرّف عضو مش UUID سليم = توكن مش سليم، مش 500 من القاعدة.
+      if (!UUID_RE.test(String(req.staff.member_id))) {
+        res.status(401).json({ error: 'Invalid identity.' });
+        return;
+      }
       const member = await query(
         `SELECT m.full_name FROM members m JOIN gyms g ON g.id = m.gym_id
-         WHERE m.id = $1 AND m.gym_id = $2 AND m.deleted_at IS NULL AND NOT m.is_blacklisted AND g.is_active`,
+         WHERE m.id = $1 AND m.gym_id = $2 AND m.deleted_at IS NULL
+           AND COALESCE(m.is_blacklisted, false) = false AND g.is_active`,
         [req.staff.member_id, req.staff.gym_id]
       );
       if (!member.rows.length) {
