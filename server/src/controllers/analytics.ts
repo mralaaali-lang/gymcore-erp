@@ -1167,8 +1167,9 @@ export async function getFinancialReport(req: Request, res: Response): Promise<v
 
     const [totals, daily, methods, recentIn, recentOut] = await Promise.all([
       query(
-        `SELECT COALESCE(SUM(amount) FILTER (WHERE type = 'payment'), 0) AS revenue,
-                COUNT(*) FILTER (WHERE type = 'payment')::int AS revenue_count,
+        `SELECT COALESCE(SUM(amount) FILTER (WHERE type = 'payment' AND voided_at IS NULL), 0)
+                  - COALESCE(SUM(amount) FILTER (WHERE type = 'refund'), 0) AS revenue,
+                COUNT(*) FILTER (WHERE type = 'payment' AND voided_at IS NULL)::int AS revenue_count,
                 COALESCE(SUM(amount) FILTER (WHERE type = 'expense'), 0) AS expenses,
                 COUNT(*) FILTER (WHERE type = 'expense')::int AS expenses_count
          FROM financial_transactions
@@ -1181,7 +1182,8 @@ export async function getFinancialReport(req: Request, res: Response): Promise<v
          ),
          moves AS (
            SELECT (ft.created_at AT TIME ZONE $3)::date AS d,
-                  SUM(ft.amount) FILTER (WHERE ft.type = 'payment') AS rev,
+                  SUM(ft.amount) FILTER (WHERE ft.type = 'payment' AND ft.voided_at IS NULL)
+                    - COALESCE(SUM(ft.amount) FILTER (WHERE ft.type = 'refund'), 0) AS rev,
                   SUM(ft.amount) FILTER (WHERE ft.type = 'expense') AS exp
            FROM financial_transactions ft
            WHERE ft.gym_id = $1
@@ -1200,7 +1202,7 @@ export async function getFinancialReport(req: Request, res: Response): Promise<v
                 COUNT(*)::int AS count,
                 COALESCE(SUM(ft.amount), 0) AS total
          FROM financial_transactions ft
-         WHERE ft.gym_id = $1 AND ft.type = 'payment'
+         WHERE ft.gym_id = $1 AND ft.type = 'payment' AND ft.voided_at IS NULL
            AND ft.created_at >= ${rangeStart} AND ft.created_at < ${rangeEnd}
          GROUP BY 1
          ORDER BY total DESC`,
@@ -1210,7 +1212,7 @@ export async function getFinancialReport(req: Request, res: Response): Promise<v
         `SELECT ft.amount, ft.payment_method, ft.created_at, m.full_name AS member_name
          FROM financial_transactions ft
          LEFT JOIN members m ON m.id = ft.member_id
-         WHERE ft.gym_id = $1 AND ft.type = 'payment'
+         WHERE ft.gym_id = $1 AND ft.type = 'payment' AND ft.voided_at IS NULL
            AND ft.created_at >= ${rangeStart} AND ft.created_at < ${rangeEnd}
          ORDER BY ft.created_at DESC
          LIMIT 15`,

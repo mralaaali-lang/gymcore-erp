@@ -1007,6 +1007,11 @@ export const cancelInvoiceSchema = z.object({
   reason: z.string().trim().min(3).max(500),
 });
 
+/** إلغاء دفعة: السبب إلزامي، والصف يفضل في السجل بحالة ملغاة. */
+export const voidPaymentSchema = z.object({
+  reason: z.string().trim().min(3).max(500),
+});
+
 export const markInvoicePaidSchema = z.object({
   payment_method: z.string().min(1).max(50).optional(),
   payment_reference: z.string().max(255).optional(),

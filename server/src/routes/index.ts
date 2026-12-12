@@ -109,6 +109,7 @@ import {
   sendNotificationSchema,
   createProductSchema,
   createPaymentSchema,
+  voidPaymentSchema,
   createExpenseSchema,
   createRefundSchema,
   createStaffSchemaV2,
@@ -166,7 +167,7 @@ import {
   registerPushToken, unregisterPushToken,
 } from '../controllers/mobile';
 import {
-  listPayments, createPayment, listExpenses, createExpense, listExpenseCategories,
+  listPayments, createPayment, voidPayment, listExpenses, createExpense, listExpenseCategories,
   listSales, createSale, listPurchases, createPurchase,
   listSuppliers, createSupplier,
   listDebts, createDebt, payDebt,
@@ -502,6 +503,7 @@ router.delete('/api/products/:id', requirePermission('products.manage'), deleteP
 // ====================================================================
 router.get('/api/finance/payments', requirePermission('payments.view'), listPayments);
 router.post('/api/finance/payments', requirePermission('payments.collect'), validate(createPaymentSchema), createPayment);
+router.post('/api/finance/payments/:id/void', requirePermission('payments.void'), validate(voidPaymentSchema), voidPayment);
 router.get('/api/finance/expenses', requirePermission('expenses.view'), listExpenses);
 router.post('/api/finance/expenses', requirePermission('expenses.manage'), validate(createExpenseSchema), createExpense);
 router.get('/api/finance/expense-categories', requirePermission('expenses.view'), listExpenseCategories);
