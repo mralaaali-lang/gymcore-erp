@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useApp } from '../../context/GymBrandContext';
 import { useToast } from '../../context/ToastContext';
+import Icon from '../ui/Icon';
 
 export interface ExportColumn {
   key: string;
@@ -126,9 +127,7 @@ export default function ExportButton({
         variantStyles[variant]
       } ${isExporting ? 'opacity-60 cursor-wait' : 'cursor-pointer'} ${className}`}
     >
-      <span className="material-symbols-outlined text-lg">
-        {isExporting ? 'progress_activity' : icon}
-      </span>
+      <Icon name={isExporting ? 'progress_activity' : icon} size={18} className="" />
       <span>{label || defaultLabel}</span>
     </button>
   );

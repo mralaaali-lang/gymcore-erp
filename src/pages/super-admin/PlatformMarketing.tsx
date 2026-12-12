@@ -19,6 +19,7 @@ import PageHeader from '../../components/shared/PageHeader';
 import UnifiedTabs from '../../components/shared/UnifiedTabs';
 import MarketingReportsTab from './marketing/MarketingReportsTab';
 import Modal from '../../components/shared/Modal';
+import Icon from '../../components/ui/Icon';
 
 type MarketingTab = 'dashboard' | 'campaigns' | 'referrals' | 'loyalty' | 'reports';
 
@@ -404,7 +405,7 @@ export default function PlatformMarketing() {
                 disabled={createCampaignMutation.isPending}
                 className="flex-1 py-3 bg-primary text-white rounded-xl font-bold hover:bg-petrol-light transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
               >
-                {createCampaignMutation.isPending && (<span className="material-symbols-outlined animate-spin text-base">progress_activity</span>)}
+                {createCampaignMutation.isPending && (<Icon name="progress_activity" size={16} className="animate-spin" />)}
                 <FloppyDisk size={16} />
                 {isRtl ? 'إنشاء الحملة' : 'Create'}
               </button>
@@ -435,10 +436,10 @@ export default function PlatformMarketing() {
                 <label className="block text-sm font-semibold text-gray-500 mb-1.5">{isRtl ? 'النوع' : 'Type'} *</label>
                 <select value={campForm.type} onChange={(e) => setCampForm(f => ({ ...f, type: e.target.value }))}
                   className="w-full px-3 py-2 border border-gray-100 rounded-lg">
-                  <option value="email">Email</option>
+                  <option value="email">{isRtl ? 'بريد إلكتروني' : 'Email'}</option>
                   <option value="sms">SMS</option>
-                  <option value="whatsapp">WhatsApp</option>
-                  <option value="social">Social Media</option>
+                  <option value="whatsapp">{isRtl ? 'واتساب' : 'WhatsApp'}</option>
+                  <option value="social">{isRtl ? 'سوشيال ميديا' : 'Social Media'}</option>
                   <option value="referral">{isRtl ? 'إحالة' : 'Referral'}</option>
                 </select>
               </div>

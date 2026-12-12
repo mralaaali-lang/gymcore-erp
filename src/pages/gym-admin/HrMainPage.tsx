@@ -23,6 +23,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '../../components/shadcn/dropdown-menu';
+import Icon from '../../components/ui/Icon';
 
 // ====================================================================
 // شئون الموظفين (/admin/hr) — أول تاب في مجموعة الإعدادات.
@@ -168,7 +169,7 @@ export default function HrMainPage() {
               onClick={() => (m.to ? navigate(m.to) : setShowSummary(true))}
               className="bg-white rounded-3xl border border-gray-100 shadow-sm p-4 flex flex-col items-center gap-2 hover:shadow-md hover:border-gray-200 transition-all active:scale-[0.98]"
             >
-              <span className="material-symbols-outlined text-3xl text-emerald-600">{m.icon}</span>
+              <Icon name={m.icon} size={30} className="text-emerald-600" />
               <span className="text-xs font-bold text-gray-900 text-center">{m.ar}</span>
             </button>
           ))}

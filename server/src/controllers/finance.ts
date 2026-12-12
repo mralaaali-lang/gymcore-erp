@@ -67,7 +67,9 @@ export const listPayments = async (req: Request, res: Response) => {
               COALESCE(SUM(ft.amount), 0) AS range_sum,
               COALESCE(SUM(ft.amount) FILTER (WHERE ft.payment_method = 'cash'), 0) AS range_cash,
               COALESCE(SUM(ft.amount) FILTER (WHERE ft.payment_method IN ('bank', 'bank_transfer')), 0) AS range_bank,
-              COALESCE(SUM(ft.amount) FILTER (WHERE ft.payment_method = 'vodafone_cash'), 0) AS range_vodafone
+              COALESCE(SUM(ft.amount) FILTER (WHERE ft.payment_method = 'vodafone_cash'), 0) AS range_vodafone,
+              -- رصيد مرحّل بلا طريقة دفع معروفة: يتعرض منفصل، مش «نقدي».
+              COALESCE(SUM(ft.amount) FILTER (WHERE ft.payment_method IS NULL), 0) AS range_unspecified
        FROM financial_transactions ft
        WHERE ft.gym_id=$1 AND ft.type='payment'${RANGE_CLAUSE}`,
       [gym_id, from, tz, to]);
@@ -106,6 +108,7 @@ export const listPayments = async (req: Request, res: Response) => {
         range_cash: Number(r.range_cash),
         range_bank: Number(r.range_bank),
         range_vodafone: Number(r.range_vodafone),
+        range_unspecified: Number(r.range_unspecified || 0),
         today_count: Number(today.rows[0]?.today_count || 0),
       },
     });

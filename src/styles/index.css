@@ -241,6 +241,16 @@ table:not(.no-shell-ink) {
 .no-icon-font .icon-chip {
   display: none;
 }
+/* حاوية الأيقونة الملوّنة (دايرة/بِت) اللي مفيش جواها غير الأيقونة بتختفي
+   كلها مع الأيقونة — دايرة فاضية بتبان باگ. main.tsx بيحددها. */
+.no-icon-font .icon-shell-empty {
+  display: none;
+}
+/* شبكة أمان: حتى لو اتأخر رصد الخط لحظة، اسم الأيقونة ما يفيضش بره الحاوية
+   ويرسم كلمة بيضا كبيرة فوق عنوان الصفحة. */
+.icon-chip {
+  overflow: hidden;
+}
 
 body {
   margin: 0;

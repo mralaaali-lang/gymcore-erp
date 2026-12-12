@@ -9,6 +9,7 @@ import Button from '../../components/ui/Button';
 import StatusBadge from '../../components/ui/StatusBadge';
 import DataTable, { type TableColumn } from '../../components/ui/DataTable';
 import { formatDate } from '../../utils/date';
+import Icon from '../../components/ui/Icon';
 
 const statusLabels: Record<string, string> = {
   active: 'نشط',
@@ -207,7 +208,7 @@ export default function MemberList() {
           }}
           empty={
             <span className="inline-flex flex-col items-center gap-2">
-              <span className="material-symbols-outlined text-3xl text-ink-faint">search_off</span>
+              <Icon name="search_off" size={30} className="text-ink-faint" />
               {rtl ? 'لا توجد نتائج' : 'No results found'}
             </span>
           }

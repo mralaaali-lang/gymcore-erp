@@ -9,11 +9,19 @@ export async function getRetentionRate(req: Request, res: Response): Promise<voi
     const result = await query(`
       WITH monthly_active AS (
         SELECT
-          DATE_TRUNC('month', start_date) AS month,
-          COUNT(DISTINCT member_id) AS new_members
-        FROM member_subscriptions
-        WHERE gym_id = $1 AND start_date >= CURRENT_DATE - INTERVAL '12 months'
-        GROUP BY DATE_TRUNC('month', start_date)
+          DATE_TRUNC('month', s.start_date) AS month,
+          COUNT(DISTINCT s.member_id) AS new_members,
+          -- الاحتفاظ = من الشريحة اللي بدأت الشهر ده، مين لسه عنده اشتراك نشط.
+          -- قبل كده كان بيقسم التجديدات على الأعضاء الجداد، فصالة مفيش فيها
+          -- حد ساب كانت بتطلع 0% احتفاظ.
+          COUNT(DISTINCT CASE WHEN EXISTS (
+            SELECT 1 FROM member_subscriptions s3
+            WHERE s3.member_id = s.member_id AND s3.gym_id = s.gym_id
+              AND s3.status = 'active' AND s3.deleted_at IS NULL
+          ) THEN s.member_id END) AS retained_members
+        FROM member_subscriptions s
+        WHERE s.gym_id = $1 AND s.start_date >= CURRENT_DATE - INTERVAL '12 months'
+        GROUP BY DATE_TRUNC('month', s.start_date)
       ),
       monthly_renewals AS (
         SELECT
@@ -32,8 +40,9 @@ export async function getRetentionRate(req: Request, res: Response): Promise<voi
         COALESCE(ma.month, mr.month) AS month,
         COALESCE(ma.new_members, 0) AS new_members,
         COALESCE(mr.renewals, 0) AS renewals,
+        COALESCE(ma.retained_members, 0) AS retained_members,
         CASE WHEN COALESCE(ma.new_members, 0) > 0
-          THEN ROUND((COALESCE(mr.renewals, 0)::decimal / ma.new_members) * 100, 1)
+          THEN ROUND((COALESCE(ma.retained_members, 0)::decimal / ma.new_members) * 100, 1)
           ELSE 0
         END AS retention_rate
       FROM monthly_active ma
@@ -205,10 +214,13 @@ export async function getBusinessMetrics(req: Request, res: Response): Promise<v
           AND end_date >= date_trunc('month', CURRENT_DATE)::date
       ),
       new_subs AS (
+        -- «جديد الشهر» = أعضاء اتسجلوا الشهر ده، نفس تعريف شاشة الأعضاء.
+        -- كان بيعدّ اشتراكات بدأت الشهر ده، فلوحة القيادة كانت بتقول 12
+        -- والأعضاء بتقول 20 لنفس الشهر.
         SELECT COUNT(*) AS n
-        FROM member_subscriptions
-        WHERE gym_id = $1 AND deleted_at IS NULL AND status = 'active'
-          AND start_date >= date_trunc('month', CURRENT_DATE)::date
+        FROM members
+        WHERE gym_id = $1 AND deleted_at IS NULL
+          AND created_at >= date_trunc('month', CURRENT_DATE)::date
       )
       SELECT mrr.mrr, mrr.active_members,
              churned.n AS churned_this_month,

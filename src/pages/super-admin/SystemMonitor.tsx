@@ -25,6 +25,7 @@ import {
 } from '@phosphor-icons/react';
 import PageHeader from '../../components/shared/PageHeader';
 import Button from '../../components/ui/Button';
+import Icon from '../../components/ui/Icon';
 
 type TabKey = 'overview' | 'database' | 'server' | 'events';
 
@@ -199,7 +200,7 @@ export default function SystemMonitor() {
                     <div className={`w-10 h-10 rounded-2xl flex items-center justify-center ${
                       m.color.replace('bg-', 'bg-').replace('500', '100')
                     } ${m.color.replace('bg-', 'text-')}`}>
-                      <span className="material-symbols-outlined text-xl">{m.icon}</span>
+                      <Icon name={m.icon} size={20} className="" />
                     </div>
                     <span className="text-2xl font-bold text-gray-900">{m.value}</span>
                   </div>

@@ -8,6 +8,7 @@ import PageHeader from '../../components/shared/PageHeader';
 import StatsGrid from '../../components/shared/StatsGrid';
 import PageLoader from '../../components/shared/PageLoader';
 import Card from '../../components/ui/Card';
+import Icon from '../../components/ui/Icon';
 
 const typeLabels: Record<string, string> = { regular: 'عادي', pt: 'تدريب شخصي', class: 'حصة' };
 
@@ -77,7 +78,7 @@ export default function MemberProfile() {
         <Card>
           <h2 className="text-base font-bold text-gray-900 mb-4 flex items-center gap-2">
             <span className="w-9 h-9 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-xl">history</span>
+              <Icon name="history" size={20} className="" />
             </span>
             {rtl ? 'آخر الحضور' : 'Attendance History'}
           </h2>
@@ -105,7 +106,7 @@ export default function MemberProfile() {
         <Card>
           <h2 className="text-base font-bold text-gray-900 mb-4 flex items-center gap-2">
             <span className="w-9 h-9 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-xl">receipt_long</span>
+              <Icon name="receipt_long" size={20} className="" />
             </span>
             {rtl ? 'المدفوعات' : 'Payment History'}
           </h2>

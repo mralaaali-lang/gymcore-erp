@@ -33,6 +33,21 @@ export function planLabel(tier: string, isRtl: boolean): string {
   return PLAN_LABELS[tier]?.[isRtl ? 'ar' : 'en'] || tier;
 }
 
+/**
+ * اسم الباقة المعروض: الترجمة حسب الـtier أولًا، والاسم المخزَّن في العقد
+ * fallback للـtier غير المعروف بس — العقد ممكن يكون محفوظ باسم إنجليزي
+ * («Advanced») فبيبان إنجليزي جوه واجهة عربية.
+ */
+export function planDisplayName(
+  tier: string | null | undefined,
+  storedName: string | null | undefined,
+  isRtl: boolean,
+): string {
+  const known = tier ? PLAN_LABELS[tier] : undefined;
+  if (known) return known[isRtl ? 'ar' : 'en'];
+  return (storedName || '').trim() || (tier || '—');
+}
+
 // ── Status Helpers ──
 export const STATUS_COLORS: Record<string, string> = {
   active: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300',

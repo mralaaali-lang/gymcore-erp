@@ -189,13 +189,20 @@ export default function Sidebar({ items }: SidebarProps) {
     [filteredItems]
   );
 
+  // A route that is the parent of another route (/admin/cashbox vs
+  // /admin/cashbox/shifts) must only light up on its own page — otherwise
+  // NavLink's prefix matching highlights two items at once.
+  const navPaths = filteredItems.map((i) => i.path.split('?')[0]);
+
   const renderItem = (item: NavItem) => {
     const IconComp = iconMap[item.icon] as PhosphorIcon | undefined;
+    const hasChildRoute = navPaths.some((p) => p !== item.path.split('?')[0] && p.startsWith(item.path.split('?')[0] + '/'));
 
     return (
       <NavLink
         key={item.path}
         to={item.path}
+        end={hasChildRoute}
         title={item.label}
         className={({ isActive }) =>
           `group flex items-center gap-3 py-2.5 px-3 mx-2 rounded-xl transition-all duration-200 relative ${
@@ -217,7 +224,7 @@ export default function Sidebar({ items }: SidebarProps) {
             <span className="text-[13px] leading-tight truncate">{item.label}</span>
 
             {item.premium && !item.badge && (
-              <Sparkles size={13} className="ms-auto shrink-0 text-amber-400" />
+              <span className="ms-auto shrink-0 flex items-center justify-center w-[18px] h-[18px] rounded-md bg-amber-100 text-amber-600" title={item.label}><Sparkles size={11} weight="fill" /></span>
             )}
             {item.badge !== undefined && item.badge !== 0 && item.badge !== '0' && (
               typeof item.badge === 'number' ? (

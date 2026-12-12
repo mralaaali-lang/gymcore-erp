@@ -8,6 +8,7 @@ import PageLoader from '../../../components/shared/PageLoader';
 import Modal from '../../../components/shared/Modal';
 import Button from '../../../components/ui/Button';
 import StatusBadge from '../../../components/ui/StatusBadge';
+import Icon from '../../../components/ui/Icon';
 
 const roleLabels: Record<string, string> = {
   manager: 'مدير',
@@ -181,7 +182,7 @@ export default function StaffDirectory() {
             {staff.length} {rtl ? 'موظف' : 'staff'}
           </span>
           <Button variant="primary" onClick={openCreate}>
-            <span className="material-symbols-outlined text-lg">person_add</span>
+            <Icon name="person_add" size={18} className="" />
             {rtl ? 'إضافة موظف' : 'Add staff'}
           </Button>
         </div>
@@ -208,7 +209,7 @@ export default function StaffDirectory() {
                 <tr>
                   <td colSpan={9} className="p-12 text-center">
                     <span className="w-14 h-14 rounded-2xl bg-gray-100 flex items-center justify-center mx-auto mb-3">
-                      <span className="material-symbols-outlined text-3xl text-gray-400">group</span>
+                      <Icon name="group" size={30} className="text-gray-400" />
                     </span>
                     <p className="text-gray-400 text-sm">{rtl ? 'لا يوجد موظفون' : 'No staff found'}</p>
                   </td>

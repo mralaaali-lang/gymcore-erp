@@ -11,6 +11,7 @@ import {
 import { Palette, Upload, Eye, FloppyDisk, Image, TextT, Monitor, DeviceMobile } from '@phosphor-icons/react';
 import PageLoader from '../../components/shared/PageLoader';
 import PageHeader from '../../components/shared/PageHeader';
+import Icon from '../../components/ui/Icon';
 
 const DEFAULT_BRANDING: PlatformBranding = {
   logo_url: '',
@@ -103,7 +104,7 @@ export default function BrandingTab() {
           disabled={updateMutation.isPending}
           className="flex items-center gap-2 px-5 py-2.5 bg-emerald-500 text-white rounded-xl hover:bg-emerald-600 transition-colors shadow-sm disabled:opacity-50"
         >
-          {updateMutation.isPending ? <span className="material-symbols-outlined animate-spin text-base">progress_activity</span> : <FloppyDisk size={18} />}
+          {updateMutation.isPending ? <Icon name="progress_activity" size={16} className="animate-spin" /> : <FloppyDisk size={18} />}
           <span>{isRtl ? 'حفظ التغييرات' : 'Save Changes'}</span>
         </button>
         }
@@ -176,7 +177,7 @@ export default function BrandingTab() {
                   disabled={uploading === 'logo'}
                   className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-100 rounded-xl text-sm text-gray-700 hover:border-emerald-300 hover:text-emerald-600 transition-all"
                 >
-                  {uploading === 'logo' ? <span className="material-symbols-outlined animate-spin text-base">progress_activity</span> : <Upload size={16} />}
+                  {uploading === 'logo' ? <Icon name="progress_activity" size={16} className="animate-spin" /> : <Upload size={16} />}
                   {isRtl ? 'رفع شعار' : 'Upload Logo'}
                 </button>
                 <p className="text-xs text-gray-400 mt-1">
@@ -245,7 +246,7 @@ export default function BrandingTab() {
                   disabled={uploading === 'favicon'}
                   className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-100 rounded-xl text-sm text-gray-700 hover:border-emerald-300 hover:text-emerald-600 transition-all"
                 >
-                  {uploading === 'favicon' ? <span className="material-symbols-outlined animate-spin text-base">progress_activity</span> : <Upload size={16} />}
+                  {uploading === 'favicon' ? <Icon name="progress_activity" size={16} className="animate-spin" /> : <Upload size={16} />}
                   {isRtl ? 'رفع أيقونة' : 'Upload Favicon'}
                 </button>
                 <p className="text-xs text-gray-400 mt-1">
@@ -279,7 +280,7 @@ export default function BrandingTab() {
                 disabled={uploading === 'login_bg'}
                 className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-100 rounded-xl text-sm text-gray-700 hover:border-emerald-300 hover:text-emerald-600 transition-all"
               >
-                {uploading === 'login_bg' ? <span className="material-symbols-outlined animate-spin text-base">progress_activity</span> : <Image size={16} />}
+                {uploading === 'login_bg' ? <Icon name="progress_activity" size={16} className="animate-spin" /> : <Image size={16} />}
                 {isRtl ? 'رفع صورة الخلفية' : 'Upload Background'}
               </button>
               <input

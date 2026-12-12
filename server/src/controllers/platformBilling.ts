@@ -3,6 +3,7 @@ import * as Sentry from '@sentry/node';
 import { getAdminClient } from '../config/database';
 import logger from '../config/logger';
 import { logPlatformAudit } from '../utils/platformAudit';
+import { nextInvoiceNumber } from '../utils/invoiceNumber';
 import {
   resolvePlanPricing,
   pricingProblem,
@@ -450,14 +451,20 @@ export const deleteBillingPlan = async (req: Request, res: Response): Promise<vo
 export const listInvoices = async (req: Request, res: Response): Promise<void> => {
   const client = await getAdminClient();
   try {
-    const { status, limit: qLimit } = req.query;
+    const { status, gym_id, limit: qLimit } = req.query;
     const limit = Math.min(parseInt(qLimit as string) || 50, 200);
-    let whereClause = 'WHERE 1=1';
+    // الفواتير المحذوفة منطقيًا (soft delete، ميجريشن 047) لا تظهر في أي قائمة.
+    let whereClause = 'WHERE i.deleted_at IS NULL';
     const params: unknown[] = [];
     let i = 1;
     if (status) {
       whereClause += ` AND i.status = $${i++}`;
       params.push(status);
+    }
+    // Tenant detail page: one gym's invoices, not the whole platform's.
+    if (gym_id) {
+      whereClause += ` AND i.gym_id = $${i++}`;
+      params.push(gym_id);
     }
     const result = await client.query(
       `SELECT i.*, g.name AS gym_name, p.name AS plan_name
@@ -703,4 +710,233 @@ export const getPricingEngine = async (req: Request, res: Response): Promise<voi
     logger.error('getPricingEngine failed', { error: getErrorMessage(error) });
     res.status(500).json({ error: 'Internal server error.' });
   } finally { client.release(); }
+};
+
+// ====================================================================
+// فاتورة يدوية + تصدير الفواتير
+// ====================================================================
+
+/** تقريب مالي لجزئين عشريين — الأرقام في القاعدة NUMERIC(12,2). */
+const round2 = (n: number): number => Math.round((n + Number.EPSILON) * 100) / 100;
+
+interface ManualInvoiceItemInput {
+  description: string;
+  quantity?: number;
+  unit_price: number;
+}
+
+const CSV_STATUS_AR: Record<string, string> = {
+  pending: 'معلقة',
+  paid: 'مسددة',
+  partial: 'مدفوعة جزئيًا',
+  overdue: 'متأخرة',
+  cancelled: 'ملغاة',
+  refunded: 'مرتجعة',
+};
+
+const CSV_SOURCE_AR: Record<string, string> = {
+  manual: 'يدوية',
+  contract: 'عقد',
+  system: 'النظام',
+};
+
+/**
+ * خلية CSV: نص فيه فاصلة أو سطر جديد يتلفّ في علامات تنصيص، وعلامة التنصيص
+ * نفسها تتضاعف. النص اللي يبدأ بـ= أو + أو - أو @ يتقدّمه فاصلة عليا حتى
+ * لا يفسّره Excel كصيغة (ملاحظات الفاتورة نص حر يكتبه الأدمن).
+ */
+function csvCell(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  let s = String(value);
+  if (typeof value === 'string' && /^[=+\-@]/.test(s)) s = `'${s}`;
+  if (/[",\r\n]/.test(s)) s = `"${s.replace(/"/g, '""')}"`;
+  return s;
+}
+
+/**
+ * POST /platform/billing/invoices — إنشاء فاتورة يدوية (بدون عقد).
+ *
+ * المبالغ تُحسب هنا فقط، لا تُقبل من الواجهة: الواجهة تعرض معاينة،
+ * والقاعدة تحتفظ بالحساب الرسمي (قبل الضريبة/الضريبة/الخصم/الإجمالي).
+ */
+export const createManualInvoice = async (req: Request, res: Response): Promise<void> => {
+  const client = await getAdminClient();
+  try {
+    const body = req.body as {
+      gym_id: string;
+      billing_period_start: string;
+      billing_period_end: string;
+      due_date?: string;
+      plan_name?: string;
+      currency?: string;
+      tax_rate?: number;
+      discount_amount?: number;
+      notes?: string;
+      items: ManualInvoiceItemInput[];
+    };
+
+    if (body.billing_period_end < body.billing_period_start) {
+      res.status(400).json({ error: 'Billing period end must be on or after its start.' });
+      await client.query('COMMIT');
+      return;
+    }
+
+    const gym = await client.query(`SELECT id, name, currency FROM gyms WHERE id = $1`, [body.gym_id]);
+    if (!gym.rows.length) {
+      res.status(404).json({ error: 'Gym not found.' });
+      await client.query('COMMIT');
+      return;
+    }
+
+    const items = body.items.map((item) => {
+      const quantity = round2(Number(item.quantity ?? 1));
+      const unitPrice = round2(Number(item.unit_price));
+      return {
+        description: item.description.trim(),
+        quantity,
+        unit_price: unitPrice,
+        amount: round2(quantity * unitPrice),
+      };
+    });
+    const base = round2(items.reduce((sum, item) => sum + item.amount, 0));
+    const taxRate = round2(Number(body.tax_rate ?? 0));
+    const tax = round2((base * taxRate) / 100);
+    const discount = round2(Number(body.discount_amount ?? 0));
+    const total = round2(base - discount + tax);
+    if (total < 0) {
+      res.status(400).json({ error: 'Discount is larger than the invoice subtotal.' });
+      await client.query('COMMIT');
+      return;
+    }
+
+    const invoiceNumber = await nextInvoiceNumber(client);
+    const inserted = await client.query(
+      `INSERT INTO billing_invoices
+         (invoice_number, gym_id, billing_period_start, billing_period_end, plan_name,
+          base_amount, tax_rate, tax_amount, discount_amount, total_amount, currency,
+          status, due_date, notes, source, created_by_platform_admin)
+       VALUES ($1, $2, $3::date, $4::date, $5,
+               $6, $7, $8, $9, $10, $11, 'pending',
+               COALESCE($12::date, (CURRENT_DATE + INTERVAL '14 days')::date),
+               $13, 'manual', $14)
+       RETURNING *`,
+      [
+        invoiceNumber, body.gym_id, body.billing_period_start, body.billing_period_end,
+        body.plan_name?.trim() || null, base, taxRate, tax, discount, total,
+        body.currency || gym.rows[0].currency || 'EGP',
+        body.due_date ?? null, body.notes?.trim() || null,
+        req.platformAdmin?.platform_admin_id ?? null,
+      ]
+    );
+    const invoiceId = inserted.rows[0].id;
+    for (let index = 0; index < items.length; index += 1) {
+      const item = items[index];
+      await client.query(
+        `INSERT INTO billing_line_items (invoice_id, description, quantity, unit_price, amount, sort_order)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [invoiceId, item.description, item.quantity, item.unit_price, item.amount, index]
+      );
+    }
+    await client.query('COMMIT');
+    await logPlatformAudit({
+      action: 'CREATE',
+      tableName: 'billing_invoices',
+      recordId: invoiceId,
+      newValues: {
+        invoice_number: invoiceNumber,
+        gym_id: body.gym_id,
+        total_amount: total,
+        items: items.length,
+        source: 'manual',
+      },
+      req,
+    });
+    res.status(201).json({ data: { ...inserted.rows[0], gym_name: gym.rows[0].name } });
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    Sentry.captureException(error);
+    logger.error('createManualInvoice failed', { error: getErrorMessage(error) });
+    res.status(500).json({ error: 'Internal server error.' });
+  } finally {
+    client.release();
+  }
+};
+
+/**
+ * GET /platform/billing/invoices/export — تصدير CSV لكل الفواتير المطابقة.
+ *
+ * ملف واحد كامل بلا سقف الـ200 صف بتاع القائمة: التصدير معناه «كل حاجة».
+ * التواريخ تُنسَّق في SQL بصيغة YYYY-MM-DD حتى يفتحها Excel كتاريخ،
+ * وBOM في الأول حتى تظهر العربية سليمة.
+ */
+export const exportInvoicesCsv = async (req: Request, res: Response): Promise<void> => {
+  const client = await getAdminClient();
+  try {
+    const { status, gym_id, from, to } = req.query as Record<string, string | undefined>;
+    const where: string[] = ['i.deleted_at IS NULL'];
+    const params: unknown[] = [];
+    let i = 1;
+    if (status) {
+      where.push(`i.status = $${i++}`);
+      params.push(status);
+    }
+    if (gym_id) {
+      where.push(`i.gym_id = $${i++}`);
+      params.push(gym_id);
+    }
+    if (from) {
+      where.push(`i.billing_period_end >= $${i++}::date`);
+      params.push(from);
+    }
+    if (to) {
+      where.push(`i.billing_period_start <= $${i++}::date`);
+      params.push(to);
+    }
+
+    const result = await client.query(
+      `SELECT i.invoice_number,
+              g.name AS gym_name,
+              to_char(i.billing_period_start, 'YYYY-MM-DD') AS period_start,
+              to_char(i.billing_period_end, 'YYYY-MM-DD') AS period_end,
+              to_char(i.due_date, 'YYYY-MM-DD') AS due_date,
+              i.base_amount, i.tax_rate, i.tax_amount, i.discount_amount, i.total_amount,
+              i.currency, i.status,
+              to_char(i.paid_at, 'YYYY-MM-DD') AS paid_date,
+              i.paid_amount, i.payment_method, i.source, i.notes
+         FROM billing_invoices i
+         LEFT JOIN gyms g ON g.id = i.gym_id
+         ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+        ORDER BY i.created_at DESC`,
+      params
+    );
+    await client.query('COMMIT');
+
+    const header = [
+      'رقم الفاتورة', 'الصالة', 'من', 'إلى', 'تاريخ الاستحقاق',
+      'المبلغ قبل الضريبة', 'نسبة الضريبة %', 'الضريبة', 'الخصم', 'الإجمالي',
+      'العملة', 'الحالة', 'تاريخ الدفع', 'المبلغ المدفوع', 'طريقة الدفع', 'المصدر', 'ملاحظات',
+    ];
+    const lines = [header.map(csvCell).join(',')];
+    for (const row of result.rows) {
+      lines.push([
+        row.invoice_number, row.gym_name, row.period_start, row.period_end, row.due_date,
+        row.base_amount, row.tax_rate, row.tax_amount, row.discount_amount, row.total_amount,
+        row.currency, CSV_STATUS_AR[row.status] || row.status,
+        row.paid_date, row.paid_amount, row.payment_method,
+        CSV_SOURCE_AR[row.source] || row.source, row.notes,
+      ].map(csvCell).join(','));
+    }
+    const csv = `\uFEFF${lines.join('\r\n')}\r\n`;
+    const stamp = new Date().toISOString().slice(0, 10);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="gymcore-invoices-${stamp}.csv"`);
+    res.send(csv);
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    Sentry.captureException(error);
+    logger.error('exportInvoicesCsv failed', { error: getErrorMessage(error) });
+    res.status(500).json({ error: 'Internal server error.' });
+  } finally {
+    client.release();
+  }
 };

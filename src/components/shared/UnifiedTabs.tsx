@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useApp } from '../../context/GymBrandContext';
+import Icon from '../ui/Icon';
 
 export interface Tab {
   /** Unique key for the tab */
@@ -110,7 +111,7 @@ export default function UnifiedTabs({
             title={isRtl ? tab.labelAr : tab.labelEn}
           >
             {tab.icon && (
-              <span className="material-symbols-outlined text-lg">{tab.icon}</span>
+              <Icon name={tab.icon} size={18} className="" />
             )}
             <span>{isRtl ? tab.labelAr : tab.labelEn}</span>
             {tab.count !== undefined && (

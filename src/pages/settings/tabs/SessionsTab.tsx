@@ -8,6 +8,7 @@ import Spinner from '../../../components/ui/Spinner';
 import PageLoader from '../../../components/shared/PageLoader';
 import StatusBadge from '../../../components/ui/StatusBadge';
 import type { UserSession } from '../../../services/api';
+import Icon from '../../../components/ui/Icon';
 
 function parseBrowser(ua: string | null): string {
   if (!ua) return '-';
@@ -96,7 +97,7 @@ export default function SessionsTab() {
             disabled={revokingAll}
             className="px-3 py-2 border border-gray-200 rounded-xl text-sm font-medium text-red-500 hover:bg-red-50 transition flex items-center gap-2"
           >
-            <span className="material-symbols-outlined text-lg">logout</span>
+            <Icon name="logout" size={18} />
             {revokingAll ? (
               <Spinner />
             ) : (
@@ -108,7 +109,7 @@ export default function SessionsTab() {
 
       {list.length === 0 ? (
         <div className="text-center py-12 text-gray-500">
-          <span className="material-symbols-outlined text-5xl mb-3 block opacity-40">devices</span>
+          <Icon name="devices" size={48} className="mb-3 block opacity-40" />
           <p>{rtl ? 'لا توجد جلسات نشطة' : 'No active sessions'}</p>
         </div>
       ) : (
@@ -130,13 +131,11 @@ export default function SessionsTab() {
                   <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
                     isCurrent ? 'bg-emerald-100 text-emerald-600' : 'bg-gray-100 text-gray-500'
                   }`}>
-                    <span className="material-symbols-outlined text-xl">
-                      {os === 'Windows' ? 'desktop_windows' :
+                    <Icon name={os === 'Windows' ? 'desktop_windows' :
                        os === 'macOS' ? 'laptop_mac' :
                        os === 'Linux' ? 'laptop' :
                        os === 'Android' ? 'phone_android' :
-                       os === 'iOS' ? 'phone_iphone' : 'devices'}
-                    </span>
+                       os === 'iOS' ? 'phone_iphone' : 'devices'} size={20} className="" />
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -149,16 +148,16 @@ export default function SessionsTab() {
                     </div>
                     <div className="flex items-center gap-x-3 gap-y-0.5 flex-wrap text-xs text-gray-500 mt-0.5">
                       <span className="flex items-center gap-1">
-                        <span className="material-symbols-outlined text-[14px]">language</span>
+                        <Icon name="language" size={20} className="text-[14px]" />
                         {session.ip_address || '-'}
                       </span>
                       <span className="flex items-center gap-1">
-                        <span className="material-symbols-outlined text-[14px]">schedule</span>
+                        <Icon name="schedule" size={20} className="text-[14px]" />
                         {rtl ? 'آخر نشاط: ' : ''}{formatTime(session.last_active_at, language)}
                       </span>
                       {session.device_name && (
                         <span className="flex items-center gap-1">
-                          <span className="material-symbols-outlined text-[14px]">devices</span>
+                          <Icon name="devices" size={20} className="text-[14px]" />
                           {session.device_name}
                         </span>
                       )}
@@ -172,7 +171,7 @@ export default function SessionsTab() {
                     disabled={revokeMut.isPending}
                     className="shrink-0 px-3 py-1.5 border border-gray-200 rounded-xl text-xs font-medium text-red-500 hover:bg-red-50 transition flex items-center gap-1"
                   >
-                    <span className="material-symbols-outlined text-[16px]">block</span>
+                    <Icon name="block" size={20} className="text-[16px]" />
                     {rtl ? 'إنهاء الجلسة' : 'Revoke'}
                   </button>
                 )}

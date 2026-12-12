@@ -13,6 +13,7 @@ import Spinner from '../../components/ui/Spinner';
 import Button from '../../components/ui/Button';
 import Card from '../../components/ui/Card';
 import { PAYMENT_METHODS, WEEK_DAYS } from './subscriptions/shared';
+import Icon from '../../components/ui/Icon';
 
 // ====================================================================
 // إضافة عضو (/admin/members/add) — onboarding كامل بضغطة حفظ واحدة:
@@ -47,7 +48,7 @@ function SectionTitle({ icon, children }: { icon: string; children: React.ReactN
   return (
     <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
       <span className="w-9 h-9 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-        <span className="material-symbols-outlined text-xl">{icon}</span>
+        <Icon name={icon} size={20} className="" />
       </span>
       {children}
     </h3>
@@ -213,7 +214,7 @@ export default function MemberRegistrationForm() {
                 {photoPreview ? (
                   <img src={photoPreview} alt="" className="w-full h-full object-cover" />
                 ) : (
-                  <span className="material-symbols-outlined text-3xl text-gray-400">photo_camera</span>
+                  <Icon name="photo_camera" size={30} className="text-gray-400" />
                 )}
               </button>
               <div className="text-sm text-gray-500">
@@ -369,7 +370,7 @@ export default function MemberRegistrationForm() {
 
           <div className="flex items-center gap-3">
             <Button type="submit" variant="primary" disabled={loading || !valid} className="px-8">
-              {loading ? <Spinner size="sm" /> : <span className="material-symbols-outlined text-lg">save</span>}
+              {loading ? <Spinner size="sm" /> : <Icon name="save" size={18} />}
               {loading ? (rtl ? 'جاري الحفظ...' : 'Saving...') : (rtl ? 'حفظ العضو' : 'Save member')}
             </Button>
             <Button type="button" variant="outline" onClick={() => navigate('/admin/members')} className="px-6">

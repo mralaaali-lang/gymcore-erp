@@ -1,7 +1,8 @@
 import { Request, Response } from 'express';
 import path from 'path';
 import fs from 'fs';
-import { execSync, spawn } from 'child_process';
+import { execFile, spawn } from 'child_process';
+import { randomUUID } from 'crypto';
 import logger from '../config/logger';
 import { logPlatformAudit } from '../utils/platformAudit';
 
@@ -55,6 +56,50 @@ function getFolderSize(dir: string): number {
 
 // Only allow safe folder names: alphanumeric, underscore, hyphen, dot
 const SAFE_FOLDER_RE = /^[a-zA-Z0-9_.-]+$/;
+
+/**
+ * Builds are run through this, never through a shell: `execFile` with
+ * `shell: false` means the arguments cannot be reinterpreted as shell syntax,
+ * and the child runs detached from the request so the event loop stays free.
+ */
+function runBuild(): Promise<{ ok: boolean; output: string }> {
+  return new Promise((resolve) => {
+    execFile(
+      'npm',
+      ['run', 'build'],
+      { cwd: DEPLOY_DIR, timeout: 120_000, shell: false, maxBuffer: 8 * 1024 * 1024 },
+      (error, stdout, stderr) => {
+        const output = `${stdout || ''}${stderr || ''}`.slice(-2000);
+        resolve({ ok: !error, output });
+      }
+    );
+  });
+}
+
+// ─── Deploy jobs ────────────────────────────────────────────
+// A build takes up to two minutes. Doing that inside the request used to block
+// every other request on the process, so the handler now returns 202 with a
+// job id and the caller polls GET /ota/deploy/:id.
+export interface DeployJob {
+  id: string;
+  state: 'running' | 'succeeded' | 'failed';
+  startedAt: string;
+  finishedAt?: string;
+  backupFolder: string;
+  output?: string;
+}
+
+const deployJobs = new Map<string, DeployJob>();
+
+/**
+ * The OTA endpoints run a build of the deployment directory. On a container
+ * image that ships only the build output there is nothing to build, and an
+ * endpoint that shells out on production should be opt-in, so it is closed
+ * unless the deployment explicitly turns it on.
+ */
+export function isOtaDeployEnabled(): boolean {
+  return process.env.ALLOW_OTA_DEPLOY === 'true';
+}
 
 function resolveBackupPath(folder: string): string | null {
   if (!SAFE_FOLDER_RE.test(folder)) return null;
@@ -135,6 +180,12 @@ export const getOtaStatus = async (_req: Request, res: Response): Promise<void> 
 
 export const createOtaBackup = async (req: Request, res: Response): Promise<void> => {
   const { version } = req.body;
+  // `version` lands in a folder name, so it has to obey the same rule as any
+  // other folder input — otherwise "../.." walks out of the backup directory.
+  if (version !== undefined && (typeof version !== 'string' || !SAFE_FOLDER_RE.test(version))) {
+    res.status(400).json({ error: 'version may contain only letters, digits, dot, underscore and hyphen.' });
+    return;
+  }
   const versionLabel = version || `v${getDeployedVersion()}_manual`;
 
   try {
@@ -147,42 +198,61 @@ export const createOtaBackup = async (req: Request, res: Response): Promise<void
 };
 
 export const deployUpdate = async (req: Request, res: Response): Promise<void> => {
-  const { packageUrl } = req.body;
-
-  if (!packageUrl) {
-    res.status(400).json({ error: 'packageUrl is required (URL to new release tarball).' });
+  if (!isOtaDeployEnabled()) {
+    // Closed by default: the deployment image carries the build output, not
+    // the sources, so there is nothing here to build — and an endpoint that
+    // runs a build on the server is opt-in, never a default.
+    res.status(404).json({ error: 'Not found.' });
     return;
   }
 
-  // Validate packageUrl is a URL (not a command injection vector)
-  try {
-    const parsed = new URL(packageUrl);
-    if (!['http:', 'https:'].includes(parsed.protocol)) {
-      res.status(400).json({ error: 'packageUrl must be an HTTP(S) URL.' });
-      return;
-    }
-  } catch {
-    res.status(400).json({ error: 'packageUrl must be a valid URL.' });
+  // `packageUrl` was accepted and then ignored; a value that never reaches the
+  // filesystem but looks like it will is exactly how a shell command gets
+  // wired in later. Until a real downloader exists, say so.
+  if (req.body?.packageUrl !== undefined) {
+    res.status(400).json({
+      error: 'packageUrl is not supported. This endpoint rebuilds the deployed working copy; it does not download packages.',
+    });
+    return;
+  }
+
+  const running = [...deployJobs.values()].find((job) => job.state === 'running');
+  if (running) {
+    res.status(409).json({ error: 'A deploy is already running.', jobId: running.id });
     return;
   }
 
   try {
-    // 1. Create automatic backup before deploy
     const preDeployVersion = `pre-deploy_v${getDeployedVersion()}`;
     const backupFolder = createBackup(preDeployVersion);
-
-    // 2. Download and extract new package (simulated - in production, use curl/wget + tar)
-    // For now, we assume the new code is already pulled via git
-    const output = execSync('npm run build', { cwd: DEPLOY_DIR, timeout: 120000 }).toString();
-
-    // 3. Restart the app (in containerized env, this sends SIGTERM)
-    // In production, this would be: pm2 restart all or docker compose restart
-
-    res.status(200).json({
-      success: true,
-      message: 'Update deployed successfully.',
+    const job: DeployJob = {
+      id: randomUUID(),
+      state: 'running',
+      startedAt: new Date().toISOString(),
       backupFolder,
-      buildOutput: output.substring(0, 500),
+    };
+    deployJobs.set(job.id, job);
+
+    await logPlatformAudit({
+      action: 'SETTINGS_UPDATE',
+      tableName: 'platform_ota_deploy',
+      newValues: { job_id: job.id, backup_folder: backupFolder },
+      req,
+    });
+
+    // 202 at once; the build runs off the request and the caller polls.
+    res.status(202).json({
+      success: true,
+      jobId: job.id,
+      backupFolder,
+      statusUrl: `/admin/ota/deploy/${job.id}`,
+    });
+
+    void runBuild().then(({ ok, output }) => {
+      job.state = ok ? 'succeeded' : 'failed';
+      job.finishedAt = new Date().toISOString();
+      job.output = output;
+      logger[ok ? 'info' : 'error'](`OTA deploy ${job.id} ${job.state}`);
     });
   } catch (error) {
     logger.error('Deploy failed', { error: (error as Error).message });
@@ -190,7 +260,25 @@ export const deployUpdate = async (req: Request, res: Response): Promise<void> =
   }
 };
 
+export const getDeployStatus = async (req: Request, res: Response): Promise<void> => {
+  if (!isOtaDeployEnabled()) {
+    res.status(404).json({ error: 'Not found.' });
+    return;
+  }
+  const job = deployJobs.get(String(req.params.id));
+  if (!job) {
+    res.status(404).json({ error: 'Unknown deploy job.' });
+    return;
+  }
+  res.status(200).json(job);
+};
+
 export const rollbackVersion = async (req: Request, res: Response): Promise<void> => {
+  if (!isOtaDeployEnabled()) {
+    res.status(404).json({ error: 'Not found.' });
+    return;
+  }
+
   const { folder } = req.body;
 
   if (!folder) {
@@ -233,10 +321,15 @@ export const rollbackVersion = async (req: Request, res: Response): Promise<void
       }
     }
 
-    // Rebuild
-    execSync('npm run build', { cwd: DEPLOY_DIR, timeout: 120000 });
+    // Rebuild — same rule as deploy: no shell, and the request waits for a
+    // rollback because the caller needs to know whether the restore held.
+    const build = await runBuild();
+    if (!build.ok) {
+      res.status(500).json({ error: 'Files restored but the rebuild failed.', output: build.output });
+      return;
+    }
 
-    res.status(200).json({ success: true, message: `Rolled back to version from ${folder}. App rebuilt.` });
+    res.status(200).json({ success: true, message: `Rolled back to version from ${folder}. App rebuilt.`, output: build.output });
   } catch (error) {
     logger.error('Rollback failed', { error: (error as Error).message });
     res.status(500).json({ error: `Rollback failed: ${(error as Error).message}` });

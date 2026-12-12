@@ -14,6 +14,7 @@ import PageLoader from '../../components/shared/PageLoader';
 import Modal from '../../components/shared/Modal';
 import Card from '../../components/ui/Card';
 import StatusBadge from '../../components/ui/StatusBadge';
+import Icon from '../../components/ui/Icon';
 
 const inputClass =
   'w-full px-4 py-2.5 rounded-2xl border border-gray-200 bg-white text-sm text-gray-900 shadow-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 placeholder:text-gray-400';
@@ -172,7 +173,7 @@ export default function CashboxShiftsPage() {
           onClick={() => navigate('/admin/cashbox')}
           className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl text-sm font-bold bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 transition"
         >
-          <span className="material-symbols-outlined text-lg">store</span>
+          <Icon name="store" size={18} />
           {rtl ? 'الخزنة' : 'Cashbox'}
         </button>
       </div>
@@ -190,7 +191,7 @@ export default function CashboxShiftsPage() {
           {/* البانر: لا شيفت مفتوح → فتح بمبلغ / شيفت مفتوح → تسليم */}
           {!openSession ? (
             <div className="bg-white rounded-3xl border border-gray-100 shadow-sm px-6 py-10 text-center">
-              <span className="material-symbols-outlined text-5xl text-gray-300">lock_open</span>
+              <Icon name="lock_open" size={48} className="text-gray-300" />
               <p className="text-xl font-extrabold text-gray-900 mt-3">
                 {rtl ? 'لا يوجد شيفت مفتوح' : 'No open shift'}
               </p>
@@ -204,7 +205,7 @@ export default function CashboxShiftsPage() {
                   disabled={isProcessing}
                   className="inline-flex items-center gap-1.5 h-12 px-6 rounded-2xl text-sm font-bold bg-white border-2 border-gray-200 text-gray-800 hover:border-emerald-400 hover:text-emerald-700 transition disabled:opacity-50 min-w-[140px]"
                 >
-                  <span className="material-symbols-outlined text-xl">door_open</span>
+                  <Icon name="door_open" size={20} />
                   {isProcessing ? '…' : (rtl ? 'فتح شيفت' : 'Open shift')}
                 </button>
                 <input
@@ -294,7 +295,7 @@ export default function CashboxShiftsPage() {
               onClick={() => setApplied({ from: draftFrom, to: draftTo, staff: draftStaff })}
               className="inline-flex items-center gap-1.5 h-11 px-6 rounded-xl text-sm font-bold bg-sky-600 text-white hover:bg-sky-700 transition ms-auto min-h-[44px]"
             >
-              <span className="material-symbols-outlined text-lg">search</span>
+              <Icon name="search" size={18} />
               {rtl ? 'بحث' : 'Search'}
             </button>
           </div>
@@ -379,7 +380,7 @@ export default function CashboxShiftsPage() {
                             }}
                             className="p-2 rounded-xl text-gray-500 hover:bg-gray-100 hover:text-gray-800 transition min-w-[44px] min-h-[44px]"
                           >
-                            <span className="material-symbols-outlined text-xl">print</span>
+                            <Icon name="print" size={20} />
                           </button>
                         </td>
                       </tr>
@@ -445,7 +446,7 @@ export default function CashboxShiftsPage() {
                           <tr key={row.id} className="border-b border-gray-100 last:border-0">
                             <td className="px-4 py-2.5">
                               <span className={`inline-flex items-center gap-1 text-xs font-semibold ${tone}`}>
-                                <span className="material-symbols-outlined text-sm">{icon}</span>
+                                <Icon name={icon} size={14} className="" />
                                 {label}
                               </span>
                             </td>
@@ -505,7 +506,7 @@ function ShiftReportView({ report, loading, gymName, rtl, onClose }: {
     <div className="shift-print bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
       {/* 1) الهيدر الكحلي */}
       <div className="flex items-center gap-3 px-5 py-3.5" style={{ background: '#1b2f4b' }}>
-        <span className="material-symbols-outlined text-2xl text-white">print</span>
+        <Icon name="print" size={24} className="text-white" />
         <h2 className="text-base font-extrabold text-white">
           {rtl ? `تقرير الشيفت #${no}` : `Shift report #${no}`}
         </h2>
@@ -516,7 +517,7 @@ function ShiftReportView({ report, loading, gymName, rtl, onClose }: {
             className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl text-sm font-bold transition"
             style={{ background: '#efe8d5', color: '#5b4a1e' }}
           >
-            <span className="material-symbols-outlined text-lg">print</span>
+            <Icon name="print" size={18} />
             {rtl ? 'طباعة' : 'Print'}
           </button>
           <button
@@ -524,7 +525,7 @@ function ShiftReportView({ report, loading, gymName, rtl, onClose }: {
             onClick={onClose}
             className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl text-sm font-bold bg-white text-gray-700 hover:bg-gray-100 transition"
           >
-            <span className="material-symbols-outlined text-lg">close</span>
+            <Icon name="close" size={18} />
             {rtl ? 'إغلاق' : 'Close'}
           </button>
         </div>
@@ -614,7 +615,7 @@ function MethodCard({ icon, bg, border, text, label, value, title }: {
 }) {
   return (
     <div title={title} className={`rounded-2xl border ${border} ${bg} p-4 text-center`}>
-      <span className={`material-symbols-outlined text-3xl ${text}`}>{icon}</span>
+      <Icon name={icon} size={30} className={text} />
       <p className={`text-xs font-semibold mt-1 ${text}`}>{label}</p>
       <p className={`text-base font-extrabold tabular-nums mt-0.5 ${text}`}>{value}</p>
     </div>

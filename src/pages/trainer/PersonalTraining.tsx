@@ -9,6 +9,7 @@ import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import StatusBadge from '../../components/ui/StatusBadge';
 import { formatMoney } from '../../utils/currency';
+import Icon from '../../components/ui/Icon';
 
 const sessionStatusVariant: Record<string, 'success' | 'warning' | 'error' | 'neutral'> = {
   active: 'success', completed: 'neutral', cancelled: 'error',
@@ -64,10 +65,10 @@ export default function PersonalTraining() {
         actions={
           <div className="flex gap-2">
             <Button onClick={() => { setShowSessionForm(!showSessionForm); setShowPkgForm(false); }} variant="primary">
-              <span className="material-symbols-outlined text-lg">add</span>إضافة جلسة
+              <Icon name="add" size={18} />إضافة جلسة
             </Button>
             <Button onClick={() => { setShowPkgForm(!showPkgForm); setShowSessionForm(false); }} variant="primary">
-              <span className="material-symbols-outlined text-lg">add</span>إضافة باقة
+              <Icon name="add" size={18} />إضافة باقة
             </Button>
           </div>
         }
@@ -152,7 +153,7 @@ export default function PersonalTraining() {
               <div className="flex items-start justify-between mb-3">
                 <div className="flex items-start gap-3">
                   <span className="w-10 h-10 rounded-2xl bg-emerald-500 flex items-center justify-center shrink-0">
-                    <span className="material-symbols-outlined text-white text-xl">package_2</span>
+                    <Icon name="package_2" size={20} className="text-white" />
                   </span>
                   <div>
                     <p className="font-bold text-gray-900">{pkg.name}</p>

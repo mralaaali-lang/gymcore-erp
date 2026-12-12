@@ -12,7 +12,7 @@ import {
   initiateFawryPayment,
   listAddons, createAddon, updateAddon, deleteAddon,
   listGymAddons, grantGymAddon, cancelGymAddon,
-  listPlatformGyms,
+  listPlatformGyms, downloadInvoicesCsv,
   type BillingPlan, type BillingPlanInput, type BillingInvoice, type PlanModules,
   type BillingCoupon, type CouponInput, type CouponType, type CouponTier,
   type BillingAddon, type GymAddon, type PlatformGym,
@@ -20,11 +20,13 @@ import {
 import {
   FloppyDisk, Plus, MagnifyingGlass, CheckCircle, Calendar, Trash, ArrowSquareOut,
   Ticket, Bank, PuzzlePiece, PencilSimple, Tag, Flame, Archive, ArrowClockwise, Percent, Info,
+  DownloadSimple,
 } from '@phosphor-icons/react';
 import PageLoader from '../../components/shared/PageLoader';
 import PageHeader from '../../components/shared/PageHeader';
 import UnifiedTabs from '../../components/shared/UnifiedTabs';
 import Modal from '../../components/shared/Modal';
+import ManualInvoiceModal from '../../components/shared/ManualInvoiceModal';
 
 // §46 — محرك الفواتير: كتالوج الباقات قابل للتحرير بالكامل (إضافة/تعديل/حذف)،
 // والخصم له طبقة مستقلة (تفعيل/تعديل/حذف)، والكوبونات على الصيغة القانونية
@@ -181,10 +183,13 @@ export default function BillingEngine() {
     { staleTime: 30_000 },
   );
   const invoicesQuery = useApiQuery(['billing-invoices'], () => listInvoices({ limit: 50 }), { staleTime: 15_000 });
+  // قائمة الصالات لاختيار صالة الفاتورة اليدوية — نفس المصدر المعتمد للصفحة.
+  const invoiceGymsQuery = useApiQuery(['platform-gyms', 'for-invoice'], () => listPlatformGyms(), { staleTime: 60_000 });
   const couponsQuery = useApiQuery(['billing-coupons'], listCoupons, { staleTime: 15_000 });
 
   const plans: BillingPlan[] = plansQuery.data?.data ?? [];
   const invoices: BillingInvoice[] = invoicesQuery.data?.data ?? [];
+  const invoiceGyms: PlatformGym[] = invoiceGymsQuery.data?.data ?? [];
   const coupons: BillingCoupon[] = couponsQuery.data?.data ?? [];
 
   const activePlans = plans.filter((p) => p.is_active);
@@ -212,6 +217,8 @@ export default function BillingEngine() {
   // ── Fawry payment modal state ────────────────────────
   const [showFawryModal, setShowFawryModal] = useState(false);
   const [fawryInvoice, setFawryInvoice] = useState<BillingInvoice | null>(null);
+  const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
+  const [exportingInvoices, setExportingInvoices] = useState(false);
   const [fawryResult, setFawryResult] = useState<{ ref: string; url: string } | null>(null);
 
   // ── §36 add-ons state ────────────────────────────────
@@ -646,7 +653,7 @@ export default function BillingEngine() {
     setFawryResult(null);
     setShowFawryModal(true);
     if (invoice.gym_id) {
-      fawryMutation.mutate({ gym_id: invoice.gym_id, amount: invoice.amount, invoice_id: invoice.id });
+      fawryMutation.mutate({ gym_id: invoice.gym_id, amount: num(invoice.total_amount), invoice_id: invoice.id });
     }
   };
 
@@ -951,17 +958,39 @@ export default function BillingEngine() {
   );
 
   // ── Render: Invoices ──────────────────────────────────
+  const exportInvoices = async () => {
+    setExportingInvoices(true);
+    try {
+      await downloadInvoicesCsv();
+      showToast(t('Invoice file downloaded', 'تم تنزيل ملف الفواتير'), 'success');
+    } catch {
+      showToast(t('Export failed', 'فشل التصدير'), 'error');
+    } finally {
+      setExportingInvoices(false);
+    }
+  };
+
   const renderInvoices = () => (
     <div className="space-y-4">
-      <div className="flex max-w-sm items-center gap-3 rounded-shell border border-hairline bg-card px-4 py-2.5">
-        <MagnifyingGlass size={18} className="text-ink-faint" />
-        <input
-          type="text"
-          value={invoiceSearch}
-          onChange={(e) => setInvoiceSearch(e.target.value)}
-          placeholder={t('Search by gym name...', 'بحث باسم الصالة...')}
-          className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-ink-faint"
-        />
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex min-w-[16rem] max-w-sm flex-1 items-center gap-3 rounded-shell border border-hairline bg-card px-4 py-2.5">
+          <MagnifyingGlass size={18} className="text-ink-faint" />
+          <input
+            type="text"
+            value={invoiceSearch}
+            onChange={(e) => setInvoiceSearch(e.target.value)}
+            placeholder={t('Search by gym name...', 'بحث باسم الصالة...')}
+            className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-ink-faint"
+          />
+        </div>
+        <button type="button" onClick={() => setInvoiceModalOpen(true)} className={BTN_PRIMARY}>
+          <Plus size={16} />
+          {t('New invoice', 'فاتورة جديدة')}
+        </button>
+        <button type="button" onClick={exportInvoices} disabled={exportingInvoices} className={BTN_SECONDARY}>
+          <DownloadSimple size={16} />
+          {exportingInvoices ? t('Exporting...', 'جاري التصدير...') : t('Export CSV', 'تصدير CSV')}
+        </button>
       </div>
 
       <div className={PANEL_CLASS}>
@@ -972,36 +1001,45 @@ export default function BillingEngine() {
             <table className="w-full">
               <thead>
                 <tr className="bg-surface-container-low text-table-head">
+                  <th className="p-4 text-start text-xs font-semibold">{t('Invoice', 'الفاتورة')}</th>
                   <th className="p-4 text-start text-xs font-semibold">{t('Gym', 'الصالة')}</th>
-                  <th className="p-4 text-start text-xs font-semibold">{t('Plan', 'الباقة')}</th>
-                  <th className="p-4 text-start text-xs font-semibold">{t('Amount', 'المبلغ')}</th>
-                  <th className="p-4 text-start text-xs font-semibold">{t('VAT', 'الضريبة')}</th>
-                  <th className="p-4 text-start text-xs font-semibold">{t('Status', 'الحالة')}</th>
                   <th className="p-4 text-start text-xs font-semibold">{t('Period', 'الفترة')}</th>
+                  <th className="p-4 text-start text-xs font-semibold">{t('Subtotal', 'قبل الضريبة')}</th>
+                  <th className="p-4 text-start text-xs font-semibold">{t('VAT', 'الضريبة')}</th>
+                  <th className="p-4 text-start text-xs font-semibold">{t('Total', 'الإجمالي')}</th>
+                  <th className="p-4 text-start text-xs font-semibold">{t('Status', 'الحالة')}</th>
+                  <th className="p-4 text-start text-xs font-semibold">{t('Due', 'الاستحقاق')}</th>
                   <th className="p-4 text-start text-xs font-semibold">{t('Actions', 'الإجراءات')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-hairline">
                 {activeInvoices.length === 0 && (
-                  <tr><td colSpan={7} className="p-8 text-center text-muted-foreground">{t('No invoices', 'لا توجد فواتير')}</td></tr>
+                  <tr><td colSpan={9} className="p-8 text-center text-muted-foreground">{t('No invoices', 'لا توجد فواتير')}</td></tr>
                 )}
                 {activeInvoices.map((inv) => (
                   <tr key={inv.id} className="hover:bg-surface-container-low">
-                    <td className="p-4 font-medium">{inv.gym_name}</td>
-                    <td className="p-4 text-muted-foreground">{inv.plan_name || '—'}</td>
-                    <td className="p-4 font-mono" dir="ltr">{formatCurrency(inv.amount)}</td>
-                    <td className="p-4 font-mono text-sm text-muted-foreground" dir="ltr">{formatCurrency(num(inv.amount) * VAT_RATE)}</td>
+                    <td className="p-4">
+                      <div className="font-mono text-sm font-semibold text-foreground" dir="ltr">{inv.invoice_number}</div>
+                      <div className="text-xs text-ink-faint">
+                        {inv.source === 'manual' ? t('Manual', 'يدوية') : inv.plan_name || '—'}
+                      </div>
+                    </td>
+                    <td className="p-4 font-medium">{inv.gym_name || '—'}</td>
+                    <td className="p-4 text-sm text-muted-foreground">
+                      <div className="flex items-center gap-1" dir="ltr">
+                        <Calendar size={12} />
+                        {formatDate(inv.billing_period_start)} — {formatDate(inv.billing_period_end)}
+                      </div>
+                    </td>
+                    <td className="p-4 font-mono text-sm" dir="ltr">{formatCurrency(num(inv.base_amount))}</td>
+                    <td className="p-4 font-mono text-sm text-muted-foreground" dir="ltr">{formatCurrency(num(inv.tax_amount))}</td>
+                    <td className="p-4 font-mono font-semibold" dir="ltr">{formatCurrency(num(inv.total_amount))}</td>
                     <td className="p-4">
                       <span className={`${PILL} ${STATUS_CLASS[inv.status] || STATUS_CLASS.pending}`}>
                         {STATUS_LABELS[inv.status]?.[isRtl ? 'ar' : 'en'] || inv.status}
                       </span>
                     </td>
-                    <td className="p-4 text-sm text-muted-foreground">
-                      <div className="flex items-center gap-1" dir="ltr">
-                        <Calendar size={12} />
-                        {formatDate(inv.period_start)} — {formatDate(inv.period_end)}
-                      </div>
-                    </td>
+                    <td className="p-4 text-sm text-muted-foreground" dir="ltr">{formatDate(inv.due_date)}</td>
                     <td className="p-4">
                       {inv.status === 'pending' && (
                         <button
@@ -1227,7 +1265,7 @@ export default function BillingEngine() {
               </div>
               <div className="flex justify-between">
                 <dt className="text-muted-foreground">{t('Amount', 'المبلغ')}</dt>
-                <dd className="font-mono font-bold text-foreground" dir="ltr">{formatCurrency(fawryInvoice.amount)}</dd>
+                <dd className="font-mono font-bold text-foreground" dir="ltr">{formatCurrency(fawryInvoice.total_amount)}</dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-muted-foreground">{t('Gym', 'الصالة')}</dt>
@@ -1350,7 +1388,7 @@ export default function BillingEngine() {
             <div>
               <label className={LABEL_CLASS}>{t('Badge (English)', 'شريط على الكارت (إنجليزي)')}</label>
               <input type="text" value={planForm.badge} onChange={(e) => patchPlanForm({ badge: e.target.value })}
-                className={FIELD_CLASS} placeholder="Most popular" dir="ltr" />
+                className={FIELD_CLASS} placeholder={t('الأكثر شيوعًا', 'Most popular')} dir="ltr" />
             </div>
           </div>
 
@@ -1845,7 +1883,7 @@ export default function BillingEngine() {
           <div>
             <label className={LABEL_CLASS}>{t('Module keys (comma separated)', 'مفاتيح الوحدات (بفاصلة)')}</label>
             <input type="text" value={akeys} onChange={(e) => setAkeys(e.target.value)}
-              className={`${FIELD_CLASS} font-mono`} placeholder="products, inventory" dir="ltr" />
+              className={`${FIELD_CLASS} font-mono`} placeholder={t('منتجات، مخزون', 'products, inventory')} dir="ltr" />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
@@ -2000,6 +2038,12 @@ export default function BillingEngine() {
       {renderDiscountModal()}
       {renderCouponModal()}
       {renderFawryModal()}
+      <ManualInvoiceModal
+        open={invoiceModalOpen}
+        onClose={() => setInvoiceModalOpen(false)}
+        rtl={isRtl}
+        gyms={invoiceGyms.map((gym) => ({ id: gym.id, name: gym.name, currency: gym.currency }))}
+      />
       {renderAddonModal()}
       {renderGrantModal()}
     </div>

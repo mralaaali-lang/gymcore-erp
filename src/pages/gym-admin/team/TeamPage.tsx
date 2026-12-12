@@ -3,6 +3,7 @@ import { useApp } from '../../../context/GymBrandContext';
 import StaffDirectory from './StaffDirectory';
 import ShiftsLog from './ShiftsLog';
 import HrOverview from './HrOverview';
+import Icon from '../../../components/ui/Icon';
 
 // Team hub — merged staff/shifts/hr tabs (§18 IA cleanup follow-up).
 // /admin/trainers is a standalone cards page again (TrainersPage);
@@ -42,7 +43,7 @@ export default function TeamPage() {
                 : 'text-gray-600 hover:bg-gray-50'
             }`}
           >
-            <span className="material-symbols-outlined text-lg">{t.icon}</span>
+            <Icon name={t.icon} size={18} className="" />
             {rtl ? t.ar : t.en}
           </button>
         ))}

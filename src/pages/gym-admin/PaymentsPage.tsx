@@ -17,6 +17,7 @@ import {
   Wallet,
   Bank as Banknote,
   HandCoins,
+  Question,
   DeviceMobile as Smartphone,
   Receipt
 } from '@phosphor-icons/react';
@@ -227,10 +228,14 @@ export default function PaymentsPage() {
       {/* Four summary cards — RTL start at the right, computed over the
           applied DATE RANGE (the method filter never changes them). */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <StatCard icon={Wallet} label={rtl ? 'إجمالي المدفوعات' : 'Total payments'} value={money(stats.range_sum ?? 0)} sub={todayPill} accent="emerald" />
+        <StatCard icon={Wallet} label={rtl ? 'مدفوعات الفترة' : 'Payments in range'} value={money(stats.range_sum ?? 0)} sub={todayPill} accent="emerald" />
         <StatCard icon={Banknote} label={rtl ? 'نقدي' : 'Cash'} value={money(stats.range_cash ?? 0)} accent="amber" />
         <StatCard icon={HandCoins} label={rtl ? 'تحويل' : 'Transfer'} value={money(stats.range_bank ?? 0)} accent="sky" />
         <StatCard icon={Smartphone} label={rtl ? 'فودافون كاش' : 'Vodafone Cash'} value={money(stats.range_vodafone ?? 0)} accent="rose" />
+        {/* رصيد مرحّل من بيانات قديمة بلا طريقة دفع: يتعرض لوحده، مش «نقدي». */}
+        {Number(stats.range_unspecified ?? 0) > 0 && (
+          <StatCard icon={Question} label={rtl ? 'غير محدد (مرحّل)' : 'Unspecified (backfilled)'} value={money(stats.range_unspecified ?? 0)} accent="gray" />
+        )}
       </div>
 
       {/* Filter bar — from / to / method + apply (project emerald). */}

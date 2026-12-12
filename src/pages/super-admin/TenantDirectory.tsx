@@ -18,7 +18,7 @@ import {
 } from '@phosphor-icons/react';
 import PageHeader from '../../components/shared/PageHeader';
 import PageLoader from '../../components/shared/PageLoader';
-import { tr, formatDate, planLabel, daysRemaining } from './superAdminUtils';
+import { tr, formatDate, planDisplayName, daysRemaining } from './superAdminUtils';
 import { fmtMoney } from './contracts/contractsUtils';
 import ContractDetailModal from './contracts/ContractDetailModal';
 import ContractFormModal from './contracts/ContractFormModal';
@@ -303,16 +303,16 @@ export default function TenantDirectory() {
                       <td className="p-4 whitespace-nowrap">
                         <button
                           type="button"
-                          onClick={() => gym.contract_id && setDetailId(gym.contract_id)}
+                          onClick={() => navigate(`/super-admin/tenants/${gym.id}`)}
                           className="text-start group"
-                          disabled={!gym.contract_id}
+                          title={T('Open gym page', 'افتح صفحة الصالة')}
                         >
                           <p className="text-gray-900 font-medium group-hover:text-primary transition-colors">{gym.name}</p>
                           <p className="text-xs text-gray-500 mt-0.5" dir="ltr">{gym.subdomain}</p>
                         </button>
                       </td>
                       <td className="p-4 whitespace-nowrap">
-                        <span className="text-sm text-gray-900 font-medium">{gym.plan_name || planLabel(gym.plan_tier, isRtl)}</span>
+                        <span className="text-sm text-gray-900 font-medium">{planDisplayName(gym.plan_tier, gym.plan_name, isRtl)}</span>
                       </td>
                       <td className="p-4 whitespace-nowrap text-sm">
                         {gym.contract_id ? (
@@ -400,7 +400,7 @@ export default function TenantDirectory() {
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-gray-500">{T('Plan', 'الباقة')}</span>
-                      <span className="text-gray-900 font-medium">{gym.plan_name || planLabel(gym.plan_tier, isRtl)}</span>
+                      <span className="text-gray-900 font-medium">{planDisplayName(gym.plan_tier, gym.plan_name, isRtl)}</span>
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-gray-500">{T('Contract', 'العقد')}</span>
@@ -505,7 +505,7 @@ export default function TenantDirectory() {
           <div className="space-y-2">
             {actionGym.contract_id && (
               <p className="text-xs text-gray-500">
-                {actionGym.plan_name || planLabel(actionGym.plan_tier, isRtl)} · {fmtMoney(actionGym.contract_price, actionGym.contract_currency)}
+                {planDisplayName(actionGym.plan_tier, actionGym.plan_name, isRtl)} · {fmtMoney(actionGym.contract_price, actionGym.contract_currency)}
                 {actionGym.contract_renewal_date ? ` · ${T('renewal', 'تجديد')} ${formatDate(actionGym.contract_renewal_date)}` : ''}
               </p>
             )}

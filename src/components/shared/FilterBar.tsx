@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../../context/GymBrandContext';
+import Icon from '../ui/Icon';
 
 export interface FilterOption {
   /** Option value */
@@ -103,9 +104,7 @@ export default function FilterBar({
     >
       {/* Search Input */}
       <div className="relative flex-1 min-w-[200px] max-w-md">
-        <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-lg pointer-events-none">
-          search
-        </span>
+        <Icon name="search" size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none" />
         <input
           type="text"
           value={search}
@@ -116,9 +115,10 @@ export default function FilterBar({
         {search && (
           <button
             onClick={() => onSearchChange('')}
-            className="material-symbols-outlined absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant/60 hover:text-on-surface text-lg"
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant/60 hover:text-on-surface"
+            aria-label="clear search"
           >
-            close
+            <Icon name="close" size={18} />
           </button>
         )}
       </div>
@@ -134,7 +134,7 @@ export default function FilterBar({
                 : 'bg-surface-container-low text-on-surface-variant border-outline-variant hover:border-primary/30'
             }`}
           >
-            <span className="material-symbols-outlined text-lg">filter_list</span>
+            <Icon name="filter_list" size={18} />
             <span className="max-w-[120px] truncate">{getSelectedLabel(filter)}</span>
             {filter.value && (
               <button
@@ -142,9 +142,10 @@ export default function FilterBar({
                   e.stopPropagation();
                   onFilterChange?.(filter.key, '');
                 }}
-                className="material-symbols-outlined text-base hover:text-error ml-1"
+                className="hover:text-error ml-1"
+                aria-label="clear filter"
               >
-                close
+                <Icon name="close" size={16} />
               </button>
             )}
           </button>
@@ -195,7 +196,7 @@ export default function FilterBar({
           className="flex items-center gap-1.5 h-10 px-3 border border-outline-variant rounded-lg text-label-sm text-on-surface-variant hover:bg-surface-container-high transition-colors"
           title={isRtl ? 'تحديث' : 'Refresh'}
         >
-          <span className="material-symbols-outlined text-lg">refresh</span>
+          <Icon name="refresh" size={18} />
         </button>
       )}
 

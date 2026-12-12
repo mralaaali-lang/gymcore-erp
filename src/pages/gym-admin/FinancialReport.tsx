@@ -13,6 +13,7 @@ import DataTable, { type TableColumn } from '../../components/ui/DataTable';
 import { SkeletonChart, SkeletonPanel, SkeletonStats, SkeletonTable } from '../../components/shared/Skeleton';
 import { FileText, FileCsv as FileSpreadsheet, TrendUp as TrendingUp, TrendDown as TrendingDown, Wallet } from '@phosphor-icons/react';
 import { paymentMethodLabel } from './subscriptions/shared';
+import Icon from '../../components/ui/Icon';
 
 // ====================================================================
 // التقرير المالي (/admin/reports/financial) — مربوط بزر «التقرير المالي»
@@ -280,14 +281,14 @@ export default function FinancialReport() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <StatCard
               icon={TrendingUp}
-              label={rtl ? 'إجمالي الإيرادات' : 'Total revenue'}
+              label={rtl ? 'إيرادات فترة الفلتر' : 'Revenue in range'}
               value={money(t.revenue)}
               sub={`(${fmtNum(t.revenue_count)} ${rtl ? 'عملية' : 'ops'})`}
               accent="emerald"
             />
             <StatCard
               icon={TrendingDown}
-              label={rtl ? 'إجمالي المصروفات' : 'Total expenses'}
+              label={rtl ? 'مصروفات فترة الفلتر' : 'Expenses in range'}
               value={money(t.expenses)}
               sub={`(${fmtNum(t.expenses_count)} ${rtl ? 'عملية' : 'ops'})`}
               accent="rose"
@@ -346,7 +347,7 @@ export default function FinancialReport() {
               </div>
               {data.recent_income.length === 0 ? (
                 <div className="py-10 px-4 text-center">
-                  <span className="material-symbols-outlined text-5xl text-gray-300">inbox</span>
+                  <Icon name="inbox" size={48} className="text-gray-300" />
                   <p className="text-sm text-gray-400 mt-2">{rtl ? 'لا إيرادات في هذا النطاق' : 'No income in this range'}</p>
                 </div>
               ) : (
@@ -369,7 +370,7 @@ export default function FinancialReport() {
               </div>
               {data.recent_expenses.length === 0 ? (
                 <div className="py-10 px-4 text-center">
-                  <span className="material-symbols-outlined text-5xl text-gray-300">inbox</span>
+                  <Icon name="inbox" size={48} className="text-gray-300" />
                   <p className="text-sm text-gray-400 mt-2">{rtl ? 'لا مصروفات في هذا النطاق' : 'No expenses in this range'}</p>
                 </div>
               ) : (

@@ -9,6 +9,7 @@ import StatsGrid from '../../components/shared/StatsGrid';
 import PageLoader from '../../components/shared/PageLoader';
 import Card from '../../components/ui/Card';
 import StatusBadge from '../../components/ui/StatusBadge';
+import Icon from '../../components/ui/Icon';
 
 export default function Customer360Page() {
   const { language, gymProfile } = useApp();
@@ -39,7 +40,7 @@ export default function Customer360Page() {
     <Card>
       <div className="flex items-center gap-3 mb-4">
         <div className="w-9 h-9 rounded-2xl bg-emerald-50 flex items-center justify-center shrink-0">
-          <span className="material-symbols-outlined text-xl text-emerald-600">{icon}</span>
+          <Icon name={icon} size={20} className="text-emerald-600" />
         </div>
         <h3 className="text-base font-bold text-gray-900">{title}</h3>
       </div>
@@ -57,7 +58,7 @@ export default function Customer360Page() {
         />
         <Card className="p-8 text-center">
           <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-emerald-50 flex items-center justify-center">
-            <span className="material-symbols-outlined text-4xl text-emerald-600">search</span>
+            <Icon name="search" size={36} className="text-emerald-600" />
           </div>
           <div className="max-w-md mx-auto">
             <input

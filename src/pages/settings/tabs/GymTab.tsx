@@ -8,6 +8,7 @@ import Button from '../../../components/ui/Button';
 import PageLoader from '../../../components/shared/PageLoader';
 import { WEEK_DAYS } from '../../gym-admin/subscriptions/shared';
 import { SPORT_COLORS } from '../../gym-admin/subscriptions/shared';
+import Icon from '../../../components/ui/Icon';
 
 const TIMEZONES = ['Africa/Cairo', 'Asia/Riyadh', 'Asia/Dubai', 'Asia/Kuwait', 'Asia/Baghdad', 'America/New_York', 'Europe/London'];
 const CURRENCIES = ['EGP', 'SAR', 'AED', 'KWD', 'QAR', 'BHD', 'OMR', 'JOD', 'USD', 'EUR', 'GBP'];
@@ -160,7 +161,7 @@ export default function GymTab() {
               {form.logo_url ? (
                 <img src={form.logo_url} alt="" className="w-full h-full object-cover" />
               ) : (
-                <span className="material-symbols-outlined text-3xl text-gray-400">add_a_photo</span>
+                <Icon name="add_a_photo" size={30} className="text-gray-400" />
               )}
             </button>
             <div className="text-sm text-gray-500">
@@ -237,7 +238,7 @@ export default function GymTab() {
       {/* اللغة والتنسيقات — مدمجة هنا بدل زرار الهيدر */}
       <div className="bg-gray-50 border border-gray-100 rounded-3xl p-4 md:p-5">
         <h3 className="font-bold text-gray-900 mb-3">
-          <span className="material-symbols-outlined text-lg align-middle ml-1">translate</span>
+          <Icon name="translate" size={18} className="align-middle ml-1" />
           {rtl ? 'اللغة والتنسيقات' : 'Language & formats'}
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -281,7 +282,7 @@ export default function GymTab() {
 
       <div className="flex justify-start pt-1">
         <Button variant="primary" onClick={handleSave} disabled={mutation.isPending} className="!bg-orange-500 hover:!bg-orange-600">
-          <span className="material-symbols-outlined text-lg">{mutation.isPending ? 'sync' : 'save'}</span>
+          <Icon name={mutation.isPending ? 'sync' : 'save'} size={18} className="" />
           {rtl ? 'حفظ' : 'Save'}
         </Button>
       </div>

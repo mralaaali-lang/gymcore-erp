@@ -316,6 +316,10 @@ export const createGymSchema = z.object({
 
 export const setGymActiveSchema = z.object({
   is_active: z.boolean(),
+  /** Why the gym is being suspended — required when switching it off. */
+  reason: z.string().trim().max(500).optional(),
+  /** Optional end date for the suspension (ISO yyyy-mm-dd). */
+  until: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 });
 
 export const createSaleSchema = z.object({
@@ -979,6 +983,24 @@ export const updateContractItemSchema = z.object({
   expires_at: contractDateField().nullable().optional(),
   notes: z.string().max(2000).optional(),
 }).refine((v) => Object.keys(v).length > 0, { message: 'No fields provided to update.' });
+
+/** فاتورة يدوية من لوحة المنصة: بنود حرة + ضريبة/خصم، والمبالغ تُحسب في السيرفر. */
+export const createManualInvoiceSchema = z.object({
+  gym_id: z.string().uuid(),
+  billing_period_start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  billing_period_end: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  due_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  plan_name: z.string().trim().max(255).optional(),
+  currency: z.string().trim().min(1).max(10).optional(),
+  tax_rate: z.number().min(0).max(100).optional(),
+  discount_amount: z.number().min(0).max(100000000).optional(),
+  notes: z.string().trim().max(2000).optional(),
+  items: z.array(z.object({
+    description: z.string().trim().min(1).max(500),
+    quantity: z.number().positive().max(10000).optional(),
+    unit_price: z.number().min(0).max(100000000),
+  })).min(1).max(50),
+});
 
 export const markInvoicePaidSchema = z.object({
   payment_method: z.string().min(1).max(50).optional(),

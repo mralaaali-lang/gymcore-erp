@@ -35,7 +35,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     () => getPublicBranding(),
     { staleTime: 10 * 60_000, retry: false }
   );
+  // التذييل: النص من إعدادات العلامة التجارية، والسنة تتحسب من الكود — عشان
+  // مايبقاش في «2024» ثابتة في فوتر منصة شغالة في 2026.
   const footerText = branding?.data?.footer_text?.trim() || '';
+  const currentYear = new Date().getFullYear();
 
   return (
     // dir changes based on language:
@@ -71,7 +74,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </main>
         {footerText !== '' && (
           <footer className="border-t border-gray-200/70 px-4 py-3 text-center no-print">
-            <p className="text-xs text-gray-400">{footerText}</p>
+            <p className="text-xs text-gray-400">
+              {footerText}
+              {' · '}
+              <span dir="ltr" style={{ unicodeBidi: 'isolate' }} className="inline-block">{currentYear}</span>
+            </p>
           </footer>
         )}
       </div>

@@ -10,7 +10,8 @@ interface Props {
   period: number;
   onPeriodChange: (p: number) => void;
   onRefresh: () => void;
-  t: (ar: string, en: string) => string;
+  /** ترتيب الوسائط زي أبوه في PlatformReports: (إنجليزي، عربي) */
+  t: (en: string, ar: string) => string;
   formatCurrency: (n: number) => string;
 }
 
@@ -35,7 +36,7 @@ export default function RevenueReport({ data, isLoading, period, onPeriodChange,
   }
 
   if (!revenue) {
-    return <p className="text-center text-gray-500/50 py-10">{t('لا توجد بيانات', 'No data available')}</p>;
+    return <p className="text-center text-gray-500/50 py-10">{t('No data available', 'لا توجد بيانات')}</p>;
   }
 
   return (
@@ -43,7 +44,7 @@ export default function RevenueReport({ data, isLoading, period, onPeriodChange,
       {/* Period selector + KPIs */}
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-2">
-          <span className="text-xs text-gray-500/70">{t('الفترة:', 'Period:')}</span>
+          <span className="text-xs text-gray-500/70">{t('Period:', 'الفترة:')}</span>
           {[3, 6, 12, 24].map(p => (
             <button
               key={p}
@@ -54,7 +55,7 @@ export default function RevenueReport({ data, isLoading, period, onPeriodChange,
                   : 'bg-gray-50 text-gray-500/70 hover:bg-gray-200'
               }`}
             >
-              {p} {t('شهر', 'mo')}
+              {p} {t('mo', 'شهر')}
             </button>
           ))}
         </div>
@@ -65,33 +66,33 @@ export default function RevenueReport({ data, isLoading, period, onPeriodChange,
         <div className="bg-white rounded-3xl border shadow-sm border-gray-100 p-3">
           <div className="flex items-center gap-2 mb-1">
             <CurrencyDollar size={14} className="text-green-600" />
-            <span className="text-[10px] text-gray-500/60">{t('الإيرادات الحالية', 'Current Revenue')}</span>
+            <span className="text-[10px] text-gray-500/60">{t('Current Revenue', 'الإيرادات الحالية')}</span>
           </div>
           <p className="text-lg font-bold text-gray-900">{formatCurrency(summary?.current_revenue || 0)}</p>
           {summary && summary.change_percentage !== 0 && (
             <p className={`text-[10px] mt-0.5 ${summary.change_percentage >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-              {summary.change_percentage >= 0 ? 'â†‘' : 'â†“'} {Math.abs(summary.change_percentage).toFixed(1)}% {t('مقارنة بالفترة السابقة', 'vs previous')}
+              {summary.change_percentage >= 0 ? '↑' : '↓'} {Math.abs(summary.change_percentage).toFixed(1)}% {t('vs previous', 'مقارنة بالفترة السابقة')}
             </p>
           )}
         </div>
         <div className="bg-white rounded-3xl border shadow-sm border-gray-100 p-3">
           <div className="flex items-center gap-2 mb-1">
             <CurrencyDollar size={14} className="text-blue-600" />
-            <span className="text-[10px] text-gray-500/60">{t('الفترة السابقة', 'Previous Revenue')}</span>
+            <span className="text-[10px] text-gray-500/60">{t('Previous Revenue', 'الفترة السابقة')}</span>
           </div>
           <p className="text-lg font-bold text-gray-500/70">{formatCurrency(summary?.previous_revenue || 0)}</p>
         </div>
         <div className="bg-white rounded-3xl border shadow-sm border-gray-100 p-3">
           <div className="flex items-center gap-2 mb-1">
             <Receipt size={14} className="text-amber-600" />
-            <span className="text-[10px] text-gray-500/60">{t('المدفوعات المعلقة', 'Pending')}</span>
+            <span className="text-[10px] text-gray-500/60">{t('Pending', 'المدفوعات المعلقة')}</span>
           </div>
           <p className="text-lg font-bold text-gray-500">{formatCurrency(summary?.total_pending || 0)}</p>
         </div>
         <div className="bg-white rounded-3xl border shadow-sm border-gray-100 p-3">
           <div className="flex items-center gap-2 mb-1">
             <Warning size={14} className="text-red-600" />
-            <span className="text-[10px] text-gray-500/60">{t('المتأخرات', 'Overdue')}</span>
+            <span className="text-[10px] text-gray-500/60">{t('Overdue', 'المتأخرات')}</span>
           </div>
           <p className="text-lg font-bold text-red-600">{formatCurrency(summary?.total_overdue || 0)}</p>
         </div>
@@ -99,15 +100,15 @@ export default function RevenueReport({ data, isLoading, period, onPeriodChange,
 
       {/* Revenue Comparison Chart */}
       <div>
-        <h3 className="text-sm font-bold text-gray-900 mb-3">{t('مقارنة الإيرادات', 'Revenue Comparison')}</h3>
+        <h3 className="text-sm font-bold text-gray-900 mb-3">{t('Revenue Comparison', 'مقارنة الإيرادات')}</h3>
         <div className="h-72">
           <Chart
             type="bar"
             height={288}
             categories={comparisonData.map(d => d.month)}
             series={[
-              { name: t('الحالي', 'Current'), data: comparisonData.map(d => d.current) },
-              { name: t('السابق', 'Previous'), data: comparisonData.map(d => d.previous) },
+              { name: t('Current', 'الحالي'), data: comparisonData.map(d => d.current) },
+              { name: t('Previous', 'السابق'), data: comparisonData.map(d => d.previous) },
             ]}
             palette={['brass', 'neutral']}
             barRadius={3}
@@ -118,15 +119,15 @@ export default function RevenueReport({ data, isLoading, period, onPeriodChange,
 
       {/* Monthly Trend Line */}
       <div>
-        <h3 className="text-sm font-bold text-gray-900 mb-3">{t('اتجاه الإيرادات الشهرية', 'Monthly Revenue Trend')}</h3>
+        <h3 className="text-sm font-bold text-gray-900 mb-3">{t('Monthly Revenue Trend', 'اتجاه الإيرادات الشهرية')}</h3>
         <div className="h-64">
           <Chart
             type="line"
             height={256}
             categories={revenue.current_period.map((r: any) => r.month)}
             series={[
-              { name: t('الإيرادات', 'Revenue'), data: revenue.current_period.map((r: any) => r.revenue) },
-              { name: t('معلق', 'Pending'), data: revenue.current_period.map((r: any) => r.pending) },
+              { name: t('Revenue', 'الإيرادات'), data: revenue.current_period.map((r: any) => r.revenue) },
+              { name: t('Pending', 'معلق'), data: revenue.current_period.map((r: any) => r.pending) },
             ]}
             palette={['positive', 'warning']}
             showLegend
@@ -139,11 +140,11 @@ export default function RevenueReport({ data, isLoading, period, onPeriodChange,
         <table className="w-full text-xs">
           <thead>
             <tr className="bg-gray-50">
-              <th className="p-2 text-right text-gray-500">{t('الشهر', 'Month')}</th>
-              <th className="p-2 text-right text-gray-500">{t('الفواتير', 'Invoices')}</th>
-              <th className="p-2 text-right text-gray-500">{t('الإيرادات', 'Revenue')}</th>
-              <th className="p-2 text-right text-gray-500">{t('معلق', 'Pending')}</th>
-              <th className="p-2 text-right text-gray-500">{t('متأخر', 'Overdue')}</th>
+              <th className="p-2 text-right text-gray-500">{t('Month', 'الشهر')}</th>
+              <th className="p-2 text-right text-gray-500">{t('Invoices', 'الفواتير')}</th>
+              <th className="p-2 text-right text-gray-500">{t('Revenue', 'الإيرادات')}</th>
+              <th className="p-2 text-right text-gray-500">{t('Pending', 'معلق')}</th>
+              <th className="p-2 text-right text-gray-500">{t('Overdue', 'متأخر')}</th>
             </tr>
           </thead>
           <tbody>

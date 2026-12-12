@@ -524,6 +524,9 @@ export interface PlatformGymDetail extends PlatformGym {
    *  `platformGyms.ts:300-306` بيرجّعهما فعليًا، والنوع كان مخبيهم). */
   owner_full_name?: string | null;
   owner_email?: string | null;
+  /** لماذا الصالة موقوفة وامتى التعليق ينتهي (086). */
+  suspension_reason?: string | null;
+  suspended_until?: string | null;
 }
 
 export async function getPlatformGym(id: string): Promise<{ data: PlatformGymDetail }> {
@@ -545,8 +548,12 @@ export async function createPlatformGym(payload: CreateGymPayload): Promise<{ da
   return res.data;
 }
 
-export async function setPlatformGymActive(id: string, is_active: boolean): Promise<{ data: PlatformGym }> {
-  const res = await api.patch(`/platform/gyms/${id}/active`, { is_active });
+export async function setPlatformGymActive(
+  id: string,
+  is_active: boolean,
+  extra?: { reason?: string; until?: string }
+): Promise<{ data: PlatformGym }> {
+  const res = await api.patch(`/platform/gyms/${id}/active`, { is_active, ...extra });
   return res.data;
 }
 
@@ -2716,10 +2723,66 @@ export async function deletePlanDiscount(
   return res.data;
 }
 
+/**
+ * صف جدول billing_invoices كما يرجّعه السيرفر (أسماء الأعمدة الحقيقية).
+ * الأعمدة المالية NUMERIC فتيجي كسلاسل من pg — استخدم num() قبل أي حساب.
+ */
 export interface BillingInvoice {
-  id: string; gym_id: string; gym_name: string; plan_name: string;
-  amount: number; status: string; period_start: string; period_end: string;
-  paid_at?: string; created_at: string;
+  id: string; invoice_number: string;
+  gym_id: string; gym_name: string | null; plan_name: string | null;
+  billing_period_start: string; billing_period_end: string;
+  due_date: string;
+  base_amount: string | number; tax_rate?: string | number | null;
+  tax_amount: string | number; discount_amount: string | number;
+  total_amount: string | number; currency: string;
+  status: string; paid_at?: string | null; paid_amount?: string | number | null;
+  payment_method?: string | null; payment_reference?: string | null;
+  notes?: string | null; source?: 'manual' | 'contract' | 'system' | string | null;
+  contract_id?: string | null;
+  created_at: string;
+}
+
+export interface ManualInvoiceItemInput {
+  description: string;
+  quantity: number;
+  unit_price: number;
+}
+
+export interface ManualInvoiceInput {
+  gym_id: string;
+  billing_period_start: string;
+  billing_period_end: string;
+  due_date?: string;
+  plan_name?: string;
+  currency?: string;
+  tax_rate?: number;
+  discount_amount?: number;
+  notes?: string;
+  items: ManualInvoiceItemInput[];
+}
+
+/** فاتورة يدوية من لوحة المنصة — المبالغ يحسبها السيرفر ويُرجّع الصف كامل. */
+export async function createManualInvoice(payload: ManualInvoiceInput): Promise<{ data: BillingInvoice }> {
+  const res = await api.post('/platform/billing/invoices', payload);
+  return res.data;
+}
+
+/**
+ * تنزيل الفواتير كملف CSV. التنزيل يجري في المتصفح من blob، والملف
+ * كامل (مش صفحة القائمة): نفس الفلاتر، بلا سقف.
+ */
+export async function downloadInvoicesCsv(
+  params: { status?: string; gym_id?: string; from?: string; to?: string } = {}
+): Promise<void> {
+  const res = await api.get('/platform/billing/invoices/export', { params, responseType: 'blob' });
+  const url = URL.createObjectURL(res.data as Blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `gymcore-invoices-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
 }
 
 export interface BillingSummary {
@@ -2801,7 +2864,7 @@ export async function cancelGymAddon(gymId: string, assignmentId: string): Promi
   return res.data;
 }
 
-export async function listInvoices(params?: { status?: string; limit?: number }): Promise<{ data: BillingInvoice[] }> {
+export async function listInvoices(params?: { status?: string; gym_id?: string; limit?: number }): Promise<{ data: BillingInvoice[] }> {
   const res = await api.get('/platform/billing/invoices', { params });
   return res.data;
 }

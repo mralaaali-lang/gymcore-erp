@@ -1,6 +1,7 @@
 ﻿import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/GymBrandContext';
+import Icon from '../ui/Icon';
 
 const STORAGE_KEY = 'gymcore-trial-banner-dismissed';
 
@@ -40,7 +41,7 @@ export default function TrialBanner() {
         className="text-white/40 hover:text-white/70 p-0.5 transition-colors"
         aria-label={language === 'ar' ? 'إغلاق' : 'Dismiss'}
       >
-        <span className="material-symbols-outlined text-sm">close</span>
+        <Icon name="close" size={14} className="" />
       </button>
     </div>
   );

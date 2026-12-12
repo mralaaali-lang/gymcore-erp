@@ -1,5 +1,9 @@
 import React from 'react';
+import { useLocation } from 'react-router-dom';
 import { useApp } from '../../context/GymBrandContext';
+import { buildNavItems, resolvePageHeading, resolvePageTitle, ROLE_BASE } from '../layout/navConfig';
+import Icon from '../ui/Icon';
+
 
 interface PageHeaderProps {
   /** Page title displayed in large text.
@@ -41,14 +45,32 @@ export default function PageHeader({
   icon,
   className = '',
 }: PageHeaderProps) {
-  const { language } = useApp();
+  const { language, role } = useApp();
   const isRtl = language === 'ar';
+  const { pathname } = useLocation();
 
   // §35ث — a page with no title/subtitle/breadcrumbs/actions has nothing for
   // this component to render (its heading now lives in the top bar).
   if (!title && !subtitle && !breadcrumbs?.length && !actions) return null;
 
-  const hasIdentity = !!(title || subtitle || icon);
+  // §35ث — the top bar owns the page heading. When it already prints one for
+  // this route, a second title here is a duplicate, however the words differ:
+  // the user sees two headings for one page. So the page keeps only its
+  // actions/breadcrumbs; routes with no top-bar heading keep their own title.
+  // The top bar prints a heading for every route it knows: the curated
+  // PAGE_TITLES entry when there is one, otherwise the nav label. Either way
+  // the page header would repeat it, so it renders only its actions and
+  // breadcrumbs. Routes the top bar does not know keep their own title.
+  const navItems = React.useMemo(
+    () => (role && ROLE_BASE[role] ? buildNavItems(ROLE_BASE[role], role) : []),
+    [role]
+  );
+  const topBarOwnsHeading =
+    !!resolvePageHeading(pathname, isRtl) || !!resolvePageTitle(navItems, pathname);
+  const shownTitle = topBarOwnsHeading ? undefined : title;
+  const shownSubtitle = topBarOwnsHeading ? undefined : subtitle;
+
+  const hasIdentity = !!(shownTitle || shownSubtitle);
 
   return (
     <div
@@ -61,9 +83,7 @@ export default function PageHeader({
           {breadcrumbs.map((crumb, i) => (
             <React.Fragment key={i}>
               {i > 0 && (
-                <span className="material-symbols-outlined text-base text-gray-400">
-                  {isRtl ? 'chevron_left' : 'chevron_right'}
-                </span>
+                <Icon name={isRtl ? 'chevron_left' : 'chevron_right'} size={16} className="text-gray-400" />
               )}
               {crumb.onClick ? (
                 <button
@@ -84,20 +104,18 @@ export default function PageHeader({
       <div className="flex items-start justify-between flex-wrap gap-3">
         {hasIdentity && (
         <div className="flex items-center gap-3">
-          {icon &&
+          {icon && hasIdentity &&
             (typeof icon === 'string' ? (
               <span className="icon-chip w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center shadow-lg shadow-emerald-500/25 shrink-0">
-                <span className={`material-symbols-outlined text-2xl text-white`}>
-                  {icon}
-                </span>
+                <Icon name={icon} size={24} className="text-white" />
               </span>
             ) : (
               icon
             ))}
           <div>
-            {title && <h1 className="text-2xl md:text-3xl font-bold text-gray-900 tracking-tight">{title}</h1>}
-            {subtitle && (
-              <p className="text-sm text-gray-500 mt-1">{subtitle}</p>
+            {shownTitle && <h1 className="text-2xl md:text-3xl font-bold text-gray-900 tracking-tight">{shownTitle}</h1>}
+            {shownSubtitle && (
+              <p className="text-sm text-gray-500 mt-1">{shownSubtitle}</p>
             )}
           </div>
         </div>

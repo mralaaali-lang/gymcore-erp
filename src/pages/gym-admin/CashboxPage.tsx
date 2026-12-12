@@ -23,6 +23,7 @@ import PageLoader from '../../components/shared/PageLoader';
 import Modal from '../../components/shared/Modal';
 import DataTable, { type TableColumn } from '../../components/ui/DataTable';
 import { AddExpenseModal } from './ExpensesPage';
+import Icon from '../../components/ui/Icon';
 
 // ====================================================================
 // صفحة الخزنة (إعادة بناء بمواصفة صاحب المشروع):
@@ -163,19 +164,19 @@ export default function CashboxPage() {
       {/* 2) سطر الأزرار — المجموعة على الشمال (نهاية السطر في RTL) */}
       <div className="flex flex-wrap gap-2 justify-end">
         <button type="button" onClick={() => navigate('/admin/cashbox/shifts')} className={`${btnBase} bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100`}>
-          <span className="material-symbols-outlined text-lg">schedule</span>
+          <Icon name="schedule" size={18} />
           {rtl ? 'الشيفتات' : 'Shifts'}
         </button>
         <button type="button" onClick={() => setShowSearch(true)} className={`${btnBase} bg-sky-50 border-sky-200 text-sky-700 hover:bg-sky-100`}>
-          <span className="material-symbols-outlined text-lg">search</span>
+          <Icon name="search" size={18} />
           {rtl ? 'بحث متقدم' : 'Advanced search'}
         </button>
         <button type="button" onClick={() => setShowReport(true)} className={`${btnBase} bg-white border-gray-200 text-gray-700 hover:bg-gray-50`}>
-          <span className="material-symbols-outlined text-lg">description</span>
+          <Icon name="description" size={18} />
           {rtl ? 'تقرير اليوم' : 'Day report'}
         </button>
         <button type="button" onClick={() => setShowExpense(true)} className={`${btnBase} bg-orange-700 border-orange-700 text-white hover:bg-orange-800`}>
-          <span className="material-symbols-outlined text-lg">add</span>
+          <Icon name="add" size={18} />
           {rtl ? 'إضافة مصروف' : 'Add expense'}
         </button>
       </div>
@@ -226,7 +227,7 @@ export default function CashboxPage() {
         <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-5">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-9 h-9 rounded-2xl bg-sky-50 flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-xl text-sky-600">calendar_month</span>
+              <Icon name="calendar_month" size={20} className="text-sky-600" />
             </div>
             <h2 className="text-base font-bold text-gray-900">{rtl ? 'ملخص الشهر' : 'Month summary'}</h2>
           </div>
@@ -260,7 +261,7 @@ export default function CashboxPage() {
                 onClick={() => setShowExpense(true)}
                 className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-white border border-orange-300 text-orange-700 px-4 py-2.5 text-sm font-bold hover:bg-orange-50 transition min-h-[44px]"
               >
-                <span className="material-symbols-outlined text-lg">add</span>
+                <Icon name="add" size={18} />
                 {rtl ? 'إضافة مصروف' : 'Add expense'}
               </button>
             } />
@@ -334,7 +335,7 @@ function Kpi({ icon, tone, label, value, valueClass, sub }: {
     <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-4 [container-type:inline-size]">
       <div className="flex items-center gap-3">
         <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${t.bg}`}>
-          <span className={`material-symbols-outlined text-2xl ${t.text}`}>{icon}</span>
+          <Icon name={icon} size={24} className={t.text} />
         </div>
         <div className="min-w-0">
           <p className={`font-extrabold tracking-tight tabular-nums leading-tight whitespace-nowrap text-[clamp(15px,8cqw,20px)] ${valueClass ?? 'text-gray-900'}`}>
@@ -354,7 +355,7 @@ function MonthLine({ icon, iconClass, label, value, valueClass, bold }: {
   return (
     <div className="flex items-center justify-between gap-2 rounded-2xl bg-gray-50 border border-gray-100 px-4 py-3">
       <span className="flex items-center gap-2 text-sm text-gray-600">
-        <span className={`material-symbols-outlined text-xl ${iconClass}`}>{icon}</span>
+        <Icon name={icon} size={20} className={iconClass} />
         {label}
       </span>
       <span className={`text-sm tabular-nums whitespace-nowrap ${bold ? 'font-extrabold' : 'font-bold'} ${valueClass ?? 'text-gray-900'}`}>
@@ -441,7 +442,7 @@ function DayTable({ rows, currency, tone, emptyText, emptyIcon, emptyAction }: {
       maxHeight="max-h-80"
       empty={
         <div className="flex flex-col items-center gap-1 py-6">
-          <span className="material-symbols-outlined text-4xl text-ink-faint">{emptyIcon ?? 'inbox'}</span>
+          <Icon name={emptyIcon ?? 'inbox'} size={36} className="text-ink-faint" />
           <p className="text-sm text-ink-faint">{emptyText}</p>
           {emptyAction}
         </div>
@@ -462,13 +463,13 @@ function WeekChart({ rows, rtl, onPick, selected }: {
     <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-5">
       <div className="flex items-center gap-3 mb-4">
         <div className="w-9 h-9 rounded-2xl bg-emerald-50 flex items-center justify-center shrink-0">
-          <span className="material-symbols-outlined text-xl text-emerald-600">bar_chart</span>
+          <Icon name="bar_chart" size={20} className="text-emerald-600" />
         </div>
         <h2 className="text-base font-bold text-gray-900">{rtl ? 'حركة آخر 7 أيام' : 'Last 7 days'}</h2>
       </div>
       {allZero ? (
         <div className="py-10 text-center">
-          <span className="material-symbols-outlined text-5xl text-gray-300">inbox</span>
+          <Icon name="inbox" size={48} className="text-gray-300" />
           <p className="text-sm text-gray-400 mt-2">{rtl ? 'لا حركات آخر 7 أيام' : 'No movements in the last 7 days'}</p>
         </div>
       ) : (
@@ -723,7 +724,7 @@ function ReportModal({ date, rows, currency, rtl, onClose }: {
           </button>
           <button type="button" onClick={print}
             className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-gray-900 py-2.5 text-sm font-bold text-white hover:bg-gray-800">
-            <span className="material-symbols-outlined text-lg">print</span>
+            <Icon name="print" size={18} />
             {rtl ? 'طباعة' : 'Print'}
           </button>
         </>
