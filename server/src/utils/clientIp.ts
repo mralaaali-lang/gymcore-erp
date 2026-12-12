@@ -21,20 +21,22 @@ export function normalizeIp(raw: string | null | undefined): string | null {
   return value || null;
 }
 
-/** عنوان العميل للطلب الحالي، أو null لو مش متاح. */
+/**
+ * عنوان العميل للطلب الحالي، أو null لو مش متاح.
+ *
+ * السلسلة على الإنتاج: العميل → Cloudflare → Render (edge + موازن داخلي).
+ * `req.ip` مع `trust proxy = 1` بيقف عند الموازن الداخلي (10.x) — رقم مالوش
+ * قيمة في سجل تدقيق. أول قيمة في X-Forwarded-For هي العميل الحقيقي زي ما
+ * السلسلة بتقول عنه، وهي اللي السجل كان بيعرضها قبل كده؛ الجلسات كانت بتاخد
+ * req.ip فكانوا مختلفين. الاتنين بقوا من هنا فبيتفقوا.
+ */
 export function clientIp(req?: Request): string | null {
   if (!req) return null;
+  const forwarded = req.headers['x-forwarded-for'];
+  const raw = Array.isArray(forwarded) ? forwarded[0] : forwarded;
+  if (typeof raw === 'string' && raw.length) {
+    const first = normalizeIp(raw.split(',')[0]);
+    if (first) return first;
+  }
   return normalizeIp(req.ip);
-}
-
-/** عنوان داخلي (شبكة خاصة/loopback/link-local) — مش عنوان عميل حقيقي. */
-export function isPrivateAddress(raw: string | null | undefined): boolean {
-  const ip = normalizeIp(raw);
-  if (!ip) return false;
-  if (ip === '::1' || ip.startsWith('127.')) return true;
-  if (ip.startsWith('10.') || ip.startsWith('192.168.') || ip.startsWith('169.254.')) return true;
-  if (/^172\.(1[6-9]|2\d|3[01])\./.test(ip)) return true;
-  if (/^f[cd][0-9a-f]{2}:/i.test(ip)) return true; // fc00::/7 unique-local
-  if (/^fe80:/i.test(ip)) return true; // link-local
-  return false;
 }
