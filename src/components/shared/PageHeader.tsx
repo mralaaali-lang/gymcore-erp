@@ -1,10 +1,8 @@
 import React from 'react';
 import { useLocation } from 'react-router-dom';
 import { useApp } from '../../context/GymBrandContext';
-import { resolvePageHeading } from '../layout/navConfig';
+import { buildNavItems, resolvePageHeading, resolvePageTitle, ROLE_BASE } from '../layout/navConfig';
 
-/** Collapse whitespace so the same sentence from two sources compares equal. */
-const normalize = (value: string) => value.replace(/\s+/g, ' ').trim();
 
 interface PageHeaderProps {
   /** Page title displayed in large text.
@@ -46,7 +44,7 @@ export default function PageHeader({
   icon,
   className = '',
 }: PageHeaderProps) {
-  const { language } = useApp();
+  const { language, role } = useApp();
   const isRtl = language === 'ar';
   const { pathname } = useLocation();
 
@@ -54,18 +52,24 @@ export default function PageHeader({
   // this component to render (its heading now lives in the top bar).
   if (!title && !subtitle && !breadcrumbs?.length && !actions) return null;
 
-  // The top bar already prints the route's title and subtitle. When a page
-  // passes the same words, this header would print them a second time — drop
-  // the copy, but keep anything that says something new (a page-specific
-  // subtitle, a different section title).
-  const topHeading = resolvePageHeading(pathname, isRtl);
-  const duplicatesTitle = !!title && !!topHeading && normalize(title) === normalize(topHeading.title);
-  const duplicatesSubtitle =
-    !!subtitle && !!topHeading?.subtitle && normalize(subtitle) === normalize(topHeading.subtitle);
-  const shownTitle = duplicatesTitle ? undefined : title;
-  const shownSubtitle = duplicatesSubtitle ? undefined : subtitle;
+  // §35ث — the top bar owns the page heading. When it already prints one for
+  // this route, a second title here is a duplicate, however the words differ:
+  // the user sees two headings for one page. So the page keeps only its
+  // actions/breadcrumbs; routes with no top-bar heading keep their own title.
+  // The top bar prints a heading for every route it knows: the curated
+  // PAGE_TITLES entry when there is one, otherwise the nav label. Either way
+  // the page header would repeat it, so it renders only its actions and
+  // breadcrumbs. Routes the top bar does not know keep their own title.
+  const navItems = React.useMemo(
+    () => (role && ROLE_BASE[role] ? buildNavItems(ROLE_BASE[role], role) : []),
+    [role]
+  );
+  const topBarOwnsHeading =
+    !!resolvePageHeading(pathname, isRtl) || !!resolvePageTitle(navItems, pathname);
+  const shownTitle = topBarOwnsHeading ? undefined : title;
+  const shownSubtitle = topBarOwnsHeading ? undefined : subtitle;
 
-  const hasIdentity = !!(shownTitle || shownSubtitle || (icon && (shownTitle || shownSubtitle)));
+  const hasIdentity = !!(shownTitle || shownSubtitle);
 
   return (
     <div
