@@ -48,7 +48,8 @@ export async function memberLogin(req: Request, res: Response): Promise<void> {
     // العضو المحظور مايدخلش البوابة من أول يوم — الحظر كان بيتسجل في الملف
     // بس، والدخول كان شغال عادي، فالحظر ماكانش بيمنع حاجة.
     if (member.is_blacklisted) {
-      res.status(403).json({ error: 'الحساب موقوف. تواصل مع إدارة الصالة.' });
+      // كود خطأ معروف للواجهة، عشان العضو يقرا «حسابك موقوف» بدل رسالة عامة.
+      res.status(403).json({ error: 'INACTIVE_ACCOUNT' });
       return;
     }
     delete member.pin_code_hash;
