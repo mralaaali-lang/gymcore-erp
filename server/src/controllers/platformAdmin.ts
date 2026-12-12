@@ -13,6 +13,7 @@ import { getFrontendUrl } from '../config/frontendUrl';
 import { sendPasswordResetEmail } from '../services/email';
 import { verifyTOTPToken } from '../services/totp.service';
 import type { PlatformAdminTokenPayload } from '../middleware/platformAuth';
+import { clientIp } from '../utils/clientIp';
 
 const JWT_SECRET = process.env.JWT_SECRET as string;
 const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
@@ -89,7 +90,7 @@ export const platformAdminLogin = async (req: Request, res: Response): Promise<v
       }
     }
 
-    await client.query('UPDATE platform_admins SET last_login_at = NOW(), last_login_ip = $1 WHERE id = $2', [req.ip, admin.id]);
+    await client.query('UPDATE platform_admins SET last_login_at = NOW(), last_login_ip = $1 WHERE id = $2', [clientIp(req), admin.id]);
 
     const jti = crypto.randomUUID();
     const payload: PlatformAdminTokenPayload = {
@@ -104,11 +105,20 @@ export const platformAdminLogin = async (req: Request, res: Response): Promise<v
     await client.query(
       `INSERT INTO platform_admin_sessions (platform_admin_id, token_jti, user_agent, ip_address, device_name)
        VALUES ($1, $2, $3, $4, $5)`,
-      [admin.id, jti, req.headers['user-agent'] || null, req.ip, req.headers['user-agent']?.split('/')[0] || null]
+      [admin.id, jti, req.headers['user-agent'] || null, clientIp(req), req.headers['user-agent']?.split('/')[0] || null]
     );
 
     await client.query('COMMIT');
-    await logPlatformAudit({ action: 'LOGIN', tableName: 'platform_admins', recordId: admin.id, newValues: { email: admin.email, role_type: admin.role_type }, req });
+    // الدخول بيحصل قبل أي middleware يحط req.platformAdmin — الفاعل لازم يتمرر
+    // صريحًا، وإلا الحدث يتسجل بفاعل NULL ويظهر «النظام» بدل اسم الأدمن.
+    await logPlatformAudit({
+      action: 'LOGIN',
+      tableName: 'platform_admins',
+      recordId: admin.id,
+      actorId: admin.id,
+      newValues: { email: admin.email, role_type: admin.role_type },
+      req,
+    });
 
     res.status(200).json({
       expires_in: 28800,
@@ -184,7 +194,7 @@ export const platformRefreshToken = async (req: Request, res: Response): Promise
       await client.query(
         `INSERT INTO platform_admin_sessions (platform_admin_id, token_jti, user_agent, ip_address, device_name)
          VALUES ($1, $2, $3, $4, $5)`,
-        [decoded.platform_admin_id, newJti, req.headers['user-agent'] || null, req.ip, req.headers['user-agent']?.split('/')[0] || null]
+        [decoded.platform_admin_id, newJti, req.headers['user-agent'] || null, clientIp(req), req.headers['user-agent']?.split('/')[0] || null]
       );
 
       await client.query('COMMIT');
