@@ -7,8 +7,37 @@ import PageLoader from '../../components/shared/PageLoader';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 
+/**
+ * مفاتيح إعدادات المنصة بتيجي من الـAPI بأسماء زي `setup.default_currency`،
+ * والصفحة كانت بتطبعها كما هي كلِّيبل — فالمستخدم بيشوف اسم متغيّر مش اسم
+ * إعداد. الخريطة دي تسمية عربية/إنجليزية لكل مفتاح معروف، وأي مفتاح جديد
+ * بيتحوّل لاسم مقروء بدل ما يظهر بنقطته.
+ */
+const SETTING_LABELS: Record<string, { ar: string; en: string }> = {
+  'setup.platform_name': { ar: 'اسم المنصة', en: 'Platform name' },
+  'setup.default_currency': { ar: 'العملة الافتراضية', en: 'Default currency' },
+  'setup.default_timezone': { ar: 'المنطقة الزمنية', en: 'Default timezone' },
+  'setup.vat_percentage': { ar: 'نسبة ضريبة القيمة المضافة %', en: 'VAT percentage %' },
+  'setup.support_email': { ar: 'بريد الدعم', en: 'Support email' },
+  'setup.support_phone': { ar: 'هاتف الدعم', en: 'Support phone' },
+  'setup.platform_logo': { ar: 'شعار المنصة (رابط)', en: 'Platform logo (URL)' },
+  'setup.onboarding_required': { ar: 'إلزام معالج الإعداد', en: 'Require onboarding wizard' },
+  'setup.trial_days': { ar: 'أيام التجربة المجانية', en: 'Trial days' },
+  'setup.invoice_due_days': { ar: 'أيام استحقاق الفاتورة', en: 'Invoice due days' },
+};
+
+/** تسمية المفتاح: خريطة معروفة، وإلا اسم مقروء من المفتاح نفسه. */
+function settingLabel(key: string, isRtl: boolean): string {
+  const known = SETTING_LABELS[key];
+  if (known) return isRtl ? known.ar : known.en;
+  const tail = key.includes('.') ? key.split('.').pop()! : key;
+  const words = tail.replace(/[_-]+/g, ' ').trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 export default function SystemSettings() {
   const { language, setLanguage } = useApp();
+  const isRtl = language === 'ar';
   const queryClient = useQueryClient();
   const [formValues, setFormValues] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState(false);
@@ -59,8 +88,8 @@ export default function SystemSettings() {
   if (isLoading) {
     return (
       <div className="p-6 bg-gray-50 min-h-screen" dir={language === 'ar' ? 'rtl' : 'ltr'}>
-        <PageHeader title="الإعدادات" icon="settings" />
-        <PageLoader variant="skeleton" message="جاري التحميل..." />
+        <PageHeader title={isRtl ? 'الإعدادات' : 'Settings'} icon="settings" />
+        <PageLoader variant="skeleton" message={isRtl ? 'جاري التحميل...' : 'Loading...'} />
       </div>
     );
   }
@@ -70,7 +99,7 @@ export default function SystemSettings() {
       <div className="p-6 bg-gray-50 min-h-screen" dir={language === 'ar' ? 'rtl' : 'ltr'}>
         <PageHeader title="الإعدادات" icon="settings" />
         <Card>
-          <div className="text-center py-12 text-red-500">حدث خطأ أثناء تحميل الإعدادات</div>
+          <div className="text-center py-12 text-red-500">{isRtl ? 'حدث خطأ أثناء تحميل الإعدادات' : 'Failed to load settings'}</div>
         </Card>
       </div>
     );
@@ -79,8 +108,8 @@ export default function SystemSettings() {
   return (
     <div className="p-6 bg-gray-50 min-h-screen space-y-6" dir={language === 'ar' ? 'rtl' : 'ltr'}>
       <PageHeader
-        title="الإعدادات"
-        subtitle="إعدادات النظام العامة"
+        title={isRtl ? 'الإعدادات' : 'Settings'}
+        subtitle={isRtl ? 'إعدادات النظام العامة' : 'Platform-wide system settings'}
         icon="settings"
       />
 
@@ -91,7 +120,7 @@ export default function SystemSettings() {
               <span className="material-symbols-outlined text-2xl text-emerald-600">language</span>
             </span>
             <div>
-              <p className="text-sm font-semibold text-gray-900">لغة المنصة / Platform Language</p>
+              <p className="text-sm font-semibold text-gray-900">{isRtl ? 'لغة المنصة' : 'Platform language'}</p>
               <p className="text-xs text-gray-500">العربية / English</p>
             </div>
           </div>
@@ -104,7 +133,7 @@ export default function SystemSettings() {
 
       {keys.length === 0 && (
         <Card>
-          <div className="text-center py-12 text-gray-400">لا توجد إعدادات متاحة</div>
+          <div className="text-center py-12 text-gray-400">{isRtl ? 'لا توجد إعدادات متاحة' : 'No settings available'}</div>
         </Card>
       )}
 
@@ -119,7 +148,7 @@ export default function SystemSettings() {
                 const checked = val === 'true' || val === '1';
                 return (
                   <div key={key} className="flex items-center justify-between py-2">
-                    <span className="text-sm text-gray-900 font-medium">{key}</span>
+                    <span className="text-sm text-gray-900 font-medium">{settingLabel(key, isRtl)}</span>
                     <label className="relative inline-flex items-center cursor-pointer">
                       <input type="checkbox" checked={checked} onChange={() => setFormValues({ ...formValues, [key]: checked ? 'false' : 'true' })} className="sr-only peer" />
                       <div className="w-11 h-6 bg-gray-100 rounded-full peer peer-checked:bg-emerald-500 peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:start-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all" />
@@ -130,7 +159,7 @@ export default function SystemSettings() {
 
               return (
                 <div key={key}>
-                  <label className="block text-sm font-medium text-gray-900 mb-1">{key}</label>
+                  <label className="block text-sm font-medium text-gray-900 mb-1">{settingLabel(key, isRtl)}</label>
                   <input type="text" value={val} onChange={(e) => setFormValues({ ...formValues, [key]: e.target.value })} className="w-full max-w-md px-4 py-2 bg-gray-50 border border-gray-100 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
                 </div>
               );
@@ -140,12 +169,12 @@ export default function SystemSettings() {
           <div className="mt-8 flex items-center gap-4">
             <Button onClick={handleSave} variant="primary">
               <span className="material-symbols-outlined text-lg">save</span>
-              <span>حفظ الإعدادات</span>
+              <span>{isRtl ? 'حفظ الإعدادات' : 'Save settings'}</span>
             </Button>
             {saved && (
               <span className="text-sm text-green-600 flex items-center gap-1">
                 <span className="material-symbols-outlined text-lg">check_circle</span>
-                تم الحفظ
+                {isRtl ? 'تم الحفظ' : 'Saved'}
               </span>
             )}
           </div>
