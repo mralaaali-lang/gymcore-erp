@@ -18,7 +18,8 @@ export async function memberLogin(req: Request, res: Response): Promise<void> {
     let candidates;
     try {
       const result = await adminClient.query(
-        `SELECT m.id, m.full_name, m.phone_number, m.email, m.photo_url, m.gym_id, m.pin_code_hash
+        `SELECT m.id, m.full_name, m.phone_number, m.email, m.photo_url, m.gym_id, m.pin_code_hash,
+                COALESCE(m.is_blacklisted, false) AS is_blacklisted
          FROM members m
          WHERE m.phone_number = $1 OR m.phone_hash = phone_hash($1) OR m.phone_hash = phone_hash($2)`,
         [phone, phoneDigits]
@@ -44,7 +45,14 @@ export async function memberLogin(req: Request, res: Response): Promise<void> {
       res.status(401).json({ error: 'رقم الهاتف أو الرمز السري غير صحيح' });
       return;
     }
+    // العضو المحظور مايدخلش البوابة من أول يوم — الحظر كان بيتسجل في الملف
+    // بس، والدخول كان شغال عادي، فالحظر ماكانش بيمنع حاجة.
+    if (member.is_blacklisted) {
+      res.status(403).json({ error: 'الحساب موقوف. تواصل مع إدارة الصالة.' });
+      return;
+    }
     delete member.pin_code_hash;
+    delete member.is_blacklisted;
     const token = jwt.sign(
       { member_id: member.id, gym_id: member.gym_id, role: 'member' },
       JWT_SECRET,
