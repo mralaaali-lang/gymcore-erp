@@ -193,6 +193,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<GymRole, string[]> = {
     'subscriptions.create',
     'payments.collect',
     'payments.view',
+    'notifications.view',
     'plans.view',
     'products.view',
     'classes.view',
@@ -203,6 +204,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<GymRole, string[]> = {
   coach: [
     'members.view',
     'attendance.view',
+    'notifications.view',
     'session.self',
   ],
   accountant: [
@@ -216,6 +218,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<GymRole, string[]> = {
     'expenses.view',
     'expenses.manage',
     'subscriptions.view',
+    'notifications.view',
     'plans.view',
     'products.view',
     'session.self',
