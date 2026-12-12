@@ -41,11 +41,13 @@ export default function BranchAnalytics() {
     { staleTime: 5 * 60_000 }
   );
 
-  // 12-month retention = total renewals / total new members (null = no base).
+  // 12-month retention = of the members who started in the window, how many
+  // still hold an active subscription (null = no base). Dividing renewals by
+  // new members reported 0% for a gym where nobody had left.
   const rows = retentionRows ?? [];
   const totalNew = rows.reduce((s, r) => s + Number(r.new_members), 0);
-  const totalRenewals = rows.reduce((s, r) => s + Number(r.renewals), 0);
-  const retentionPct = totalNew > 0 ? Math.round((totalRenewals / totalNew) * 1000) / 10 : null;
+  const totalRetained = rows.reduce((s, r) => s + Number(r.retained_members ?? 0), 0);
+  const retentionPct = totalNew > 0 ? Math.round((totalRetained / totalNew) * 1000) / 10 : null;
 
   // Peak hours: fill all 24 buckets so the chart shape is honest.
   const peakByHour = new Map<number, number>();
@@ -86,7 +88,7 @@ export default function BranchAnalytics() {
             accent="sky"
             label={t('analytics.retention12', 'الاحتفاظ (12 شهر)')}
             value={retentionPct != null ? `${fmtNum(retentionPct, { max: 1 })}%` : '—'}
-            trend={totalNew > 0 ? `${fmtNum(totalRenewals)}/${fmtNum(totalNew)}` : undefined}
+            trend={totalNew > 0 ? `${fmtNum(totalRetained)}/${fmtNum(totalNew)}` : undefined}
             trendPositive={(retentionPct ?? 0) >= 70}
           />
           <StatCard
