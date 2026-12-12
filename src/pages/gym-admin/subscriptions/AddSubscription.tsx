@@ -16,9 +16,9 @@ import { printSubscriptionInvoice } from './invoice';
 
 /** Extract the server's own error text so the UI never hides a real rejection. */
 function apiError(e: unknown, fallback: string): string {
-  const data = (e as { response?: { data?: { error?: string; details?: { field?: string; message: string }[] } } })?.response?.data;
+  const data = (e as { response?: { data?: { error?: string; details?: { field?: string; label?: string; message?: string }[] } } })?.response?.data;
   if (data?.details?.length) {
-    const parts = data.details.map((d) => (d.field ? `${d.field}: ${d.message}` : d.message));
+    const parts = data.details.map((d) => (d.label ? `${d.label}: ${d.message}` : (d.message || '')));
     return `${data.error ?? 'Validation failed'} — ${parts.join(' · ')}`;
   }
   return data?.error || fallback;

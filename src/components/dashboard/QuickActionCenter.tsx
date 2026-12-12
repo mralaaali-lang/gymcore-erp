@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import PasswordField from '../ui/PasswordField';
 import jsQR from 'jsqr';
 import { formatTime } from '../../utils/date';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -40,9 +41,9 @@ export type ActionKey = 'member' | 'coach' | 'reception' | 'checkin' | 'today' |
 
 /** Extract the server's own error text so the UI never hides a real rejection. */
 function apiError(e: unknown, fallback: string): string {
-  const data = (e as { response?: { data?: { error?: string; details?: { field?: string; message: string }[] } } })?.response?.data;
+  const data = (e as { response?: { data?: { error?: string; details?: { field?: string; label?: string; message?: string }[] } } })?.response?.data;
   if (data?.details?.length) {
-    const parts = data.details.map((d) => (d.field ? `${d.field}: ${d.message}` : d.message));
+    const parts = data.details.map((d) => (d.label ? `${d.label}: ${d.message}` : (d.message || '')));
     return `${data.error ?? 'Validation failed'} — ${parts.join(' · ')}`;
   }
   return data?.error || fallback;
@@ -248,7 +249,7 @@ function AddStaffForm({ defaultRole, onDone }: { defaultRole: 'coach' | 'recepti
         <input className={inputCls} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
       </Field>
       <Field label={rtl ? 'كلمة السر (6 أحرف على الأقل)' : 'Password (min 6 chars)'} required>
-        <input className={inputCls} type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} autoComplete="new-password" />
+        <PasswordField className={inputCls} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} autoComplete="new-password" />
       </Field>
       <Field label={rtl ? 'التليفون (اختياري)' : 'Phone (optional)'}>
         <input className={inputCls} value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" />
