@@ -446,7 +446,7 @@ export default function CashboxShiftsPage() {
                           <tr key={row.id} className="border-b border-gray-100 last:border-0">
                             <td className="px-4 py-2.5">
                               <span className={`inline-flex items-center gap-1 text-xs font-semibold ${tone}`}>
-                                <span className="material-symbols-outlined text-sm">{icon}</span>
+                                <Icon name={icon} size={14} className="" />
                                 {label}
                               </span>
                             </td>
@@ -615,7 +615,7 @@ function MethodCard({ icon, bg, border, text, label, value, title }: {
 }) {
   return (
     <div title={title} className={`rounded-2xl border ${border} ${bg} p-4 text-center`}>
-      <span className={`material-symbols-outlined text-3xl ${text}`}>{icon}</span>
+      <Icon name={icon} size={30} className={text} />
       <p className={`text-xs font-semibold mt-1 ${text}`}>{label}</p>
       <p className={`text-base font-extrabold tabular-nums mt-0.5 ${text}`}>{value}</p>
     </div>

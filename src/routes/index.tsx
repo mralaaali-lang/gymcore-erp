@@ -9,6 +9,7 @@ import ResetPasswordPage from '../pages/auth/ResetPasswordPage';
 import PageTransition from '../components/ui/PageTransition';
 import { useApp } from '../context/GymBrandContext';
 import type { UserRole } from '../types';
+import Icon from '../components/ui/Icon';
 
 function lazyLoad(
   importFn: () => Promise<{ default: React.ComponentType }>,
@@ -17,7 +18,7 @@ function lazyLoad(
   const LazyComponent = React.lazy(importFn);
   return (
     <ProtectedRoute roles={allowedRoles}>
-      <React.Suspense fallback={<div className="flex items-center justify-center h-screen"><span className="material-symbols-outlined animate-spin">sync</span></div>}>
+      <React.Suspense fallback={<div className="flex items-center justify-center h-screen"><Icon name="sync" size={20} className="animate-spin" /></div>}>
         <PageTransition><LazyComponent /></PageTransition>
       </React.Suspense>
     </ProtectedRoute>
@@ -26,7 +27,7 @@ function lazyLoad(
 
 function SuspenseWrapper({ children }: { children: React.ReactNode }) {
   return (
-    <React.Suspense fallback={<div className="flex items-center justify-center h-screen"><span className="material-symbols-outlined animate-spin">sync</span></div>}>
+    <React.Suspense fallback={<div className="flex items-center justify-center h-screen"><Icon name="sync" size={20} className="animate-spin" /></div>}>
       {children}
     </React.Suspense>
   );

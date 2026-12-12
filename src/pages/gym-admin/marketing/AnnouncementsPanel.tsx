@@ -10,6 +10,7 @@ import Button from '../../../components/ui/Button';
 import Card from '../../../components/ui/Card';
 import StatusBadge from '../../../components/ui/StatusBadge';
 import { Plus } from '@phosphor-icons/react';
+import Icon from '../../../components/ui/Icon';
 
 // Announcements panel — merged from AnnouncementsPage (§26), the "Announcements"
 // tab of the Marketing hub. Old route /admin/announcements deep-links here via
@@ -112,7 +113,7 @@ export default function AnnouncementsPanel() {
       {sorted.length === 0 && (
         <Card className="p-12 text-center">
           <span className="w-16 h-16 mx-auto mb-3 rounded-2xl bg-gray-100 flex items-center justify-center">
-            <span className="material-symbols-outlined text-gray-400 text-3xl">campaign</span>
+            <Icon name="campaign" size={30} className="text-gray-400" />
           </span>
           <p className="text-gray-500">{rtl ? 'لا توجد إعلانات' : 'No announcements'}</p>
         </Card>
@@ -124,7 +125,7 @@ export default function AnnouncementsPanel() {
             <div className="flex items-start gap-3">
               {a.is_pinned && (
                 <span className="w-9 h-9 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-                  <span className="material-symbols-outlined text-xl">keep</span>
+                  <Icon name="keep" size={20} className="" />
                 </span>
               )}
               <div className="flex-1 min-w-0">

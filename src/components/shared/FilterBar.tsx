@@ -115,9 +115,10 @@ export default function FilterBar({
         {search && (
           <button
             onClick={() => onSearchChange('')}
-            className="material-symbols-outlined absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant/60 hover:text-on-surface text-lg"
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant/60 hover:text-on-surface"
+            aria-label="clear search"
           >
-            close
+            <Icon name="close" size={18} />
           </button>
         )}
       </div>
@@ -141,9 +142,10 @@ export default function FilterBar({
                   e.stopPropagation();
                   onFilterChange?.(filter.key, '');
                 }}
-                className="material-symbols-outlined text-base hover:text-error ml-1"
+                className="hover:text-error ml-1"
+                aria-label="clear filter"
               >
-                close
+                <Icon name="close" size={16} />
               </button>
             )}
           </button>

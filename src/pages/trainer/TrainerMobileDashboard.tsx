@@ -182,7 +182,7 @@ export default function TrainerMobileDashboard() {
             { icon: 'settings', label: isRtl ? 'الإعدادات' : 'Settings' },
           ].map((item, i) => (
             <button key={i} className="flex flex-col items-center gap-1">
-              <span className="material-symbols-outlined text-gray-500">{item.icon}</span>
+              <Icon name={item.icon} size={20} className="text-gray-500" />
               <span className="text-[10px] text-gray-500">{item.label}</span>
             </button>
           ))}

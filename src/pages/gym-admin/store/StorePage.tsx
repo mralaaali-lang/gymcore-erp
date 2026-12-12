@@ -3,6 +3,7 @@ import { useApp } from '../../../context/GymBrandContext';
 import ProductCatalog from './ProductCatalog';
 import PurchasesPanel from './PurchasesPanel';
 import SuppliersPanel from './SuppliersPanel';
+import Icon from '../../../components/ui/Icon';
 
 // Store hub — merged three duplicated inventory pages into one tabbed page (§23):
 //   InventoryManagement (products) → tab "products"   (also served to reception)
@@ -47,7 +48,7 @@ export default function StorePage() {
                   : 'text-gray-600 hover:bg-gray-50'
               }`}
             >
-              <span className="material-symbols-outlined text-lg">{t.icon}</span>
+              <Icon name={t.icon} size={18} className="" />
               {rtl ? t.ar : t.en}
             </button>
           ))}

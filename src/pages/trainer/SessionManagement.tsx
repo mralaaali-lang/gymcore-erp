@@ -8,6 +8,7 @@ import PageLoader from '../../components/shared/PageLoader';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import StatusBadge from '../../components/ui/StatusBadge';
+import Icon from '../../components/ui/Icon';
 
 type StatusFilter = 'all' | 'active' | 'completed' | 'overdue';
 
@@ -109,7 +110,7 @@ export default function SessionManagement() {
         icon="event_note"
         actions={
           <Button variant="primary">
-            <span className="material-symbols-outlined">add</span>
+            <Icon name="add" size={20} className="" />
             {isRtl ? 'جلسة جديدة' : 'New Session'}
           </Button>
         }
@@ -168,7 +169,7 @@ export default function SessionManagement() {
                       <td className="p-4"><StatusBadge status={statusLabels[s.status]} variant={statusVariant[s.status]} /></td>
                       <td className="p-4">
                         <button className="text-emerald-600 hover:text-emerald-600 transition-colors">
-                          <span className="material-symbols-outlined">more_vert</span>
+                          <Icon name="more_vert" size={20} className="" />
                         </button>
                       </td>
                     </tr>

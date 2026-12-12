@@ -175,7 +175,7 @@ export default function SportsPage() {
                           : 'bg-gray-50 border border-gray-200 text-gray-500 hover:bg-gray-100'
                       }`}
                     >
-                      <span className="material-symbols-outlined text-2xl">{ic.name}</span>
+                      <Icon name={ic.name} size={24} className="" />
                     </button>
                   ))}
                 </div>
@@ -261,7 +261,7 @@ export default function SportsPage() {
                               className="w-9 h-9 rounded-xl flex items-center justify-center text-white shrink-0"
                               style={{ backgroundColor: s.color }}
                             >
-                              <span className="material-symbols-outlined text-xl">{s.icon}</span>
+                              <Icon name={s.icon} size={20} className="" />
                             </span>
                             {s.name_ar}
                           </span>
@@ -288,7 +288,7 @@ export default function SportsPage() {
                               title={s.is_active ? (rtl ? 'إيقاف' : 'Pause') : (rtl ? 'تفعيل' : 'Activate')}
                               className="w-10 min-h-[40px] inline-flex items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 disabled:opacity-50"
                             >
-                              <span className="material-symbols-outlined text-xl">{s.is_active ? 'pause' : 'play_arrow'}</span>
+                              <Icon name={s.is_active ? 'pause' : 'play_arrow'} size={20} className="" />
                             </button>
                             <button
                               type="button"

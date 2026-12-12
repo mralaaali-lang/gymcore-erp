@@ -5,6 +5,7 @@ import { listShifts, clockIn, clockOut } from '../../../services/api';
 import PageLoader from '../../../components/shared/PageLoader';
 import Button from '../../../components/ui/Button';
 import Card from '../../../components/ui/Card';
+import Icon from '../../../components/ui/Icon';
 
 // Attendance-log tab — the shifts section of the old StaffManagement page.
 // Its staff CRUD half was a duplicate of UsersPage and lives in the "staff"
@@ -42,7 +43,7 @@ export default function ShiftsLog() {
         </span>
         <div className="flex gap-2">
           <Button variant="primary" className="px-3 py-1.5 text-sm" onClick={() => clockInMut.mutate()} disabled={clockInMut.isPending}>
-            <span className="material-symbols-outlined text-base">login</span>
+            <Icon name="login" size={16} className="" />
             {rtl ? 'تسجيل دخول' : 'Clock in'}
           </Button>
           <button
@@ -50,7 +51,7 @@ export default function ShiftsLog() {
             disabled={clockOutMut.isPending}
             className="flex items-center gap-1 px-3 py-1.5 bg-red-500 text-white rounded-xl text-sm font-medium hover:bg-red-600 transition-colors shadow-sm shadow-red-500/25 disabled:opacity-60"
           >
-            <span className="material-symbols-outlined text-base">logout</span>
+            <Icon name="logout" size={16} className="" />
             {rtl ? 'تسجيل خروج' : 'Clock out'}
           </button>
         </div>

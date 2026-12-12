@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import Icon from '../components/ui/Icon';
 
 type ToastType = 'success' | 'error' | 'warning' | 'info';
 
@@ -55,9 +56,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             className={`${bgColors[toast.type]} rounded-xl px-4 py-3 shadow-lg flex items-center gap-3 animate-slide-up cursor-pointer`}
             onClick={() => removeToast(toast.id)}
           >
-            <span className="material-symbols-outlined text-lg">{icons[toast.type]}</span>
+            <Icon name={icons[toast.type]} size={18} className="" />
             <p className="text-sm font-medium flex-1">{toast.message}</p>
-            <span className="material-symbols-outlined text-sm opacity-70">close</span>
+            <Icon name="close" size={14} className="opacity-70" />
           </div>
         ))}
       </div>

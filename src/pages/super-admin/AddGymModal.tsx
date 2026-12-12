@@ -10,6 +10,7 @@ import {
 import { useToast } from '../../context/ToastContext';
 import { useApp } from '../../context/GymBrandContext';
 import { X, Upload, Image as ImageIcon, CheckCircle } from '@phosphor-icons/react';
+import Icon from '../../components/ui/Icon';
 
 interface AddGymModalProps {
   open: boolean;
@@ -552,7 +553,7 @@ export default function AddGymModal({ open, onClose, onSuccess }: AddGymModalPro
               className="flex items-center gap-2.5 px-8 py-3 bg-emerald-600 text-white rounded-xl font-bold hover:bg-emerald-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-emerald-600/25"
             >
               {isSubmitting ? (
-                <span className="material-symbols-outlined animate-spin text-base">progress_activity</span>
+                <Icon name="progress_activity" size={16} className="animate-spin" />
               ) : (
                 <CheckCircle size={18} />
               )}

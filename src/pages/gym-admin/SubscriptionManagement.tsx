@@ -16,6 +16,7 @@ import Modal from '../../components/shared/Modal';
 import StatusBadge from '../../components/ui/StatusBadge';
 import { sportName, SPORTS, WEEK_DAYS, useSportsCatalog } from './subscriptions/shared';
 import SportSelect from './subscriptions/SportSelect';
+import Icon from '../../components/ui/Icon';
 
 /** Extract the server's own error text so the UI never hides a real rejection. */
 function apiError(e: unknown, fallback: string): string {
@@ -353,7 +354,7 @@ export default function SubscriptionManagement() {
                             className="inline-flex items-center gap-1 shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold"
                             style={{ backgroundColor: `${sportCat.color}1A`, color: sportCat.color }}
                           >
-                            <span className="material-symbols-outlined text-sm">{sportCat.icon}</span>
+                            <Icon name={sportCat.icon} size={14} className="" />
                             {sportCat.name_ar}
                           </span>
                         ) : (

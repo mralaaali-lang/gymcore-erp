@@ -9,6 +9,7 @@ import Modal from '../../../components/shared/Modal';
 import Card from '../../../components/ui/Card';
 import Button from '../../../components/ui/Button';
 import StatusBadge from '../../../components/ui/StatusBadge';
+import Icon from '../../../components/ui/Icon';
 
 // Suppliers panel — merged from SuppliersPage (§23), the "suppliers" tab of the
 // Store hub. Manager-only: reception never renders this tab (endpoints 403).
@@ -96,7 +97,7 @@ export default function SuppliersPanel() {
     <div className="space-y-4">
       <div className="flex justify-end">
         <Button variant="primary" onClick={() => { resetForm(); setShowModal(true); }}>
-          <span className="material-symbols-outlined text-lg">add</span>
+          <Icon name="add" size={18} className="" />
           {rtl ? 'إضافة مورد' : 'Add Supplier'}
         </Button>
       </div>
@@ -166,7 +167,7 @@ export default function SuppliersPanel() {
                 onClick={handleSubmit}
                 disabled={createMutation.isPending}
               >
-                {createMutation.isPending && <span className="material-symbols-outlined text-lg animate-spin">progress_activity</span>}
+                {createMutation.isPending && <Icon name="progress_activity" size={18} className="animate-spin" />}
                 {rtl ? 'إضافة' : 'Add'}
               </Button>
               <Button variant="outline" onClick={() => setShowModal(false)}>

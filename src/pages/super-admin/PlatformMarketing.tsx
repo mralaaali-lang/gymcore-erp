@@ -19,6 +19,7 @@ import PageHeader from '../../components/shared/PageHeader';
 import UnifiedTabs from '../../components/shared/UnifiedTabs';
 import MarketingReportsTab from './marketing/MarketingReportsTab';
 import Modal from '../../components/shared/Modal';
+import Icon from '../../components/ui/Icon';
 
 type MarketingTab = 'dashboard' | 'campaigns' | 'referrals' | 'loyalty' | 'reports';
 
@@ -404,7 +405,7 @@ export default function PlatformMarketing() {
                 disabled={createCampaignMutation.isPending}
                 className="flex-1 py-3 bg-primary text-white rounded-xl font-bold hover:bg-petrol-light transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
               >
-                {createCampaignMutation.isPending && (<span className="material-symbols-outlined animate-spin text-base">progress_activity</span>)}
+                {createCampaignMutation.isPending && (<Icon name="progress_activity" size={16} className="animate-spin" />)}
                 <FloppyDisk size={16} />
                 {isRtl ? 'إنشاء الحملة' : 'Create'}
               </button>

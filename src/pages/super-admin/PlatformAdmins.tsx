@@ -32,6 +32,7 @@ import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import StatusBadge from '../../components/ui/StatusBadge';
 import Modal from '../../components/shared/Modal';
+import Icon from '../../components/ui/Icon';
 
 const roleLabels: Record<string, Record<string, string>> = {
   super_admin: { ar: 'مشرف عام', en: 'Super Admin' },
@@ -442,7 +443,7 @@ export default function PlatformAdmins() {
                 disabled={createMutation.isPending || updateMutation.isPending}
                 className="flex-1 py-3 bg-primary text-white rounded-xl font-bold hover:bg-petrol-light transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
               >
-                {(createMutation.isPending || updateMutation.isPending) && <span className="material-symbols-outlined animate-spin text-base">progress_activity</span>}
+                {(createMutation.isPending || updateMutation.isPending) && <Icon name="progress_activity" size={16} className="animate-spin" />}
                 {modalMode === 'create'
                   ? (isRtl ? 'إضافة المشرف' : 'Create Admin')
                   : (isRtl ? 'حفظ التغييرات' : 'Save Changes')}

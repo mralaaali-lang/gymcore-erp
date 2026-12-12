@@ -5,6 +5,7 @@ import Modal from '../shared/Modal';
 import { useApp } from '../../context/GymBrandContext';
 import { bulkMemberLoginCodes, bulkStaffLoginCodes, type IssuedLoginCode } from '../../services/api';
 import { toWhatsAppNumber } from '../members/MemberContact';
+import Icon from '../ui/Icon';
 
 type Scope = 'staff' | 'members';
 
@@ -184,7 +185,7 @@ export default function BulkLoginCodesDialog({ open, onClose, scope }: BulkLogin
       <div className="space-y-4">
         {running ? (
           <div className="flex items-center gap-3 rounded-shell border border-hairline bg-surface-container-low p-4">
-            <span className="material-symbols-outlined animate-spin text-primary">progress_activity</span>
+            <Icon name="progress_activity" size={20} className="animate-spin text-primary" />
             <div className="min-w-0">
               <p className="text-sm font-semibold text-foreground">
                 {t('staff.bulkCodesWorking', { count: rows.length })}
