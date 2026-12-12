@@ -41,19 +41,23 @@ function usePlayerDashboard() {
   const nextClass = upcomingClasses[0];
   const points = (pointsData as any)?.data;
 
-  const remainingDays = sub?.end_date
+  // عضو ملوش اشتراك: مفيش «0 يوم» ولا شيب أحمر — الحالة نفسها هي الرسالة.
+  const hasSub = Boolean(sub?.end_date);
+  const remainingDays = hasSub
     ? Math.max(0, Math.ceil((new Date(sub.end_date).getTime() - Date.now()) / 86400000))
     : 0;
 
   return {
     isLoading,
     metrics: [
-      { label: 'حضوري هذا الشهر', value: isLoading ? '—' : String(monthlyVisits), icon: 'calendar_view_day', trend: { value: String(monthlyVisits > 10 ? '+' : ''), positive: true }, color: 'primary' as const },
+      // الشيب بيتعرض على رقم حقيقي بس: صفر مش «مرتفع»، ومفيش شيب على حاجة
+      // مش معروفة. الشيب على صفر كان بيوعد بحاجة مش موجودة.
+      { label: 'حضوري هذا الشهر', value: isLoading ? '—' : String(monthlyVisits), icon: 'calendar_view_day', trend: monthlyVisits > 0 ? { value: `+${monthlyVisits}`, positive: true } : undefined, color: 'primary' as const },
       { label: 'الحصة القادمة', value: nextClass ? `${formatDate(nextClass.start_time)} ${new Date(nextClass.start_time).toTimeString().slice(0, 5)}` : '—', icon: 'event', color: 'secondary' as const },
       { label: 'الخطة النشطة', value: sub?.plan_name || '—', icon: 'workspace_premium', color: 'primary' as const },
-      { label: 'الأيام المتبقية', value: isLoading ? '—' : String(remainingDays), icon: 'hourglass_top', trend: { value: `-${30 - remainingDays}`, positive: false }, color: 'warning' as const },
-      { label: 'نقاط الولاء', value: isLoading ? '—' : String(points?.points_balance ?? points?.balance ?? 0), icon: 'exercise', trend: { value: '+12', positive: true }, color: 'secondary' as const },
-      { label: 'تقدم الهدف', value: isLoading ? '—' : `${goalProgress}%`, icon: 'trending_up', trend: { value: `${monthlyVisits}/${MONTHLY_VISIT_GOAL}`, positive: true }, color: 'primary' as const },
+      { label: 'الأيام المتبقية', value: isLoading ? '—' : hasSub ? String(remainingDays) : 'لا يوجد اشتراك', icon: 'hourglass_top', color: 'warning' as const },
+      { label: 'نقاط الولاء', value: isLoading ? '—' : String(points?.points_balance ?? points?.balance ?? 0), icon: 'exercise', color: 'secondary' as const },
+      { label: 'تقدم الهدف', value: isLoading ? '—' : `${goalProgress}%`, icon: 'trending_up', trend: monthlyVisits > 0 ? { value: `${monthlyVisits}/${MONTHLY_VISIT_GOAL}`, positive: true } : undefined, color: 'primary' as const },
     ],
   };
 }
