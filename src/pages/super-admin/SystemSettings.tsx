@@ -53,7 +53,12 @@ export default function SystemSettings() {
   useEffect(() => {
     if (data?.data) {
       const incoming: Record<string, string> = {};
-      for (const [k, v] of Object.entries(data.data)) incoming[k] = toStr(v);
+      // القيم المركّبة (زي branding) مش إعداد نصي — بتتدار من صفحتها، ولو
+      // اتحوّلت لنص واتحفظت تاني هتكتب JSON مكان الكائن.
+      for (const [k, v] of Object.entries(data.data)) {
+        if (v !== null && typeof v === 'object') continue;
+        incoming[k] = toStr(v);
+      }
       setFormValues((prev) => {
         const merged = { ...incoming };
         for (const key of Object.keys(prev)) {
@@ -79,8 +84,15 @@ export default function SystemSettings() {
     updateMut.mutate(formValues);
   };
 
+  const rawSettings = (data?.data || {}) as Record<string, unknown>;
   const settings: Record<string, string> = {};
-  for (const [k, v] of Object.entries(data?.data || {})) settings[k] = toStr(v);
+  for (const [k, v] of Object.entries(rawSettings)) {
+    if (v !== null && typeof v === 'object') continue;
+    settings[k] = toStr(v);
+  }
+  const structuredKeys = Object.keys(rawSettings).filter(
+    (k) => rawSettings[k] !== null && typeof rawSettings[k] === 'object'
+  );
   const keys = Object.keys(settings).length > 0 ? Object.keys(settings) : Object.keys(formValues);
 
   const isBoolean = (key: string, val: string) => val === 'true' || val === 'false' || key.toLowerCase().includes('enable') || key.toLowerCase().includes('active') || key.toLowerCase().includes('notify');
@@ -165,6 +177,14 @@ export default function SystemSettings() {
               );
             })}
           </div>
+
+          {structuredKeys.length > 0 && (
+            <p className="mt-6 text-xs text-gray-400">
+              {isRtl
+                ? 'إعدادات العلامة التجارية (الشعار، الألوان، نص التذييل) بتتدار من صفحة «العلامة التجارية».'
+                : 'Branding settings (logo, colours, footer text) are managed on the Branding page.'}
+            </p>
+          )}
 
           <div className="mt-8 flex items-center gap-4">
             <Button onClick={handleSave} variant="primary">
