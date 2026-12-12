@@ -4,6 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useApp } from '../../context/GymBrandContext';
 import { suggestedOwnerEmail, PLATFORM_ACCOUNT_DOMAIN } from '../../utils/platformAccount';
 import PasswordField from '../../components/ui/PasswordField';
+import { createManualInvoice } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import {
   createPlatformGym,
@@ -100,6 +101,12 @@ export default function CreateGymWizard() {
     logoPreview: '',
   });
 
+  // خطوة الدفع: طريقة الدفع + أول فاتورة. الفاتورة بتتعمل بعد إنشاء الصالة
+  // (السيرفر هو اللي بيرقّمها ويحسب الإجمالي)، والصف بيظهر في «العقود والفواتير».
+  const [paymentMethod, setPaymentMethod] = useState('cash');
+  const [invoiceAmount, setInvoiceAmount] = useState('');
+  const [issueInvoice, setIssueInvoice] = useState(true);
+
   // البريد الافتراضي بيتولّد من اسم الصالة، وبيتوقف عن المزامنة أول ما الأدمن
   // يكتب بريده بنفسه (عشان مايمسحش شغله).
   const [ownerEmailTouched, setOwnerEmailTouched] = useState(false);
@@ -189,13 +196,48 @@ export default function CreateGymWizard() {
       }
       return createPlatformGym(payload);
     },
-    onSuccess: (result) => {
+    onSuccess: async (result) => {
       const gymId = isEditMode ? editId! : (result as { data: { gym: { id: string } } }).data.gym.id;
       setCreatedGymId(gymId);
+
+      // أول فاتورة: بعد ما الصالة اتعملت، عشان الفاتورة تبقى على حساب موجود.
+      let invoiceNote = '';
+      const amount = Number(invoiceAmount);
+      if (!isEditMode && issueInvoice && Number.isFinite(amount) && amount > 0) {
+        try {
+          const today = new Date();
+          const periodEnd = new Date(today);
+          periodEnd.setMonth(periodEnd.getMonth() + 1);
+          const iso = (d: Date) => d.toISOString().slice(0, 10);
+          const planLabel = form.plan_tier === 'premium' ? (isRtl ? 'الاحترافية' : 'Professional')
+            : form.plan_tier === 'enterprise' ? (isRtl ? 'الشركات' : 'Enterprise')
+            : (isRtl ? 'الانطلاق' : 'Starter');
+          const inv = await createManualInvoice({
+            gym_id: gymId,
+            billing_period_start: iso(today),
+            billing_period_end: iso(periodEnd),
+            due_date: iso(today),
+            plan_name: planLabel,
+            currency: form.currency,
+            notes: isRtl
+              ? `أول فاتورة اشتراك — ${planLabel} (${paymentMethod === 'cash' ? 'كاش' : paymentMethod === 'bank_transfer' ? 'تحويل بنكي' : paymentMethod === 'fawry' ? 'فوري' : paymentMethod === 'card' ? 'بطاقة' : 'لسه ما دفعش'})`
+              : `First subscription invoice — ${planLabel} (${paymentMethod})`,
+            items: [{
+              description: isRtl ? `اشتراك ${planLabel}` : `${planLabel} subscription`,
+              quantity: 1,
+              unit_price: amount,
+            }],
+          });
+          invoiceNote = isRtl ? ` — أول فاتورة: ${inv?.data?.invoice_number || 'اتعملت'}` : ` — invoice ${inv?.data?.invoice_number || 'created'}`;
+        } catch (e) {
+          invoiceNote = isRtl ? ' — الصالة اتعملت بس الفاتورة ماعملتش، اعملها من «العقود والفواتير»' : ' — gym created, invoice failed; issue it from Billing';
+        }
+      }
+
       showToast(
-        isEditMode
+        (isEditMode
           ? (isRtl ? 'تم تحديث بيانات النادي بنجاح' : 'Gym updated successfully')
-          : (isRtl ? 'تم إنشاء الصالة بنجاح' : 'Gym created successfully'),
+          : (isRtl ? 'تم إنشاء الصالة بنجاح' : 'Gym created successfully')) + invoiceNote,
         'success'
       );
       navigate('/super-admin/tenants');
@@ -364,53 +406,11 @@ export default function CreateGymWizard() {
         {/* ===== 2. GENERAL INFORMATION ===== */}
         <section className="mt-8 bg-white rounded-3xl border border-gray-100 shadow-sm p-6 md:p-8">
           <h2 className="text-lg font-bold text-gray-900 mb-6 flex items-center gap-2">
-            <span className="w-8 h-8 rounded-2xl bg-primary/10 flex items-center justify-center text-primary text-sm font-bold">2</span>
+            <span className="w-8 h-8 rounded-2xl bg-primary/10 flex items-center justify-center text-primary text-sm font-bold">1</span>
             {isRtl ? 'معلومات عامة' : 'General Information'}
           </h2>
 
-          {/* Manager info — only in create mode (edit mode keeps existing manager) */}
-          {!isEditMode && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
-            <div>
-              <label className={labelCls}>{isRtl ? 'اسم المدير الكامل' : "Manager's Full Name"} *</label>
-              <input
-                type="text"
-                value={form.owner_full_name}
-                onChange={(e) => update('owner_full_name', e.target.value)}
-                placeholder={isRtl ? 'محمد أحمد' : 'John Smith'}
-                className={inputCls}
-                required
-              />
-            </div>
-            <div>
-              <label className={labelCls}>{isRtl ? 'بريد المدير الإلكتروني' : "Manager's Email"} *</label>
-              <input
-                type="email"
-                dir="ltr"
-                value={form.owner_email}
-                onChange={(e) => { setOwnerEmailTouched(true); update('owner_email', e.target.value); }}
-                placeholder={`name@${PLATFORM_ACCOUNT_DOMAIN}`}
-                className={inputCls}
-                required
-              />
-              <p className="mt-1.5 text-xs text-on-surface-variant">
-                {isRtl
-                  ? `اتولّد من اسم الصالة على دومين المنصة (${PLATFORM_ACCOUNT_DOMAIN}) — تقدر تعدّله.`
-                  : `Generated from the gym name on the platform domain (${PLATFORM_ACCOUNT_DOMAIN}) — editable.`}
-              </p>
-            </div>
-            <div>
-              <label className={labelCls}>{isRtl ? 'كلمة المرور المؤقتة' : 'Temporary Password'} *</label>
-              <PasswordField
-                dir="ltr"
-                value={form.owner_password}
-                onChange={(e) => update('owner_password', e.target.value)}
-                placeholder="••••••••"
-                minLength={8}
-                className={inputCls}
-                required
-              />
-            </div>
             <div>
               <label className={labelCls}>{isRtl ? 'رقم الهاتف' : 'Phone Number'}</label>
               <input
@@ -434,7 +434,6 @@ export default function CreateGymWizard() {
               />
             </div>
           </div>
-          )}
 
           <hr className="border-gray-100 mb-6" />
 
@@ -525,10 +524,203 @@ export default function CreateGymWizard() {
           </div>
         </section>
 
-        {/* ===== 3. SAAS SUBSCRIPTION & BILLING SETTINGS ===== */}
+        {/* ===== 4. LANGUAGE, UNITS, DATE & TIME ===== */}
+        <section className="mt-6 bg-white rounded-3xl border border-gray-100 shadow-sm p-6 md:p-8">
+          <h2 className="text-lg font-bold text-gray-900 mb-6 flex items-center gap-2">
+            <span className="w-8 h-8 rounded-2xl bg-primary/10 flex items-center justify-center text-primary text-sm font-bold">2</span>
+            {isRtl ? 'اللغة والوحدات والتوقيت' : 'Language, Units, Date & Time Settings'}
+          </h2>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div>
+              <label className={labelCls}>{isRtl ? 'المنطقة الزمنية' : 'Timezone'}</label>
+              <select
+                value={form.timezone}
+                onChange={(e) => update('timezone', e.target.value)}
+                className={selectCls}
+              >
+                {TIMEZONES.map((tz) => (
+                  <option key={tz.value} value={tz.value}>{tz.label}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className={labelCls}>{isRtl ? 'تنسيق التاريخ' : 'Date Format'}</label>
+              <select
+                value={form.date_format}
+                onChange={(e) => update('date_format', e.target.value)}
+                className={selectCls}
+              >
+                <option value="DD/MM/YYYY">DD / MM / YYYY</option>
+                <option value="MM/DD/YYYY">MM / DD / YYYY</option>
+                <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+              </select>
+            </div>
+            <div>
+              <label className={labelCls}>{isRtl ? 'تنسيق الوقت' : 'Time Format'}</label>
+              <select
+                value={form.time_format}
+                onChange={(e) => update('time_format', e.target.value)}
+                className={selectCls}
+              >
+                <option value="12h">{isRtl ? '12 ساعة (صباحاً/مساءً)' : '12-hour (AM / PM)'}</option>
+                <option value="24h">{isRtl ? '24 ساعة' : '24-hour'}</option>
+              </select>
+            </div>
+            <div>
+              <label className={labelCls}>{isRtl ? 'أول أيام الأسبوع' : 'First Day of Week'}</label>
+              <select
+                value={form.first_day_of_week}
+                onChange={(e) => update('first_day_of_week', e.target.value)}
+                className={selectCls}
+              >
+                <option value="Sunday">{isRtl ? 'الأحد' : 'Sunday'}</option>
+                <option value="Saturday">{isRtl ? 'السبت' : 'Saturday'}</option>
+                <option value="Monday">{isRtl ? 'الاثنين' : 'Monday'}</option>
+              </select>
+            </div>
+            <div>
+              <label className={labelCls}>{isRtl ? 'اللغة الافتراضية' : 'Default Language'}</label>
+              <select
+                value={form.language}
+                onChange={(e) => update('language', e.target.value)}
+                className={selectCls}
+              >
+                <option value="ar">العربية (Arabic)</option>
+                <option value="en">English</option>
+              </select>
+            </div>
+            <div>
+              <label className={labelCls}>{isRtl ? 'نظام الوحدات' : 'Units System'}</label>
+              <select
+                value={form.units_system}
+                onChange={(e) => update('units_system', e.target.value)}
+                className={selectCls}
+              >
+                <option value="metric">{isRtl ? 'متري (كجم / كم)' : 'Metric (kg / km)'}</option>
+                <option value="imperial">{isRtl ? 'إمبراطوري (رطل / ميل)' : 'Imperial (lb / mi)'}</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        {/* ===== 5. ADD YOUR LOGO ===== */}
         <section className="mt-6 bg-white rounded-3xl border border-gray-100 shadow-sm p-6 md:p-8">
           <h2 className="text-lg font-bold text-gray-900 mb-6 flex items-center gap-2">
             <span className="w-8 h-8 rounded-2xl bg-primary/10 flex items-center justify-center text-primary text-sm font-bold">3</span>
+            {isRtl ? 'أضف شعار صالتك' : 'Add Your Logo'}
+          </h2>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".jpg,.jpeg,.png,.gif,.svg,.webp"
+            onChange={handleLogoSelect}
+            className="hidden"
+          />
+
+          {form.logoPreview ? (
+            <div className="relative inline-block">
+              <img
+                src={form.logoPreview}
+                alt="Logo preview"
+                className="w-40 h-40 object-contain rounded-3xl border border-gray-100 shadow-sm bg-gray-50 p-2"
+              />
+              <button
+                type="button"
+                onClick={removeLogo}
+                className="absolute -top-2 -right-2 w-7 h-7 bg-red-500 text-white rounded-full flex items-center justify-center hover:bg-red-600 transition-colors shadow-md"
+              >
+                <X size={14} />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="w-full max-w-sm border-2 border-dashed border-gray-100 rounded-2xl p-10 flex flex-col items-center justify-center gap-3 text-gray-500 hover:border-primary hover:bg-primary/5 transition-all cursor-pointer"
+            >
+              <div className="w-14 h-14 rounded-2xl bg-gray-100 flex items-center justify-center">
+                <ImageIcon size={28} className="text-gray-500" />
+              </div>
+              <div className="text-center">
+                <p className="font-semibold text-sm">
+                  {isRtl ? 'اضغط لرفع شعار الصالة' : 'Click to upload gym logo'}
+                </p>
+                <p className="text-xs text-gray-500/50 mt-1">
+                  {isRtl ? 'PNG, JPG, SVG — بحد أقصى 2 ميجا' : 'PNG, JPG, SVG — Max 2 MB'}
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 text-xs text-primary font-medium">
+                <Upload size={14} />
+                {isRtl ? 'رفع ملف' : 'Upload File'}
+              </div>
+            </button>
+          )}
+        </section>
+
+
+        {/* ===== 5. OWNER ACCOUNT — who signs in (after the gym exists, before money) ===== */}
+        {!isEditMode && (
+        <section className="mt-6 bg-white rounded-3xl border border-gray-100 shadow-sm p-6 md:p-8">
+          <h2 className="text-lg font-bold text-gray-900 mb-2 flex items-center gap-2">
+            <span className="w-8 h-8 rounded-2xl bg-primary/10 flex items-center justify-center text-primary text-sm font-bold">4</span>
+            {isRtl ? 'حساب مدير الصالة' : 'Gym Manager Account'}
+          </h2>
+          <p className="text-sm text-gray-500 mb-6">
+            {isRtl
+              ? 'ده الحساب اللي هيدخل بيه مدير الصالة على لوحة التحكم — يتعمل بعد ما بيانات الصالة تخلص.'
+              : 'This is the account the gym manager signs in with. It comes after the gym details.'}
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div>
+              <label className={labelCls}>{isRtl ? 'اسم المدير الكامل' : "Manager's Full Name"} *</label>
+              <input
+                type="text"
+                value={form.owner_full_name}
+                onChange={(e) => update('owner_full_name', e.target.value)}
+                placeholder={isRtl ? 'محمد أحمد' : 'John Smith'}
+                className={inputCls}
+                required
+              />
+            </div>
+            <div>
+              <label className={labelCls}>{isRtl ? 'بريد المدير الإلكتروني' : "Manager's Email"} *</label>
+              <input
+                type="email"
+                dir="ltr"
+                value={form.owner_email}
+                onChange={(e) => { setOwnerEmailTouched(true); update('owner_email', e.target.value); }}
+                placeholder={`name@${PLATFORM_ACCOUNT_DOMAIN}`}
+                className={inputCls}
+                required
+              />
+              <p className="mt-1.5 text-xs text-on-surface-variant">
+                {isRtl
+                  ? `اتولّد من اسم الصالة على دومين المنصة (${PLATFORM_ACCOUNT_DOMAIN}) — تقدر تعدّله.`
+                  : `Generated from the gym name on the platform domain (${PLATFORM_ACCOUNT_DOMAIN}) — editable.`}
+              </p>
+            </div>
+            <div>
+              <label className={labelCls}>{isRtl ? 'كلمة المرور المؤقتة' : 'Temporary Password'} *</label>
+              <PasswordField
+                dir="ltr"
+                value={form.owner_password}
+                onChange={(e) => update('owner_password', e.target.value)}
+                placeholder="••••••••"
+                minLength={8}
+                className={inputCls}
+                required
+              />
+            </div>
+          </div>
+        </section>
+        )}
+
+        {/* ===== 6. PLAN & SUBSCRIPTION — what they pay ===== */}
+        <section className="mt-6 bg-white rounded-3xl border border-gray-100 shadow-sm p-6 md:p-8">
+          <h2 className="text-lg font-bold text-gray-900 mb-6 flex items-center gap-2">
+            <span className="w-8 h-8 rounded-2xl bg-primary/10 flex items-center justify-center text-primary text-sm font-bold">5</span>
             {isRtl ? 'إعدادات الباقات والاشتراك والفواتير' : 'SaaS Subscription & Billing Settings'}
           </h2>
 
@@ -609,140 +801,67 @@ export default function CreateGymWizard() {
           )}
         </section>
 
-        {/* ===== 4. LANGUAGE, UNITS, DATE & TIME ===== */}
-        <section className="mt-6 bg-white rounded-3xl border border-gray-100 shadow-sm p-6 md:p-8">
-          <h2 className="text-lg font-bold text-gray-900 mb-6 flex items-center gap-2">
-            <span className="w-8 h-8 rounded-2xl bg-primary/10 flex items-center justify-center text-primary text-sm font-bold">4</span>
-            {isRtl ? 'اللغة والوحدات والتوقيت' : 'Language, Units, Date & Time Settings'}
-          </h2>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        {/* ===== 6. PAYMENT & FIRST INVOICE — the last step, after price is known ===== */}
+        {!isEditMode && (
+        <section className="mt-6 bg-white rounded-3xl border border-gray-100 shadow-sm p-6 md:p-8">
+          <h2 className="text-lg font-bold text-gray-900 mb-2 flex items-center gap-2">
+            <span className="w-8 h-8 rounded-2xl bg-primary/10 flex items-center justify-center text-primary text-sm font-bold">6</span>
+            {isRtl ? 'الدفع والفاتورة' : 'Payment & Invoice'}
+          </h2>
+          <p className="text-sm text-gray-500 mb-6">
+            {isRtl
+              ? 'آخر خطوة: إزاي الصالة دفعت، وإصدار أول فاتورة بعد ما الحساب يتعمل.'
+              : 'Last step: how the gym paid, and issuing the first invoice after the account is created.'}
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
-              <label className={labelCls}>{isRtl ? 'المنطقة الزمنية' : 'Timezone'}</label>
+              <label className={labelCls}>{isRtl ? 'طريقة الدفع' : 'Payment method'}</label>
               <select
-                value={form.timezone}
-                onChange={(e) => update('timezone', e.target.value)}
+                value={paymentMethod}
+                onChange={(e) => setPaymentMethod(e.target.value)}
                 className={selectCls}
               >
-                {TIMEZONES.map((tz) => (
-                  <option key={tz.value} value={tz.value}>{tz.label}</option>
-                ))}
+                <option value="cash">{isRtl ? 'كاش' : 'Cash'}</option>
+                <option value="bank_transfer">{isRtl ? 'تحويل بنكي' : 'Bank transfer'}</option>
+                <option value="fawry">{isRtl ? 'فوري' : 'Fawry'}</option>
+                <option value="card">{isRtl ? 'بطاقة' : 'Card'}</option>
+                <option value="unpaid">{isRtl ? 'لسه ما دفعش (فاتورة معلّقة)' : 'Not paid yet (pending invoice)'}</option>
               </select>
             </div>
             <div>
-              <label className={labelCls}>{isRtl ? 'تنسيق التاريخ' : 'Date Format'}</label>
-              <select
-                value={form.date_format}
-                onChange={(e) => update('date_format', e.target.value)}
-                className={selectCls}
-              >
-                <option value="DD/MM/YYYY">DD / MM / YYYY</option>
-                <option value="MM/DD/YYYY">MM / DD / YYYY</option>
-                <option value="YYYY-MM-DD">YYYY-MM-DD</option>
-              </select>
-            </div>
-            <div>
-              <label className={labelCls}>{isRtl ? 'تنسيق الوقت' : 'Time Format'}</label>
-              <select
-                value={form.time_format}
-                onChange={(e) => update('time_format', e.target.value)}
-                className={selectCls}
-              >
-                <option value="12h">{isRtl ? '12 ساعة (صباحاً/مساءً)' : '12-hour (AM / PM)'}</option>
-                <option value="24h">{isRtl ? '24 ساعة' : '24-hour'}</option>
-              </select>
-            </div>
-            <div>
-              <label className={labelCls}>{isRtl ? 'أول أيام الأسبوع' : 'First Day of Week'}</label>
-              <select
-                value={form.first_day_of_week}
-                onChange={(e) => update('first_day_of_week', e.target.value)}
-                className={selectCls}
-              >
-                <option value="Sunday">{isRtl ? 'الأحد' : 'Sunday'}</option>
-                <option value="Saturday">{isRtl ? 'السبت' : 'Saturday'}</option>
-                <option value="Monday">{isRtl ? 'الاثنين' : 'Monday'}</option>
-              </select>
-            </div>
-            <div>
-              <label className={labelCls}>{isRtl ? 'اللغة الافتراضية' : 'Default Language'}</label>
-              <select
-                value={form.language}
-                onChange={(e) => update('language', e.target.value)}
-                className={selectCls}
-              >
-                <option value="ar">العربية (Arabic)</option>
-                <option value="en">English</option>
-              </select>
-            </div>
-            <div>
-              <label className={labelCls}>{isRtl ? 'نظام الوحدات' : 'Units System'}</label>
-              <select
-                value={form.units_system}
-                onChange={(e) => update('units_system', e.target.value)}
-                className={selectCls}
-              >
-                <option value="metric">{isRtl ? 'متري (كجم / كم)' : 'Metric (kg / km)'}</option>
-                <option value="imperial">{isRtl ? 'إمبراطوري (رطل / ميل)' : 'Imperial (lb / mi)'}</option>
-              </select>
+              <label className={labelCls}>{isRtl ? 'قيمة أول فاتورة' : 'First invoice amount'}</label>
+              <input
+                type="number"
+                min={0}
+                step="0.01"
+                dir="ltr"
+                value={invoiceAmount}
+                onChange={(e) => setInvoiceAmount(e.target.value)}
+                placeholder="0.00"
+                className={inputCls}
+                disabled={!issueInvoice}
+              />
+              <p className="text-xs text-gray-500/60 mt-1.5">
+                {isRtl ? `بعملة الصالة (${form.currency}) — بيتسجل في الفاتورة زي ما هو` : `In the gym currency (${form.currency})`}
+              </p>
             </div>
           </div>
+          <label className="mt-5 flex items-start gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={issueInvoice}
+              onChange={(e) => setIssueInvoice(e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-primary"
+            />
+            <span className="text-sm text-gray-700">
+              {isRtl
+                ? 'أصدر أول فاتورة اشتراك بعد إنشاء الصالة (تظهر في «العقود والفواتير» بحالة معلّقة لحد ما تتحصّل).'
+                : 'Issue the first subscription invoice after the gym is created (appears in Billing as pending).'}
+            </span>
+          </label>
         </section>
-
-        {/* ===== 5. ADD YOUR LOGO ===== */}
-        <section className="mt-6 bg-white rounded-3xl border border-gray-100 shadow-sm p-6 md:p-8">
-          <h2 className="text-lg font-bold text-gray-900 mb-6 flex items-center gap-2">
-            <span className="w-8 h-8 rounded-2xl bg-primary/10 flex items-center justify-center text-primary text-sm font-bold">5</span>
-            {isRtl ? 'أضف شعار صالتك' : 'Add Your Logo'}
-          </h2>
-
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".jpg,.jpeg,.png,.gif,.svg,.webp"
-            onChange={handleLogoSelect}
-            className="hidden"
-          />
-
-          {form.logoPreview ? (
-            <div className="relative inline-block">
-              <img
-                src={form.logoPreview}
-                alt="Logo preview"
-                className="w-40 h-40 object-contain rounded-3xl border border-gray-100 shadow-sm bg-gray-50 p-2"
-              />
-              <button
-                type="button"
-                onClick={removeLogo}
-                className="absolute -top-2 -right-2 w-7 h-7 bg-red-500 text-white rounded-full flex items-center justify-center hover:bg-red-600 transition-colors shadow-md"
-              >
-                <X size={14} />
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="w-full max-w-sm border-2 border-dashed border-gray-100 rounded-2xl p-10 flex flex-col items-center justify-center gap-3 text-gray-500 hover:border-primary hover:bg-primary/5 transition-all cursor-pointer"
-            >
-              <div className="w-14 h-14 rounded-2xl bg-gray-100 flex items-center justify-center">
-                <ImageIcon size={28} className="text-gray-500" />
-              </div>
-              <div className="text-center">
-                <p className="font-semibold text-sm">
-                  {isRtl ? 'اضغط لرفع شعار الصالة' : 'Click to upload gym logo'}
-                </p>
-                <p className="text-xs text-gray-500/50 mt-1">
-                  {isRtl ? 'PNG, JPG, SVG — بحد أقصى 2 ميجا' : 'PNG, JPG, SVG — Max 2 MB'}
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5 text-xs text-primary font-medium">
-                <Upload size={14} />
-                {isRtl ? 'رفع ملف' : 'Upload File'}
-              </div>
-            </button>
-          )}
-        </section>
+        )}
 
         {/* ===== 5. ERROR & SUBMIT ===== */}
         {error && (
