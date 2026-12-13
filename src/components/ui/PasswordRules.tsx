@@ -7,8 +7,9 @@ import { usePasswordPolicy, ruleMet } from '../../hooks/usePasswordPolicy';
  */
 export default function PasswordRules({ value, rtl = true }: { value: string; rtl?: boolean }) {
   const policy = usePasswordPolicy();
+  // بحد أقصى وارتفاع قابل للتمرير: الصندوق كان بيطلع بره الكارت في معالج إنشاء الصالة.
   return (
-    <ul className="mt-2 space-y-1.5 rounded-xl bg-gray-50/80 border border-gray-100 p-3">
+    <ul className="mt-2 space-y-1.5 rounded-xl bg-gray-50/80 border border-gray-100 p-3 max-h-40 overflow-y-auto">
       {policy.rules.map((rule) => {
         const met = ruleMet(rule.id, value);
         return (

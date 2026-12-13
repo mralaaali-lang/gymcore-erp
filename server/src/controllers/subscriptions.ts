@@ -37,7 +37,7 @@ function buildFilters(gym_id: string, req: Request): FilterBits {
   if (sport) clauses.push(`s.sport = ${push(sport)}`);
 
   const duration = req.query.duration as string;
-  if (duration && ['30', '90', '180'].includes(duration)) {
+  if (duration && ['30', '90', '180', '365'].includes(duration)) {
     clauses.push(`o.duration_days = ${push(Number(duration))}`);
   }
 

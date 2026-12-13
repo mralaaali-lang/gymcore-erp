@@ -47,6 +47,7 @@ const DURATION_OPTIONS = [
   { value: '30', ar: 'شهر' },
   { value: '90', ar: '3 شهور' },
   { value: '180', ar: '6 شهور' },
+  { value: '365', ar: 'سنة' },
 ];
 
 // الأعمدة القابلة للترتيب = مرآة حرفية للـwhitelist في السيرفر

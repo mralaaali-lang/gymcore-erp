@@ -732,8 +732,9 @@ export default function CreateGymWizard() {
               </p>
             </div>
             <div>
-              <label className={labelCls}>{isRtl ? 'كلمة المرور المؤقتة' : 'Temporary Password'} *</label>
+              <label htmlFor="owner_password" className={labelCls}>{isRtl ? 'كلمة المرور المؤقتة' : 'Temporary Password'} *</label>
               <PasswordField
+                id="owner_password"
                 dir="ltr"
                 value={form.owner_password}
                 onChange={(e) => update('owner_password', e.target.value)}

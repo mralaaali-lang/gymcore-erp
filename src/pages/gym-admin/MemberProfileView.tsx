@@ -384,26 +384,36 @@ export default function MemberProfileView() {
                     >
                       {pinBusy ? (rtl ? 'جارٍ…' : '…') : (rtl ? 'توليد رمز جديد' : 'Generate new PIN')}
                     </button>
-                    <button
-                      type="button"
-                      disabled={blockBusy}
-                      onClick={() => { setBlockReason(''); setBlockOpen(true); }}
-                      className="text-xs font-semibold text-rose-700 hover:underline disabled:opacity-50 min-h-[32px]"
-                    >
-                      {isBlocked ? (rtl ? 'فك الحظر' : 'Unblock') : (rtl ? 'حظر العضو' : 'Block member')}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={archiveBusy}
-                      onClick={() => { setArchiveReason(''); setArchiveOpen(true); }}
-                      className="text-xs font-semibold text-gray-500 hover:text-gray-700 hover:underline disabled:opacity-50 min-h-[32px]"
-                    >
-                      {rtl ? 'أرشفة العضو' : 'Archive member'}
-                    </button>
                   </div>
                 )
               )}
             </div>
+
+            {/* إجراءات خطيرة في مكانها الخاص — كانت جوه كارت «رمز الدخول» جنب
+                «توليد رمز جديد»، وده مكان غلط لعملية زي الحظر أو الأرشفة. */}
+            {role === 'gym-admin' && (
+              <div className="rounded-2xl border border-rose-100 bg-rose-50/40 px-3 py-2">
+                <p className="text-[11px] font-semibold text-rose-700 mb-1">{rtl ? 'إجراءات خطيرة' : 'Sensitive actions'}</p>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <button
+                    type="button"
+                    disabled={blockBusy}
+                    onClick={() => { setBlockReason(''); setBlockOpen(true); }}
+                    className="text-xs font-semibold text-rose-700 hover:underline disabled:opacity-50 min-h-[32px]"
+                  >
+                    {isBlocked ? (rtl ? 'فك الحظر' : 'Unblock') : (rtl ? 'حظر العضو' : 'Block member')}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={archiveBusy}
+                    onClick={() => { setArchiveReason(''); setArchiveOpen(true); }}
+                    className="text-xs font-semibold text-gray-600 hover:text-gray-800 hover:underline disabled:opacity-50 min-h-[32px]"
+                  >
+                    {rtl ? 'أرشفة العضو' : 'Archive member'}
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* §35ج — كود العضوية الحقيقي: رقم تسلسلي لكل صالة + طباعة بطاقة بـQR */}
             {cardCode ? (
