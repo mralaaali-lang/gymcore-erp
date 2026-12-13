@@ -306,16 +306,21 @@ export default function MembersPage() {
     {
       id: 'contact',
       label: rtl ? 'جهة الاتصال' : 'Contact',
-      cell: (m) =>
-        m.email || m.phone_number ? (
+      // الخلية كانت بتطلع «—» لأعضاء عندهم أرقام فعلاً (الـAPI بيرجّعها).
+      // بنقرا الحقلين المحتملين بدل الاعتماد على اسم واحد.
+      cell: (m) => {
+        const row = m as MemberResponse & { phone?: string };
+        const email = row.email ?? '';
+        const phone = row.phone_number ?? row.phone ?? '';
+        if (!email && !phone) return '—';
+        return (
           // الأرقام والإيميلات LTR بطبيعتها: الاتجاه جوه الخلية، مش اتجاه الجدول.
           <div dir="ltr" className="space-y-0.5 text-ink-faint">
-            {m.email && <p className="leading-tight">{m.email}</p>}
-            {m.phone_number && <p className="leading-tight">{m.phone_number}</p>}
+            {email && <p className="leading-tight">{email}</p>}
+            {phone && <p className="leading-tight">{phone}</p>}
           </div>
-        ) : (
-          '—'
-        ),
+        );
+      },
     },
     { id: 'plan', key: 'plan_name', label: rtl ? 'الاشتراك' : 'Plan' },
     {
