@@ -407,8 +407,8 @@ router.post('/api/subscriptions/freeze', requirePermission('portal.access'), val
 router.get('/api/subscriptions/freeze/request', requirePermission('portal.access'), getMyFreezeRequest);
 // الصالة: قائمة طلبات التجميد + موافقة/رفض (التجميد مابيتنفّذش غير بعد الموافقة)
 router.get('/api/freeze-requests', requirePermission('subscriptions.view'), listFreezeRequests);
-router.post('/api/freeze-requests/:id/approve', requirePermission('subscriptions.manage'), approveFreezeRequest);
-router.post('/api/freeze-requests/:id/reject', requirePermission('subscriptions.manage'), rejectFreezeRequest);
+router.post('/api/freeze-requests/:id/approve', requirePermission('subscriptions.cancel'), approveFreezeRequest);
+router.post('/api/freeze-requests/:id/reject', requirePermission('subscriptions.cancel'), rejectFreezeRequest);
 
 // ====================================================================
 // CRM / LEAD MANAGEMENT

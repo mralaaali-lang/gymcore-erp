@@ -322,7 +322,7 @@ export const approveFreezeRequest = async (req: Request, res: Response): Promise
       [gym_id, staff_user_id ?? null, `Approved freeze request ${id} for member ${row.member_id}: ${row.requested_days} days`, req.ip]
     );
     await auditFromRequest(req, 'الموافقة على تجميد اشتراك', {
-      permission: 'subscriptions.manage',
+      permission: 'subscriptions.cancel',
       details: { request_id: id, member_id: row.member_id, days: row.requested_days },
     });
 
@@ -355,7 +355,7 @@ export const rejectFreezeRequest = async (req: Request, res: Response): Promise<
       [gym_id, staff_user_id ?? null, `Rejected freeze request ${id} for member ${r.rows[0].member_id}`, req.ip]
     );
     await auditFromRequest(req, 'رفض تجميد اشتراك', {
-      permission: 'subscriptions.manage',
+      permission: 'subscriptions.cancel',
       details: { request_id: id, member_id: r.rows[0].member_id, note: note ?? null },
     });
     res.status(200).json({ success: true, data: r.rows[0] });
