@@ -481,8 +481,11 @@ export default function MembersPage() {
             setOrder(picked.desc ? 'desc' : 'asc');
             setPage(1);
           }}
-          onRowClick={(m) => setEditing(m)}
-          rowTitle={() => (rtl ? 'اضغط للتعديل السريع' : 'Click for quick edit')}
+          // الضغط على الصف كان بيفتح «تعديل سريع» بـ6 حقول، والمستخدم لازم يدور
+          // جواه على «فتح الملف الكامل» — سلوك مش متوقع. بقى يفتح الملف الكامل،
+          // والتعديل السريع متاح من جوه الملف (زرار «تعديل»).
+          onRowClick={(m) => navigate(`/admin/members/${m.id}`)}
+          rowTitle={() => (rtl ? 'اضغط لفتح الملف الكامل' : 'Click to open the full profile')}
           // نفس أرضية العرض القديمة (min-w-[880px] + 16px على الموبايل) من غير
           // غلاف .members-table: الصدفة والصندوق المتحرك بقوا ملك المكوّن.
           minWidth="880px"
