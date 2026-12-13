@@ -10,6 +10,7 @@ import PageLoader from '../../components/shared/PageLoader';
 import Card from '../../components/ui/Card';
 import StatusBadge from '../../components/ui/StatusBadge';
 import Icon from '../../components/ui/Icon';
+import { entryMethodLabel } from '../../utils/entryMethod';
 
 export default function Customer360Page() {
   const { language, gymProfile } = useApp();
@@ -187,7 +188,7 @@ export default function Customer360Page() {
           {(member.attendance || []).map((a: any, i: number) => (
             <div key={i} className="flex justify-between items-center py-2 border-b border-gray-100 last:border-0">
               <span className="text-sm text-gray-900">{formatDateTime(a.check_in_time)}</span>
-              <span className="text-xs text-gray-500">{a.entry_method}</span>
+              <span className="text-xs text-gray-500">{entryMethodLabel(a.entry_method, isRtl)}</span>
             </div>
           ))}
         </Section>

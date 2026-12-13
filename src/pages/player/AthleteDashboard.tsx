@@ -7,6 +7,7 @@ import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import StatusBadge from '../../components/ui/StatusBadge';
 import Icon from '../../components/ui/Icon';
+import { entryMethodLabel } from '../../utils/entryMethod';
 
 const statusVariant: Record<string, 'success' | 'warning' | 'error' | 'neutral'> = {
   active: 'success',
@@ -123,7 +124,7 @@ export default function AthleteDashboard() {
                 <p className="text-sm text-gray-900">
                   {formatDate(v.check_in_time)}
                 </p>
-                <p className="text-xs text-gray-500">{v.entry_method}</p>
+                <p className="text-xs text-gray-500">{entryMethodLabel(v.entry_method, isRtl)}</p>
               </div>
               <span className="text-xs text-gray-500">
                 {formatTime(v.check_in_time)}
