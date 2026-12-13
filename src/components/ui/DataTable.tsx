@@ -31,6 +31,11 @@ export interface TableColumn<T> {
   cell?: (row: T, index: number) => ReactNode;
   /** Opt-in: a column is sortable only when the ordering is real. */
   sortable?: boolean;
+  /**
+   * ثبّت العمود على حرف الجدول (يسار في RTL) بخلفية وظل خفيف — للعمود اللي
+   * لازم يفضل في المتناول مهما حصل تمرير أفقي (زي عمود الإجراءات).
+   */
+  sticky?: boolean;
   /** Which direction the first click applies. Defaults to ascending. */
   sortDescFirst?: boolean;
   align?: 'start' | 'center' | 'end';
@@ -260,6 +265,7 @@ export default function DataTable<T>({
                       alignFor(def ?? {}),
                       def?.headerClassName,
                       maxHeight && 'sticky top-0 z-10 bg-muted',
+                      def?.sticky && (isRtl ? 'sticky left-0 z-20 bg-muted shadow-[inset_-1px_0_0_#e5e7eb]' : 'sticky right-0 z-20 bg-muted shadow-[inset_1px_0_0_#e5e7eb]'),
                     )}
                   >
                     {Icon ? (
@@ -326,6 +332,7 @@ export default function DataTable<T>({
                       bodyPad,
                       alignFor(def ?? {}),
                       def?.cellClassName,
+                      def?.sticky && (isRtl ? 'sticky left-0 z-10 bg-white shadow-[inset_-1px_0_0_#e5e7eb]' : 'sticky right-0 z-10 bg-white shadow-[inset_1px_0_0_#e5e7eb]'),
                     )}
                   >
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}

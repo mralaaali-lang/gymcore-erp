@@ -1,3 +1,4 @@
+import DateField from '../../components/ui/DateField';
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/GymBrandContext';
@@ -288,7 +289,7 @@ export default function MemberRegistrationForm() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <Field label={rtl ? 'تاريخ الميلاد' : 'Birth date'}>
-                <input type="date" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} className={inputCls} />
+                <DateField value={birthDate} onChange={(e) => setBirthDate(e.target.value)} className={inputCls} />
               </Field>
               <Field label={rtl ? 'الرقم القومي' : 'National ID'}>
                 <input dir="ltr" value={nationalId} onChange={(e) => setNationalId(e.target.value)} className={inputCls} />
@@ -344,7 +345,7 @@ export default function MemberRegistrationForm() {
                 </select>
               </Field>
               <Field label={rtl ? 'تاريخ البداية' : 'Start date'}>
-                <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} disabled={!offerId} className={`${inputCls} disabled:opacity-50`} />
+                <DateField value={startDate} onChange={(e) => setStartDate(e.target.value)} disabled={!offerId} className={`${inputCls} disabled:opacity-50`} />
               </Field>
               <div>
                 <label className={labelCls}>{rtl ? 'طريقة الدفع' : 'Payment method'}</label>

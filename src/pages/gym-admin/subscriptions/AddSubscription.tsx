@@ -1,3 +1,4 @@
+import DateField from '../../../components/ui/DateField';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, Check, User } from '@phosphor-icons/react';
@@ -274,11 +275,11 @@ export default function AddSubscription({ onClose, initialOfferId, initialSport,
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-xs text-gray-500">{rtl ? 'من' : 'From'}</label>
-                <input type="date" className={inputCls} value={startDate} disabled={startMode === 'queue'} onChange={(e) => setStartDate(e.target.value)} />
+                <DateField className={inputCls} value={startDate} disabled={startMode === 'queue'} onChange={(e) => setStartDate(e.target.value)} />
               </div>
               <div>
                 <label className="text-xs text-gray-500">{rtl ? 'إلى' : 'To'}</label>
-                <input type="date" className={inputCls} value={endDate} disabled={!can('plans.manage')} min={startDate} onChange={(e) => setEndDate(e.target.value)} />
+                <DateField className={inputCls} value={endDate} disabled={!can('plans.manage')} min={startDate} onChange={(e) => setEndDate(e.target.value)} />
               </div>
             </div>
           </div>

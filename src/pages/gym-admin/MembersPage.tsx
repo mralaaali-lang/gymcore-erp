@@ -330,6 +330,7 @@ export default function MembersPage() {
       key: 'actions',
       label: rtl ? 'إجراءات' : 'Actions',
       sortable: false,
+      sticky: true,
       width: '12rem',
       cell: (m) => (
         <div className="flex items-center gap-2 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>

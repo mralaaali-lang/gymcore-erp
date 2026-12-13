@@ -1,3 +1,4 @@
+import DateField from '../../components/ui/DateField';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApp } from '../../context/GymBrandContext';
@@ -643,8 +644,7 @@ function AddDebtModal({
           </div>
           <div>
             <label className="block text-sm font-semibold text-gray-500 mb-1.5">{rtl ? 'تاريخ الاستحقاق' : 'Due date'} *</label>
-            <input
-              type="date"
+            <DateField
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
               required

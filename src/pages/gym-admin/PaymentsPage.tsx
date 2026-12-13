@@ -1,3 +1,4 @@
+import DateField from '../../components/ui/DateField';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApp } from '../../context/GymBrandContext';
@@ -292,8 +293,7 @@ export default function PaymentsPage() {
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex flex-col gap-1">
             <label className="text-xs font-semibold text-gray-500">{rtl ? 'من تاريخ' : 'From date'}</label>
-            <input
-              type="date"
+            <DateField
               value={draftFrom}
               max={draftTo}
               onChange={(e) => setDraftFrom(e.target.value)}
@@ -302,8 +302,7 @@ export default function PaymentsPage() {
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-xs font-semibold text-gray-500">{rtl ? 'إلى تاريخ' : 'To date'}</label>
-            <input
-              type="date"
+            <DateField
               value={draftTo}
               min={draftFrom}
               max={today}

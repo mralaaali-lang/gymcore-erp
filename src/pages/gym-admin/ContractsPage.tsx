@@ -1,3 +1,4 @@
+import DateField from '../../components/ui/DateField';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -212,8 +213,8 @@ export default function ContractsPage() {
             <div className="grid grid-cols-2 gap-3">
               <input value={fType} onChange={(e) => setFType(e.target.value)} className={inputCls} placeholder={rtl ? 'النوع (دائم)' : 'Type'} />
               <input type="number" min={0} value={fSalary} onChange={(e) => setFSalary(e.target.value)} className={inputCls} placeholder={rtl ? 'الراتب *' : 'Salary *'} />
-              <input type="date" value={fFrom} onChange={(e) => setFFrom(e.target.value)} className={inputCls} />
-              <input type="date" value={fTo} onChange={(e) => setFTo(e.target.value)} className={inputCls} />
+              <DateField value={fFrom} onChange={(e) => setFFrom(e.target.value)} className={inputCls} />
+              <DateField value={fTo} onChange={(e) => setFTo(e.target.value)} className={inputCls} />
             </div>
           </div>
         </Modal>
