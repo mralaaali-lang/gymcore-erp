@@ -133,7 +133,11 @@ export default function PhoneCodeLoginScreen({
       if (rememberMe) localStorage.setItem(rememberKey, trimmedPhone);
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { error?: string } } };
-      showToast(t(errorKeyFor(axiosErr?.response?.data?.error, area)), 'error');
+      const serverMsg = axiosErr?.response?.data?.error;
+      // رسالة السيرفر العربي (زي حد المحاولات) بتتعرض زي ما هي — قبل كده
+      // كانت بتتبدّل برسالة عامة فالمستخدم مايعرفش إنه اتقفل ولا امتى.
+      const arabicServerMsg = typeof serverMsg === 'string' && /[\u0600-\u06FF]/.test(serverMsg);
+      showToast(arabicServerMsg ? (serverMsg as string) : t(errorKeyFor(serverMsg, area)), 'error');
     } finally {
       setLoading(false);
     }

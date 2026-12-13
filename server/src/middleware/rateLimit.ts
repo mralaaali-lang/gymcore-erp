@@ -15,7 +15,9 @@ export const authRateLimit = rateLimit({
   max: isDev ? 1000 : 10,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: 'Too many login attempts. Please try again after 15 minutes.' },
+  // الرسالة دي بتوصل للمستخدم في شاشة دخول عربية، فبتتكتب عربي زي باقي
+  // الرسائل. الواجهة بتعرض نص السيرفر العربي زي ما هو (شوف errorKeyFor).
+  message: { error: 'محاولات دخول كتير من نفس الشبكة — استنى ١٥ دقيقة وجرب تاني.' },
 });
 
 export const qrRateLimit = rateLimit({

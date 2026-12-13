@@ -35,7 +35,13 @@ export default function ProtectedRoute({ roles, children }: ProtectedRouteProps)
   }
 
   if (!roles.includes(role)) {
-    const fallback = ROLE_DASHBOARD[role] || '/login';
+    // دور مالوش صلاحية على الشاشة دي بيرجع على بوابته، مش على /login:
+    // مدرب أو استقبال كان بيترمي على شاشة دخول الإدارة بدل بوابة فريق العمل.
+    const ownPortal =
+      role === 'trainer' || role === 'reception' ? '/team-login'
+        : role === 'player' ? '/player-login'
+          : '/login';
+    const fallback = ROLE_DASHBOARD[role] || ownPortal;
     return <Navigate to={fallback} replace />;
   }
 
