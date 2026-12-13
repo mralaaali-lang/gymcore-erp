@@ -1,3 +1,4 @@
+import DateField from '../../components/ui/DateField';
 import { useState } from 'react';
 import { useApp } from '../../context/GymBrandContext';
 import { useToast } from '../../context/ToastContext';
@@ -311,11 +312,11 @@ export default function SubscriptionsReport() {
         <div className="flex items-end gap-3 flex-wrap">
           <label className="flex flex-col gap-1 text-xs font-semibold text-gray-500">
             {rtl ? 'من تاريخ' : 'From date'}
-            <input type="date" value={draft.from} max={draft.to || undefined} onChange={(e) => setDraft((d) => ({ ...d, from: e.target.value }))} className={inputCls} />
+            <DateField value={draft.from} max={draft.to || undefined} onChange={(e) => setDraft((d) => ({ ...d, from: e.target.value }))} className={inputCls} />
           </label>
           <label className="flex flex-col gap-1 text-xs font-semibold text-gray-500">
             {rtl ? 'إلى تاريخ' : 'To date'}
-            <input type="date" value={draft.to} min={draft.from || undefined} max={today} onChange={(e) => setDraft((d) => ({ ...d, to: e.target.value }))} className={inputCls} />
+            <DateField value={draft.to} min={draft.from || undefined} max={today} onChange={(e) => setDraft((d) => ({ ...d, to: e.target.value }))} className={inputCls} />
           </label>
           <button
             onClick={() => { setApplied({ ...draft }); setPage(1); }}

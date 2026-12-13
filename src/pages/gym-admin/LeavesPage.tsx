@@ -1,3 +1,4 @@
+import DateField from '../../components/ui/DateField';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -244,8 +245,8 @@ export default function LeavesPage() {
               <option value="unpaid">{rtl ? 'بدون راتب' : 'Unpaid'}</option>
             </select>
             <div className="grid grid-cols-2 gap-3">
-              <input type="date" value={fFrom} onChange={(e) => setFFrom(e.target.value)} className={inputCls} />
-              <input type="date" value={fTo} onChange={(e) => setFTo(e.target.value)} className={inputCls} />
+              <DateField value={fFrom} onChange={(e) => setFFrom(e.target.value)} className={inputCls} />
+              <DateField value={fTo} onChange={(e) => setFTo(e.target.value)} className={inputCls} />
             </div>
           </div>
         </Modal>

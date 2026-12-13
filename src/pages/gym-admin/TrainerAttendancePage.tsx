@@ -1,3 +1,4 @@
+import DateField from '../../components/ui/DateField';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -206,7 +207,7 @@ export default function TrainerAttendancePage() {
           <div className="flex flex-wrap items-end gap-3">
             <div className="flex flex-col gap-1">
               <label className="text-xs font-semibold text-gray-500">{rtl ? 'التاريخ' : 'Date'}</label>
-              <input type="date" value={draftDate} onChange={(e) => setDraftDate(e.target.value)} className={inputCls} />
+              <DateField value={draftDate} onChange={(e) => setDraftDate(e.target.value)} className={inputCls} />
             </div>
             <div className="flex flex-col gap-1">
               <label className="text-xs font-semibold text-gray-500">{rtl ? 'المدرب' : 'Coach'}</label>

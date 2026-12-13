@@ -1,3 +1,4 @@
+import DateField from '../../components/ui/DateField';
 import { useEffect, useMemo, useState } from 'react';
 import { formatTime } from '../../utils/date';
 import { useQueryClient } from '@tanstack/react-query';
@@ -243,8 +244,7 @@ export default function AttendanceRecords() {
             >
               {rtl ? 'أمس' : 'Yesterday'}
             </button>
-            <input
-              type="date"
+            <DateField
               value={selectedDate}
               max={todayStr}
               onChange={(e) => e.target.value && setSelectedDate(e.target.value)}

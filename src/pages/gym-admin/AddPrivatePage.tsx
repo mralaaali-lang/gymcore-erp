@@ -1,3 +1,4 @@
+import DateField from '../../components/ui/DateField';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -184,12 +185,11 @@ export default function AddPrivatePage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-1">{rtl ? 'تاريخ البداية' : 'Start'}</label>
-                  <input type="date" value={start} onChange={(e) => onStart(e.target.value)} className={inputCls} />
+                  <DateField value={start} onChange={(e) => onStart(e.target.value)} className={inputCls} />
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-1">{rtl ? 'تاريخ النهاية' : 'End'}</label>
-                  <input
-                    type="date"
+                  <DateField
                     value={end}
                     onChange={(e) => { setEnd(e.target.value); setEndTouched(true); }}
                     className={inputCls}

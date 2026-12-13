@@ -1,3 +1,4 @@
+import DateField from '../ui/DateField';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import PasswordField from '../ui/PasswordField';
 import jsQR from 'jsqr';
@@ -167,7 +168,7 @@ function AddMemberForm({ onDone, defaultPlanNote }: { onDone: () => void; defaul
         <input className={inputCls} type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
       </Field>
       <Field label={rtl ? 'تاريخ الميلاد (اختياري)' : 'Birth date (optional)'}>
-        <input className={inputCls} type="date" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} />
+        <DateField className={inputCls} value={birthDate} onChange={(e) => setBirthDate(e.target.value)} />
       </Field>
       <Field label={rtl ? 'الجنس (اختياري)' : 'Gender (optional)'}>
         <select className={inputCls} value={gender} onChange={(e) => setGender(e.target.value)}>

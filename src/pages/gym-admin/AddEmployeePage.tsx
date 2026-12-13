@@ -1,3 +1,4 @@
+import DateField from '../../components/ui/DateField';
 import { useEffect, useState } from 'react';
 import PasswordField from '../../components/ui/PasswordField';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -240,7 +241,7 @@ export default function AddEmployeePage() {
             </div>
             <div>
               <label className={labelCls}>{rtl ? 'تاريخ الميلاد' : 'Birth date'}</label>
-              <input type="date" value={f.birth} onChange={(e) => set('birth', e.target.value)} className={inputCls} />
+              <DateField value={f.birth} onChange={(e) => set('birth', e.target.value)} className={inputCls} />
             </div>
             <div>
               <label className={labelCls}>{rtl ? 'الجنس' : 'Gender'}</label>
@@ -293,7 +294,7 @@ export default function AddEmployeePage() {
             </div>
             <div>
               <label className={labelCls}>{rtl ? 'تاريخ التعيين' : 'Hire date'}</label>
-              <input type="date" value={f.hire} onChange={(e) => set('hire', e.target.value)} className={inputCls} />
+              <DateField value={f.hire} onChange={(e) => set('hire', e.target.value)} className={inputCls} />
             </div>
             <div>
               <label className={labelCls}>{rtl ? 'PIN الحضور الذاتي (4-8 أرقام، اختياري)' : 'Self check-in PIN (4-8 digits, optional)'}</label>

@@ -1,3 +1,4 @@
+import DateField from '../../components/ui/DateField';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -94,7 +95,7 @@ export default function HrAttendancePage() {
             className="min-h-[44px] px-4 rounded-xl bg-white border border-gray-200 text-sm font-bold text-gray-700 hover:bg-gray-50">
             {rtl ? 'اليوم السابق' : 'Prev day'}
           </button>
-          <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)}
+          <DateField value={date} onChange={(e) => e.target.value && setDate(e.target.value)}
             className="h-11 px-3 rounded-xl border border-gray-200 bg-white text-sm outline-none" />
           <button type="button" onClick={() => setDate(localDateStr(new Date()))}
             className="min-h-[44px] px-4 rounded-xl bg-gray-900 text-white text-sm font-bold">

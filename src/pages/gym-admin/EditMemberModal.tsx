@@ -1,3 +1,4 @@
+import DateField from '../../components/ui/DateField';
 import { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
@@ -133,7 +134,7 @@ export default function EditMemberModal({ member, onClose, onSaved }: {
           </div>
           <div>
             <label className={labelCls}>{rtl ? 'تاريخ الميلاد' : 'Birth date'}</label>
-            <input type="date" className={inputCls} value={birth} onChange={(e) => setBirth(e.target.value)} />
+            <DateField className={inputCls} value={birth} onChange={(e) => setBirth(e.target.value)} />
           </div>
         </div>
         <div>

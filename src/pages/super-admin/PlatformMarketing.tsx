@@ -1,3 +1,4 @@
+import DateField from '../../components/ui/DateField';
 import { useState } from 'react';
 import { formatDate } from '../../utils/date';
 import { useApp } from '../../context/GymBrandContext';
@@ -451,12 +452,12 @@ export default function PlatformMarketing() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-gray-500 mb-1.5">{isRtl ? 'تاريخ البدء' : 'Start Date'}</label>
-                  <input type="date" value={campForm.start_date} onChange={(e) => setCampForm(f => ({ ...f, start_date: e.target.value }))}
+                  <DateField value={campForm.start_date} onChange={(e) => setCampForm(f => ({ ...f, start_date: e.target.value }))}
                     className="w-full px-3 py-2 border border-gray-100 rounded-lg" />
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-gray-500 mb-1.5">{isRtl ? 'تاريخ الانتهاء' : 'End Date'}</label>
-                  <input type="date" value={campForm.end_date} onChange={(e) => setCampForm(f => ({ ...f, end_date: e.target.value }))}
+                  <DateField value={campForm.end_date} onChange={(e) => setCampForm(f => ({ ...f, end_date: e.target.value }))}
                     className="w-full px-3 py-2 border border-gray-100 rounded-lg" />
                 </div>
               </div>

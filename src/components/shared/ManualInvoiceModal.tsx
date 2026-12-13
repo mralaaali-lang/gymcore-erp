@@ -1,3 +1,4 @@
+import DateField from '../ui/DateField';
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Receipt, Trash } from '@phosphor-icons/react';
@@ -228,9 +229,8 @@ export default function ManualInvoiceModal({ open, onClose, rtl, gyms, presetGym
         <div className="grid gap-3 sm:grid-cols-3">
           <div>
             <label className={LABEL_CLASS} htmlFor="manual-invoice-from">{t('Period from', 'الفترة من')}</label>
-            <input
+            <DateField
               id="manual-invoice-from"
-              type="date"
               value={periodStart}
               onChange={(event) => setPeriodStart(event.target.value)}
               className={FIELD_CLASS}
@@ -239,9 +239,8 @@ export default function ManualInvoiceModal({ open, onClose, rtl, gyms, presetGym
           </div>
           <div>
             <label className={LABEL_CLASS} htmlFor="manual-invoice-to">{t('Period to', 'الفترة إلى')}</label>
-            <input
+            <DateField
               id="manual-invoice-to"
-              type="date"
               value={periodEnd}
               onChange={(event) => setPeriodEnd(event.target.value)}
               className={FIELD_CLASS}
@@ -250,9 +249,8 @@ export default function ManualInvoiceModal({ open, onClose, rtl, gyms, presetGym
           </div>
           <div>
             <label className={LABEL_CLASS} htmlFor="manual-invoice-due">{t('Due date', 'تاريخ الاستحقاق')}</label>
-            <input
+            <DateField
               id="manual-invoice-due"
-              type="date"
               value={dueDate}
               onChange={(event) => setDueDate(event.target.value)}
               className={FIELD_CLASS}

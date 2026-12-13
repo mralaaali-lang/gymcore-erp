@@ -1,3 +1,4 @@
+import DateField from '../../components/ui/DateField';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -180,8 +181,7 @@ export default function TenantDetail() {
           />
           <label className="block text-xs text-on-surface-variant">
             {t('التعليق ينتهي في (اختياري)', 'Suspension ends on (optional)')}
-            <input
-              type="date"
+            <DateField
               value={until}
               onChange={(e) => setUntil(e.target.value)}
               className="mt-1 w-full h-10 px-3 rounded-lg border border-outline-variant bg-surface text-sm"

@@ -1,4 +1,5 @@
 // ── Tenant Directory — §40: دليل الصالات على حقائق العقود (فلاتر وترقيم من الخادم) ──
+import DateField from '../../components/ui/DateField';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
@@ -658,8 +659,7 @@ export default function TenantDirectory() {
               placeholder={T('e.g. unpaid invoices', 'مثال: فواتير غير مسددة')}
             />
             <label className="mt-3 block text-xs font-semibold text-gray-600">{T('Until (optional)', 'لحد تاريخ (اختياري)')}</label>
-            <input
-              type="date"
+            <DateField
               value={suspendUntil}
               onChange={(e) => setSuspendUntil(e.target.value)}
               className="mt-1 w-full rounded-xl border border-gray-200 p-3 text-sm"

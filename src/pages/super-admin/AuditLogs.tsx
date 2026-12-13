@@ -48,7 +48,7 @@ function JsonBlock({ label, value }: { label: string; value: unknown }) {
 
 /**
  * حقل تاريخ بصيغة ISO ظاهرة دائمًا (`2026-12-12`).
- * المتصفح بيرسم `<input type="date">` بلغة نظام المستخدم — فيطلع mm/dd/yyyy
+ * المتصفح بيرسم `<DateField>` بلغة نظام المستخدم — فيطلع mm/dd/yyyy
  * جوه واجهة عربية. هنا النص الظاهر ISO ثابت، والتقويم متاح من الزرار جنبه.
  */
 function IsoDateField({
@@ -109,9 +109,10 @@ function IsoDateField({
         >
           <CalendarBlank size={15} />
         </button>
+        {/* hidden native picker — needs a real ref, so it stays an input */}
         <input
-          ref={pickerRef}
           type="date"
+          ref={pickerRef}
           tabIndex={-1}
           aria-hidden="true"
           value={value}

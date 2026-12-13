@@ -1,3 +1,4 @@
+import DateField from '../../../components/ui/DateField';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../../../context/ToastContext';
@@ -222,12 +223,12 @@ export default function ContractFormModal({ mode, contract, gyms, plans, isRtl, 
             {mode === 'create' ? (
               <div>
                 <label className={LABEL_CLASS}>{t('Start date', 'تاريخ البداية')}</label>
-                <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={FIELD_CLASS} dir="ltr" />
+                <DateField value={startDate} onChange={(e) => setStartDate(e.target.value)} className={FIELD_CLASS} dir="ltr" />
               </div>
             ) : (
               <div>
                 <label className={LABEL_CLASS}>{t('Renewal date (YYYY-MM-DD)', 'تاريخ التجديد (YYYY-MM-DD)')}</label>
-                <input type="date" value={renewalDate} onChange={(e) => setRenewalDate(e.target.value)} className={FIELD_CLASS} dir="ltr" />
+                <DateField value={renewalDate} onChange={(e) => setRenewalDate(e.target.value)} className={FIELD_CLASS} dir="ltr" />
               </div>
             )}
             <label className="flex items-center gap-3 p-3 rounded-2xl bg-gray-50 border border-gray-100 self-end">

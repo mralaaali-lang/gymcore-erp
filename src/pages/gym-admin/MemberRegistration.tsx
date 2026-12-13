@@ -1,3 +1,4 @@
+import DateField from '../../components/ui/DateField';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/GymBrandContext';
@@ -140,8 +141,7 @@ export default function MemberRegistration() {
                 <label className="block text-sm font-medium text-gray-700 mb-1.5">
                   {rtl ? 'تاريخ الميلاد' : 'Birth Date'}
                 </label>
-                <input
-                  type="date"
+                <DateField
                   name="birthDate"
                   value={form.birthDate}
                   onChange={handleChange}

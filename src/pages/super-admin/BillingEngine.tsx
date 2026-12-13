@@ -1,3 +1,4 @@
+import DateField from '../../components/ui/DateField';
 import { useState } from 'react';
 import { formatDate } from '../../utils/date';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
@@ -1675,13 +1676,13 @@ export default function BillingEngine() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className={LABEL_CLASS}>{t('Valid from', 'صالح من')}</label>
-              <input type="date" value={couponForm.starts_at}
+              <DateField value={couponForm.starts_at}
                 onChange={(e) => patchCouponForm({ starts_at: e.target.value })}
                 className={FIELD_CLASS} dir="ltr" />
             </div>
             <div>
               <label className={LABEL_CLASS}>{t('Valid until', 'صالح حتى')}</label>
-              <input type="date" value={couponForm.expires_at}
+              <DateField value={couponForm.expires_at}
                 onChange={(e) => patchCouponForm({ expires_at: e.target.value })}
                 className={FIELD_CLASS} dir="ltr" />
             </div>
@@ -2026,7 +2027,7 @@ export default function BillingEngine() {
           )}
           <div>
             <label className={LABEL_CLASS}>{t('Expires (optional)', 'تاريخ الانتهاء (اختياري)')}</label>
-            <input type="date" value={grantExpires} onChange={(e) => setGrantExpires(e.target.value)} className={FIELD_CLASS} dir="ltr" />
+            <DateField value={grantExpires} onChange={(e) => setGrantExpires(e.target.value)} className={FIELD_CLASS} dir="ltr" />
           </div>
           <div>
             <label className={LABEL_CLASS}>{t('Notes', 'ملاحظة')}</label>

@@ -1,3 +1,4 @@
+import DateField from '../../components/ui/DateField';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApp } from '../../context/GymBrandContext';
@@ -128,7 +129,7 @@ export default function TrainerProgress() {
         >
           <div>
             <label className="block text-sm font-semibold text-gray-500 mb-1.5">{isRtl ? 'التاريخ' : 'Date'}</label>
-            <input type="date" value={form.log_date} max={todayIso()}
+            <DateField value={form.log_date} max={todayIso()}
               onChange={(e) => setForm(f => ({ ...f, log_date: e.target.value }))}
               className="w-full min-h-[48px] px-3 py-2 text-base border border-gray-200 rounded-xl" />
           </div>

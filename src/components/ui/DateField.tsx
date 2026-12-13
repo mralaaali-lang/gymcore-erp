@@ -4,7 +4,7 @@ import type { ChangeEvent, InputHTMLAttributes } from 'react';
 /**
  * DateField — خانة تاريخ بتتقرا **يوم/شهر/سنة**.
  *
- * `<input type="date">` بيعرض التاريخ بصيغة المتصفح (mm/dd/yyyy في الإنجليزي)،
+ * `<input>` بيعرض التاريخ بصيغة المتصفح (mm/dd/yyyy في الإنجليزي)،
  * ومينفعش تتغير. الحقل ده بيعرض ويكتب dd/mm/yyyy، وبيبلّغ الأب بقيمة ISO
  * (`YYYY-MM-DD`) زي ما كل الشاشات بتتعامل معاها — فالسيرفر مش بيتغير.
  */

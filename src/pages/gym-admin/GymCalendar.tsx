@@ -1,3 +1,4 @@
+import DateField from '../../components/ui/DateField';
 import { useState, useMemo } from 'react';
 import { formatDate } from '../../utils/date';
 import { useApp } from '../../context/GymBrandContext';
@@ -356,7 +357,7 @@ function ClassModal({ open, editing, defaultDateKey, coaches, rtl, onClose }: Cl
           </div>
           <div>
             <label className={labelClass}>{rtl ? 'التاريخ' : 'Date'}</label>
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputClass} />
+            <DateField value={date} onChange={(e) => setDate(e.target.value)} className={inputClass} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>

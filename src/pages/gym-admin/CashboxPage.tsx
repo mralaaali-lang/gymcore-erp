@@ -1,4 +1,5 @@
-﻿import { useMemo, useState } from 'react';
+﻿import DateField from '../../components/ui/DateField';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApp } from '../../context/GymBrandContext';
@@ -206,8 +207,7 @@ export default function CashboxPage() {
       <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-4 flex items-center gap-3 flex-wrap">
         <label className="flex items-center gap-2 text-sm font-semibold text-gray-700">
           {rtl ? 'اختر التاريخ:' : 'Pick a date:'}
-          <input
-            type="date"
+          <DateField
             value={selectedDate}
             max={today}
             onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
@@ -605,10 +605,10 @@ function SearchModal({ onClose, currency, rtl }: {
       <div className="space-y-4">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
           <label className="block text-xs font-semibold text-gray-500">{rtl ? 'من' : 'From'}
-            <input type="date" value={from} max={today} onChange={(e) => setFrom(e.target.value)} className="mt-1 w-full h-11 px-2 rounded-xl border border-gray-200 text-sm" />
+            <DateField value={from} max={today} onChange={(e) => setFrom(e.target.value)} className="mt-1 w-full h-11 px-2 rounded-xl border border-gray-200 text-sm" />
           </label>
           <label className="block text-xs font-semibold text-gray-500">{rtl ? 'إلى' : 'To'}
-            <input type="date" value={to} max={today} onChange={(e) => setTo(e.target.value)} className="mt-1 w-full h-11 px-2 rounded-xl border border-gray-200 text-sm" />
+            <DateField value={to} max={today} onChange={(e) => setTo(e.target.value)} className="mt-1 w-full h-11 px-2 rounded-xl border border-gray-200 text-sm" />
           </label>
           <label className="block text-xs font-semibold text-gray-500 col-span-2">{rtl ? 'النوع' : 'Type'}
             <select value={type} onChange={(e) => setType(e.target.value)} className="mt-1 w-full h-11 px-2 rounded-xl border border-gray-200 text-sm bg-white">

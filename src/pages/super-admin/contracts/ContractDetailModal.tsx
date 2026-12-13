@@ -1,3 +1,4 @@
+import DateField from '../../../components/ui/DateField';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowsClockwise as RefreshCw, Receipt, Prohibit as Ban, Pencil, Plus, CheckCircle as CheckCircle2 } from '@phosphor-icons/react';
@@ -277,7 +278,7 @@ export default function ContractDetailModal({ contractId, isRtl, t, onClose, onE
                       </div>
                       <div>
                         <label className={LABEL_CLASS}>{t('Expires (optional)', 'انتهاء (اختياري)')}</label>
-                        <input type="date" min={todayIso()} value={itemExpires} onChange={(e) => setItemExpires(e.target.value)} className={FIELD_CLASS} dir="ltr" />
+                        <DateField min={todayIso()} value={itemExpires} onChange={(e) => setItemExpires(e.target.value)} className={FIELD_CLASS} dir="ltr" />
                       </div>
                       <button onClick={() => { setActionError(null); if (itemAddonId) addItemMut.mutate(); }} disabled={!itemAddonId || addItemMut.isPending} className={`${BTN_PRIMARY} col-span-2 sm:col-span-1`}>
                         {addItemMut.isPending ? t('Adding...', 'جارٍ الإضافة...') : t('Add', 'إضافة')}

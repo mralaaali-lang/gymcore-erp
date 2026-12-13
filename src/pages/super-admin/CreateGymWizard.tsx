@@ -1,4 +1,5 @@
-﻿import { useState, useRef, useEffect } from 'react';
+﻿import DateField from '../../components/ui/DateField';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useApp } from '../../context/GymBrandContext';
@@ -805,8 +806,7 @@ export default function CreateGymWizard() {
             {/* Subscription Expiry Date */}
             <div>
               <label className={labelCls}>{isRtl ? 'تاريخ انتهاء الاشتراك' : 'Subscription Expiry Date'}</label>
-              <input
-                type="date"
+              <DateField
                 value={form.subscription_expires_at}
                 onChange={(e) => update('subscription_expires_at', e.target.value)}
                 className={inputCls}

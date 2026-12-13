@@ -1,4 +1,5 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+﻿import DateField from '../../components/ui/DateField';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { formatDateTime } from '../../utils/date';
@@ -272,12 +273,12 @@ export default function CashboxShiftsPage() {
           <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-4 flex items-end gap-3 flex-wrap">
             <label className="flex flex-col gap-1 text-xs font-semibold text-gray-500">
               {rtl ? 'من تاريخ' : 'From'}
-              <input type="date" value={draftFrom} max={draftTo} onChange={(e) => setDraftFrom(e.target.value)}
+              <DateField value={draftFrom} max={draftTo} onChange={(e) => setDraftFrom(e.target.value)}
                 className="h-11 min-w-[150px] px-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-900 focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 outline-none" />
             </label>
             <label className="flex flex-col gap-1 text-xs font-semibold text-gray-500">
               {rtl ? 'إلى تاريخ' : 'To'}
-              <input type="date" value={draftTo} min={draftFrom} max={today} onChange={(e) => setDraftTo(e.target.value)}
+              <DateField value={draftTo} min={draftFrom} max={today} onChange={(e) => setDraftTo(e.target.value)}
                 className="h-11 min-w-[150px] px-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-900 focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 outline-none" />
             </label>
             <label className="flex flex-col gap-1 text-xs font-semibold text-gray-500">

@@ -1,3 +1,4 @@
+import DateField from '../../components/ui/DateField';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../context/GymBrandContext';
@@ -66,11 +67,11 @@ export default function EmployeeSales() {
       <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-4 flex items-end gap-3 flex-wrap">
         <label className="flex flex-col gap-1 text-xs font-semibold text-gray-500">
           {rtl ? 'من تاريخ' : 'From date'}
-          <input type="date" value={draftFrom} max={draftTo} onChange={(e) => setDraftFrom(e.target.value)} className={inputCls} />
+          <DateField value={draftFrom} max={draftTo} onChange={(e) => setDraftFrom(e.target.value)} className={inputCls} />
         </label>
         <label className="flex flex-col gap-1 text-xs font-semibold text-gray-500">
           {rtl ? 'إلى تاريخ' : 'To date'}
-          <input type="date" value={draftTo} min={draftFrom} max={today} onChange={(e) => setDraftTo(e.target.value)} className={inputCls} />
+          <DateField value={draftTo} min={draftFrom} max={today} onChange={(e) => setDraftTo(e.target.value)} className={inputCls} />
         </label>
         <button
           onClick={() => setApplied({ from: draftFrom, to: draftTo })}

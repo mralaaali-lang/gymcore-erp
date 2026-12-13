@@ -1,3 +1,4 @@
+import DateField from '../../components/ui/DateField';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -123,7 +124,7 @@ export default function TrainerCheckInPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-1">{rtl ? 'التاريخ' : 'Date'}</label>
-                  <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} />
+                  <DateField value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} />
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-1">{rtl ? 'الوقت' : 'Time'}</label>
