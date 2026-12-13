@@ -370,13 +370,24 @@ export default function AdminLoginPage() {
 
             {/* ═══ FOOTER ═══ */}
             <motion.div className="mt-7 pt-5 border-t border-white/5 flex items-center justify-between" {...rise(0.5)}>
-              <Link
-                to="/team-login"
-                className="group inline-flex items-center gap-1.5 text-xs text-white/40 hover:text-white/70 transition-colors"
-              >
-                <Users size={14} className="transition-transform duration-200 group-hover:-translate-x-0.5" />
-                {t('auth.teamLinkFromAdmin')}
-              </Link>
+              {/* رابطين مش واحد: بوابة الفريق + بوابة الأعضاء — العضو اللي يفتح /login
+                  كان مش لاقي طريقه لبوابة الأعضاء غير لو كتب الرابط بنفسه. */}
+              <div className="flex flex-col items-start gap-2">
+                <Link
+                  to="/team-login"
+                  className="group inline-flex items-center gap-1.5 text-xs text-white/40 hover:text-white/70 transition-colors"
+                >
+                  <Users size={14} className="transition-transform duration-200 group-hover:-translate-x-0.5" />
+                  {t('auth.teamLinkFromAdmin')}
+                </Link>
+                <Link
+                  to="/player-login"
+                  className="group inline-flex items-center gap-1.5 text-xs text-white/40 hover:text-white/70 transition-colors"
+                >
+                  <Users size={14} className="transition-transform duration-200 group-hover:-translate-x-0.5" />
+                  {isRtl ? 'عضو في الصالة؟ ادخل من بوابة الأعضاء' : 'A gym member? Open the member portal'}
+                </Link>
+              </div>
               <button
                 onClick={() => setLanguage(isRtl ? 'en' : 'ar')}
                 className="text-xs text-white/30 hover:text-auth-accent/70 transition-colors"

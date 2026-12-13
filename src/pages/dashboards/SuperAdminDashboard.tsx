@@ -110,7 +110,11 @@ export default function SuperAdminDashboard() {
     onError: () => showToast(t('Operation failed', 'فشل التنفيذ'), 'error'),
   });
 
-  const onboardingIncomplete = onboardingRes?.data && !onboardingRes.data.onboarding_complete;
+  // البانر كان بيفضل ظاهر والنسبة 4/4 مكتملة (السيرفر بيقلب العلم عند «إنهاء» بس).
+  // لو فيه صالة ومشرف فعلاً، الإعداد مش ناقص — فما نعرضش البانر.
+  const onboardingIncomplete = !!onboardingRes?.data
+    && !onboardingRes.data.onboarding_complete
+    && !(onboardingRes.data.gym_count > 0 && onboardingRes.data.admin_count > 0);
 
   // ── MRR حسب العملة (كل سطر عملة حقيقية من platform_contracts) ──
   const mrrRows = ov?.billing.mrr_by_currency ?? [];

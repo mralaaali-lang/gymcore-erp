@@ -318,7 +318,7 @@ export default function FinancialReport() {
                 type="bar"
                 height={280}
                 palette={['positive', 'negative']}
-                categories={data.daily.map((d) => d.date.slice(5))}
+                categories={data.daily.map((d) => `${d.date.slice(8)}/${d.date.slice(5, 7)}`)}
                 series={[
                   { name: rtl ? 'الإيرادات' : 'Revenue', data: data.daily.map((d) => d.revenue) },
                   { name: rtl ? 'المصروفات' : 'Expenses', data: data.daily.map((d) => d.expenses) },
