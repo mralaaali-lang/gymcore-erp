@@ -195,9 +195,17 @@ export default function GymHandover() {
     }
   };
 
+  // الدومين اللي بنوعد بيه لازم يكون دومين شغّال فعلاً. السبادومين
+  // `<name>.gymcore.app` مش مستضاف، فالتسليم بقى يستخدم دومين الصالة المخصص
+  // لو موجود، وإلا عنوان التطبيق الحقيقي.
+  const appOrigin = typeof window !== 'undefined' ? window.location.origin : '';
+  const gymHomeUrl = gym?.custom_domain
+    ? gym.custom_domain.replace(/\/+$/, '')
+    : appOrigin;
+
   const handleCopySubdomain = async () => {
-    if (!gym?.subdomain) return;
-    const domain = `${gym.subdomain}.gymcore.app`;
+    if (!gymHomeUrl) return;
+    const domain = gymHomeUrl;
     if (await copyToClipboard(domain, 'تم النسخ', 'Copied!')) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
@@ -207,7 +215,7 @@ export default function GymHandover() {
   /** عنوان الكونسول الحقيقي: الدومين المخصص لو موجود، وإلا السبادومين — و`/login`
    *  بتappend على الاتنين بعد إزالة الشرطة المائلة الزايدة، عشان الرابط يوصل
    *  لشاشة الدخول مباشرة بدل صفحة نائبة. */
-  const consoleUrl = `${(gym?.custom_domain || `https://${gym?.subdomain ?? 'gym'}.gymcore.app`).replace(/\/+$/, '')}/login`;
+  const consoleUrl = `${gymHomeUrl.replace(/\/+$/, '')}/login`;
 
   /** §69 — بطاقة التسليم: كل اللي المدير يحتاجه ليدخل، في نص واحد ينسخه.
    *  الباسورد مش هنا عمدًا: السيرفر بيخزّن hash فقط (bcrypt cost 12) فمفيش
@@ -311,7 +319,7 @@ export default function GymHandover() {
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-white/70">
                 <span className="flex items-center gap-1.5 font-mono" dir="ltr">
                   <Globe size={14} />
-                  {gym.subdomain}.gymcore.app
+                  {gymHomeUrl.replace(/^https?:\/\//, '')}
                 </span>
                 <span className="flex items-center gap-1.5">
                   <MapPin size={14} />
@@ -569,7 +577,7 @@ export default function GymHandover() {
                   {t('نسخ رابط الصالة', 'Copy Gym Link')}
                 </p>
                 <p className="text-xs text-gray-500/60 mt-1">
-                  {gym.subdomain}.gymcore.app
+                  {gymHomeUrl.replace(/^https?:\/\//, '')}
                 </p>
               </div>
             </button>
