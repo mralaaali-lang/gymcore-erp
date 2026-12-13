@@ -83,7 +83,10 @@ export const listMembers = async (req: Request, res: Response): Promise<void> =>
   const dir = (req.query.order as string) === 'asc' ? 'ASC' : 'DESC';
 
   try {
-    let whereClause = 'WHERE m.gym_id = $1';
+    // العضو المؤرشف مايظهرش في أي قائمة: قائمة المدير، شاشات المدرب
+    // والاستقبال، واختيار العضو في الحجز كلهم بيقروا من هنا. الفلتر كان ناقص
+    // هنا بالظبط، فالعضو كان بيفضل ظاهر بعد الأرشفة.
+    let whereClause = 'WHERE m.gym_id = $1 AND m.deleted_at IS NULL';
     const params: unknown[] = [gym_id];
 
     if (search) {

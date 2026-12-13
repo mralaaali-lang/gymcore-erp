@@ -304,6 +304,22 @@ export default function MembersPage() {
       value: (m) => Number(m.visit_count ?? 0),
       cell: (m) => (m.visit_count != null ? Number(m.visit_count) : '—'),
     },
+    // أرشفة من القائمة نفسها: بتفتح ملف العضو على نافذة الأرشفة (سبب + تأكيد)
+    // عشان يبقى فيه مكان واحد للحقيقة ومفيش نافذة مكرّرة.
+    {
+      key: 'archive',
+      label: rtl ? 'أرشفة' : 'Archive',
+      sortable: false,
+      cell: (m) => (
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); navigate(`/admin/members/${m.id}?archive=1`); }}
+          className="text-xs font-semibold text-gray-500 hover:text-gray-800 hover:underline min-h-[32px] px-2"
+        >
+          {rtl ? 'أرشفة' : 'Archive'}
+        </button>
+      ),
+    },
   ];
 
   // §34ح — the old six-tab strip (المشتركين/الحضور/الباقات/المحتوى/النمو/
