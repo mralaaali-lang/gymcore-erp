@@ -68,6 +68,27 @@ export default function MembersPage() {
   const [editing, setEditing] = useState<MemberResponse | null>(null);
   const [showImport, setShowImport] = useState(false);
   const [showCodes, setShowCodes] = useState(false);
+  // أعمدة اختيارية: «آخر زيارة» و«الزيارات» و«العمر» — مهمة لصاحب الصالة بس
+  // بتضيّق الجدول. الافتراضي مفتوح على الشاشات الواسعة ومقفول على الضيقة،
+  // والاختيار بيتحفظ للمستخدم.
+  type OptionalCol = 'age' | 'last_visit' | 'visits';
+  const COLS_KEY = 'gymcore.members.optionalCols';
+  const [optionalCols, setOptionalCols] = useState<Record<OptionalCol, boolean>>(() => {
+    try {
+      const saved = localStorage.getItem(COLS_KEY);
+      if (saved) return JSON.parse(saved) as Record<OptionalCol, boolean>;
+    } catch { /* ignore */ }
+    const wide = typeof window !== 'undefined' && window.innerWidth >= 1536;
+    return { age: wide, last_visit: wide, visits: wide };
+  });
+  const toggleOptionalCol = (k: OptionalCol) => {
+    setOptionalCols((prev) => {
+      const next = { ...prev, [k]: !prev[k] };
+      try { localStorage.setItem(COLS_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
+  };
+
   const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
@@ -198,6 +219,30 @@ export default function MembersPage() {
   const isEndingSoon = (m: MemberResponse, endDays: number | null): boolean =>
     m.subscription_status === 'active' && endDays !== null && endDays <= 7;
 
+  const optionalColumnDefs: Record<OptionalCol, TableColumn<MemberResponse>> = {
+    age: {
+      id: 'age',
+      label: rtl ? 'العمر / تاريخ الميلاد' : 'Age / DOB',
+      cell: (m) => (m.birth_date ? formatDate(m.birth_date) : '—'),
+    },
+    last_visit: {
+      id: 'last_visit',
+      label: rtl ? 'آخر زيارة' : 'Last visit',
+      sortable: true,
+      sortDescFirst: true,
+      cell: (m) => (m.last_checkin ? formatDate(m.last_checkin) : '—'),
+    },
+    visits: {
+      id: 'visits',
+      label: rtl ? 'الزيارات' : 'Visits',
+      sortable: true,
+      sortDescFirst: true,
+      numeric: true,
+      value: (m) => Number(m.visit_count ?? 0),
+      cell: (m) => (m.visit_count != null ? Number(m.visit_count) : '—'),
+    },
+  };
+
   const columns: TableColumn<MemberResponse>[] = [
     {
       id: '__n',
@@ -275,6 +320,9 @@ export default function MembersPage() {
         );
       },
     },
+    ...(Object.keys(optionalColumnDefs) as OptionalCol[])
+      .filter((k) => optionalCols[k])
+      .map((k) => optionalColumnDefs[k]),
     // عمود إجراءات صريح: عرض الملف · تعديل سريع · تجديد · (⋯ أرشفة).
     // الأرشفة مش زرار جنب التعديل — عملية مدمّرة في قائمة منفصلة عشان
     // ما تتضغطش بالغلط.
@@ -410,6 +458,29 @@ export default function MembersPage() {
             </button>
             {/* The cut-over: 2 463 of the members here still have no login code.
                 Opens the chunked generator (and its one-time CSV). */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className="flex items-center gap-1.5 h-10 px-3 border rounded-lg text-label-sm transition-colors bg-surface-container-low text-on-surface-variant border-outline-variant hover:bg-surface-container-high"
+                >
+                  <Icon name="view_column" size={18} />
+                  <span>{rtl ? 'الأعمدة' : 'Columns'}</span>
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start">
+                {([
+                  ['last_visit', rtl ? 'آخر زيارة' : 'Last visit'],
+                  ['visits', rtl ? 'الزيارات' : 'Visits'],
+                  ['age', rtl ? 'العمر / تاريخ الميلاد' : 'Age / DOB'],
+                ] as [OptionalCol, string][]).map(([key, label]) => (
+                  <DropdownMenuItem key={key} onSelect={(e) => { e.preventDefault(); toggleOptionalCol(key); }}>
+                    <span className="w-4 inline-block">{optionalCols[key] ? '✓' : ''}</span>
+                    {label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
             <button
               type="button"
               onClick={() => setShowCodes(true)}
