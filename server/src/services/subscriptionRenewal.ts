@@ -75,10 +75,10 @@ export async function extendSubscriptionForPaidInvoice(
 
   await client.query(`UPDATE platform_contracts SET renewal_date = $2, updated_at = now() WHERE id = $1`, [c.id, next]);
   await client.query(
+    // مفيش عمود updated_at على gyms — كتابته كانت بتفشل العملية كلها.
     `UPDATE gyms
         SET subscription_expires_at = $2::date,
-            subscription_status = 'active',
-            updated_at = now()
+            subscription_status = 'active'
       WHERE id = $1`,
     [c.gym_id, next]
   );
