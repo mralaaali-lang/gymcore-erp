@@ -17,6 +17,7 @@ import billingEngineRoutes from './routes/billing.routes';
 import cookieParser from 'cookie-parser';
 import { testConnection } from './config/database';
 import { runMigrations } from './config/migrate';
+import { serveUpload, importLegacyUploads } from './services/imageStore';
 import { scheduleDailyCron } from './cron/subscriptionCleanup';
 import { scheduleSubscriptionEnforcement } from './cron/subscriptionEnforcement';
 import { scheduleAutoBackups } from './cron/autoBackup';
@@ -125,7 +126,8 @@ app.use('/admin', adminRoutes);
 app.use('/platform', platformRoutes);
 app.use('/platform/billing-engine', billingEngineRoutes);
 
-// Serve uploaded files (gym logos etc.)
+// الصور من القاعدة أولًا (/uploads/:id) — والـstatic باقي كاحتياط للملفات القديمة.
+app.get('/uploads/:id', serveUpload);
 app.use('/uploads', express.static('uploads', { maxAge: '30d' }));
 
 // Health check (overrides the simple one in routes)
@@ -164,6 +166,7 @@ async function start() {
   }
 
   await runMigrations();
+  await importLegacyUploads();
 
   // Optional demo data (staging only): one gym + manager + 20 members with
   // subscriptions, and the first platform super admin when none exists.

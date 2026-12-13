@@ -115,6 +115,18 @@ const inputClass =
   'w-full px-4 py-2.5 border border-gray-200 rounded-2xl bg-white text-base text-gray-900 shadow-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 placeholder:text-gray-400';
 const labelClass = 'block text-sm font-medium text-gray-700 mb-1.5';
 
+// أيام التكرار (getDay(): 0=الأحد … 6=السبت)
+const DAY_CHOICES = [
+  { idx: 6, ar: 'السبت', en: 'Sat' },
+  { idx: 0, ar: 'الأحد', en: 'Sun' },
+  { idx: 1, ar: 'الإثنين', en: 'Mon' },
+  { idx: 2, ar: 'الثلاثاء', en: 'Tue' },
+  { idx: 3, ar: 'الأربعاء', en: 'Wed' },
+  { idx: 4, ar: 'الخميس', en: 'Thu' },
+  { idx: 5, ar: 'الجمعة', en: 'Fri' },
+];
+const shortDate = (key: string) => key.split('-').reverse().join('/');
+
 interface ClassModalProps {
   open: boolean;
   editing: GymClassData | null;
@@ -135,6 +147,9 @@ function ClassModal({ open, editing, defaultDateKey, coaches, rtl, onClose }: Cl
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
   const [capacity, setCapacity] = useState('10');
+  // التكرار: أيام الأسبوع المختارة + عدد الأسابيع (0 أيام = حصة واحدة في التاريخ المحدد)
+  const [days, setDays] = useState<number[]>([]);
+  const [weeks, setWeeks] = useState('1');
   const [confirmDelete, setConfirmDelete] = useState(false);
   // نعيد ضبط الحقول عند كل فتح بمطابقة مفتاح الغرض:
   const [seedKey, setSeedKey] = useState('');
@@ -149,20 +164,76 @@ function ClassModal({ open, editing, defaultDateKey, coaches, rtl, onClose }: Cl
     setStartTime(editing ? toTimeLabel(editing.start_time) : '18:00');
     setEndTime(editing ? toTimeLabel(editing.end_time) : '19:00');
     setCapacity(String(editing?.capacity ?? 10));
+    setDays([]);
+    setWeeks('1');
     setConfirmDelete(false);
   }
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['gym-classes'] });
 
   const saveMutation = useMutation({
-    mutationFn: (payload: { title: string; coach_id: string; capacity: number; start_time: string; end_time: string }) =>
-      editing ? updateGymClass(editing.id, payload) : createGymClass(payload),
-    onSuccess: () => {
-      showToast(editing ? (rtl ? 'تم تعديل الحصة' : 'Class updated') : (rtl ? 'تمت إضافة الحصة' : 'Class added'), 'success');
+    mutationFn: async (payload: { title: string; coach_id: string; capacity: number; start_time: string; end_time: string; dates?: string[] }) => {
+      const { dates, ...base } = payload;
+      if (editing) {
+        await updateGymClass(editing.id, base);
+        return { created: 1 };
+      }
+      const list = dates && dates.length ? dates : [localDateKey(new Date(base.start_time))];
+      // منع التعارض: نفس المدرب، نفس اليوم، ووقت متداخل مع حصة موجودة غير ملغاة
+      const existing = (await listGymClasses(list[0], list[list.length - 1])).data;
+      for (const d of list) {
+        const s = new Date(`${d}T${startTime}:00`).getTime();
+        const e = new Date(`${d}T${endTime}:00`).getTime();
+        const clash = existing.find((x) =>
+          x.coach_id === base.coach_id && !x.is_cancelled &&
+          new Date(x.start_time).getTime() < e && new Date(x.end_time).getTime() > s);
+        if (clash) throw Object.assign(new Error('CONFLICT'), { conflictDate: d, conflictTitle: clash.title });
+      }
+      let created = 0;
+      for (const d of list) {
+        try {
+          await createGymClass({
+            ...base,
+            start_time: new Date(`${d}T${startTime}:00`).toISOString(),
+            end_time: new Date(`${d}T${endTime}:00`).toISOString(),
+          });
+          created += 1;
+        } catch (err) {
+          throw Object.assign(new Error('PARTIAL'), { partial: created, cause: err });
+        }
+      }
+      return { created };
+    },
+    onSuccess: (res) => {
+      const n = res.created;
+      showToast(
+        editing
+          ? (rtl ? 'تم تعديل الحصة' : 'Class updated')
+          : n > 1
+            ? (rtl ? `تمت إضافة ${n} حصة` : `${n} classes added`)
+            : (rtl ? 'تمت إضافة الحصة' : 'Class added'),
+        'success',
+      );
       invalidate();
       onClose();
     },
-    onError: (err) => showToast(classErrorMessage(err, rtl), 'error'),
+    onError: (err) => {
+      const e = err as { message?: string; conflictDate?: string; conflictTitle?: string; partial?: number; cause?: unknown };
+      if (e?.message === 'CONFLICT') {
+        showToast(rtl
+          ? `فيه حصة لنفس المدرب في ${e.conflictDate} (${e.conflictTitle}) — غيّر الوقت أو الأيام`
+          : `Coach already has a class on ${e.conflictDate}`, 'error');
+        return;
+      }
+      if (e?.message === 'PARTIAL') {
+        invalidate();
+        showToast(rtl
+          ? `اتضافت ${e.partial ?? 0} حصة وبعدها فشل: ${classErrorMessage(e.cause, rtl)}`
+          : `Added ${e.partial ?? 0} then failed`, 'error');
+        return;
+      }
+      showToast(classErrorMessage(err, rtl), 'error');
+    },
   });
 
   const cancelMutation = useMutation({
@@ -187,6 +258,20 @@ function ClassModal({ open, editing, defaultDateKey, coaches, rtl, onClose }: Cl
 
   if (!open) return null;
 
+  // معاينة تواريخ التكرار: من تاريخ البداية لحد آخر يوم في عدد الأسابيع، بس الأيام المختارة.
+  const weeksNum = Math.max(1, Math.min(52, parseInt(weeks, 10) || 1));
+  const recurrenceDates = (() => {
+    if (editing || days.length === 0 || !date) return [] as string[];
+    const out: string[] = [];
+    const cursor = new Date(`${date}T00:00:00`);
+    const horizon = new Date(cursor);
+    horizon.setDate(horizon.getDate() + weeksNum * 7);
+    for (; cursor < horizon; cursor.setDate(cursor.getDate() + 1)) {
+      if (days.includes(cursor.getDay())) out.push(localDateKey(cursor));
+    }
+    return out;
+  })();
+
   const handleSave = () => {
     const cap = parseInt(capacity, 10);
     if (title.trim().length < 2) { showToast(rtl ? 'أدخل اسم الحصة' : 'Class title is required', 'warning'); return; }
@@ -194,6 +279,10 @@ function ClassModal({ open, editing, defaultDateKey, coaches, rtl, onClose }: Cl
     if (!date || !startTime || !endTime) { showToast(rtl ? 'التاريخ والوقت مطلوبان' : 'Date and times are required', 'warning'); return; }
     if (endTime <= startTime) { showToast(rtl ? 'وقت النهاية يجب أن يكون بعد البداية' : 'End time must be after start', 'warning'); return; }
     if (!cap || cap < 1) { showToast(rtl ? 'السعة غير صحيحة' : 'Invalid capacity', 'warning'); return; }
+    if (!editing && days.length > 0 && recurrenceDates.length === 0) {
+      showToast(rtl ? 'الأيام المختارة مش جوه مدة التكرار — زوّد الأسابيع' : 'No dates in the chosen range', 'warning');
+      return;
+    }
     // توقيت محلي → ISO UTC يرسل للخادم كما هو (السيرفر يخزن timestamptz).
     saveMutation.mutate({
       title: title.trim(),
@@ -201,6 +290,7 @@ function ClassModal({ open, editing, defaultDateKey, coaches, rtl, onClose }: Cl
       capacity: cap,
       start_time: new Date(`${date}T${startTime}:00`).toISOString(),
       end_time: new Date(`${date}T${endTime}:00`).toISOString(),
+      dates: !editing && days.length > 0 ? recurrenceDates : undefined,
     });
   };
 
@@ -282,6 +372,40 @@ function ClassModal({ open, editing, defaultDateKey, coaches, rtl, onClose }: Cl
             <label className={labelClass}>{rtl ? 'السعة' : 'Capacity'}</label>
             <input type="number" min={1} max={1000} value={capacity} onChange={(e) => setCapacity(e.target.value)} className={inputClass} />
           </div>
+
+          {!editing && (
+            <div className="space-y-2 border-t border-gray-100 pt-3">
+              <label className={labelClass}>{rtl ? 'تتكرر في أيام (اختياري)' : 'Repeat on days (optional)'}</label>
+              <div className="flex flex-wrap gap-2">
+                {DAY_CHOICES.map((d) => {
+                  const on = days.includes(d.idx);
+                  return (
+                    <button
+                      key={d.idx}
+                      type="button"
+                      onClick={() => setDays(on ? days.filter((x) => x !== d.idx) : [...days, d.idx])}
+                      className={`px-3 py-1.5 rounded-xl text-sm border transition-colors ${on ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'}`}
+                    >
+                      {rtl ? d.ar : d.en}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex items-center gap-3 pt-1">
+                <label className="text-sm text-gray-700">{rtl ? 'عدد الأسابيع' : 'Weeks'}</label>
+                <input type="number" min={1} max={52} value={weeks} onChange={(e) => setWeeks(e.target.value)} className={`${inputClass} max-w-[110px]`} />
+              </div>
+              {days.length > 0 && (
+                <p className={`text-xs ${recurrenceDates.length ? 'text-gray-600' : 'text-amber-600'}`}>
+                  {recurrenceDates.length
+                    ? (rtl
+                        ? `هتتعمل ${recurrenceDates.length} حصة: ${recurrenceDates.slice(0, 6).map(shortDate).join('، ')}${recurrenceDates.length > 6 ? ' …' : ''}`
+                        : `${recurrenceDates.length} classes: ${recurrenceDates.slice(0, 6).map(shortDate).join(', ')}${recurrenceDates.length > 6 ? ' …' : ''}`)
+                    : (rtl ? 'مفيش تواريخ في المدة دي — زوّد عدد الأسابيع' : 'No dates in this range')}
+                </p>
+              )}
+            </div>
+          )}
 
           {editing && (
             <p className="text-xs text-gray-500">

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
+import { storeImage, MAX_UPLOAD_BYTES } from '../services/imageStore';
 import path from 'path';
 import { authRateLimit } from '../middleware/rateLimit';
 import { validate } from '../middleware/validate';
@@ -99,22 +100,15 @@ import {
 const router = Router();
 
 // Multer config for logo uploads (max 2 MB, images only)
-const logoStorage = multer.diskStorage({
-  destination: path.resolve(__dirname, '../../uploads'),
-  filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase() || '.png';
-    cb(null, `logo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}${ext}`);
-  },
-});
+// لوجو الصالة في القاعدة (bytea) — الـdisk على Render Free مؤقت وبيمسح مع كل نشر.
 const uploadLogo = multer({
-  storage: logoStorage,
-  limits: { fileSize: 2 * 1024 * 1024 },
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_UPLOAD_BYTES },
   fileFilter: (_req, file, cb) => {
-    const allowed = /\.(jpg|jpeg|png|gif|svg|webp)$/i;
-    if (allowed.test(path.extname(file.originalname))) {
+    if (/^image\//.test(file.mimetype) || /\.svg$/i.test(file.originalname)) {
       cb(null, true);
     } else {
-      cb(new Error('Only image files (jpg, png, gif, svg, webp) are allowed.'));
+      cb(new Error('الملف لازم يكون صورة (jpg, png, webp, svg)'));
     }
   },
 });
@@ -182,7 +176,7 @@ router.post('/security/2fa/disable', authenticatePlatformAdmin, disable2FA);
 
 // Logo upload (returns the URL path to store on the gym record)
 router.post('/upload/logo', (req, res) => {
-  uploadLogo.single('logo')(req, res, (err) => {
+  uploadLogo.single('logo')(req, res, async (err) => {
     if (err) {
       res.status(400).json({ error: err.message || 'Upload failed.' });
       return;
@@ -191,7 +185,13 @@ router.post('/upload/logo', (req, res) => {
       res.status(400).json({ error: 'No file uploaded.' });
       return;
     }
-    res.json({ data: { url: `/uploads/${req.file.filename}` } });
+    try {
+      const isPng = /\.(png|svg)$/i.test(req.file.originalname) || req.file.mimetype === 'image/png';
+      const saved = await storeImage(req.file.buffer, { maxDim: 1024, preferPng: isPng });
+      res.json({ data: { url: saved.url } });
+    } catch (e) {
+      res.status(500).json({ error: 'تعذّر حفظ اللوجو — حاول تاني' });
+    }
   });
 });
 
@@ -318,20 +318,13 @@ router.get('/branding', getPlatformBranding);
 router.put('/branding', validate(updateBrandingSchema), updatePlatformBranding);
 router.post('/upload/branding', (req, res) => {
   const uploadLogo = multer({
-    storage: multer.diskStorage({
-      destination: path.resolve(__dirname, '../../uploads'),
-      filename: (_req, file, cb) => {
-        const ext = path.extname(file.originalname).toLowerCase() || '.png';
-        cb(null, `branding-${Date.now()}-${Math.random().toString(36).slice(2, 8)}${ext}`);
-      },
-    }),
-    limits: { fileSize: 2 * 1024 * 1024 },
+    storage: multer.memoryStorage(),
+    limits: { fileSize: MAX_UPLOAD_BYTES },
     fileFilter: (_req, file, cb) => {
-      const allowed = /\.(jpg|jpeg|png|gif|svg|webp|ico)$/i;
-      if (allowed.test(path.extname(file.originalname))) {
+      if (/^image\//.test(file.mimetype) || /\.(svg|ico)$/i.test(file.originalname)) {
         cb(null, true);
       } else {
-        cb(new Error('Only image files (jpg, png, gif, svg, webp, ico) are allowed.'));
+        cb(new Error('الملف لازم يكون صورة (jpg, png, webp, svg, ico)'));
       }
     },
   }).single('file');

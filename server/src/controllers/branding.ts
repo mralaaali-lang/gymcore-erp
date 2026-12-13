@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { storeImage } from '../services/imageStore';
 import { query, getAdminClient } from '../config/database';
 
 const BRANDING_KEY = 'branding';
@@ -126,7 +127,12 @@ export async function uploadBrandingFile(req: Request, res: Response) {
     }
 
     const type = req.body.type || 'logo';
-    const url = `/uploads/${req.file.filename}`;
+    // الصور في القاعدة (bytea) — الـdisk مؤقت على Render Free.
+    const saved = await storeImage(req.file.buffer, {
+      maxDim: 1024,
+      preferPng: /\.(png|svg|ico)$/i.test(req.file.originalname),
+    });
+    const url = saved.url;
 
     // Also update the branding setting with the new URL
     const keyMap: Record<string, string> = {

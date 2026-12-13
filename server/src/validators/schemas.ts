@@ -46,7 +46,7 @@ const memberPhotoUrl = z
   .string()
   .url()
   .or(z.literal(''))
-  .or(z.string().regex(/^\/uploads\/members\/[A-Za-z0-9._-]+$/))
+  .or(z.string().regex(/^\/uploads\/(members\/[A-Za-z0-9._-]+|[0-9a-fA-F-]{36})$/))
   .optional();
 
 export const createMemberSchema = z.object({
