@@ -1,5 +1,6 @@
 ﻿import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { askConfirm } from '../../components/shared/askConfirm';
 import { useApp } from '../../context/GymBrandContext';
 import { useToast } from '../../context/ToastContext';
 import { listMembers, getMemberStats, type MemberResponse, type MemberStats } from '../../services/api';
@@ -158,6 +159,18 @@ export default function MembersPage() {
   ];
   const doExport = async () => {
     if (exporting) return;
+    // التصدير بيطلّع بيانات الأعضاء كاملة (أرقام ومدفوعات) في ملف — تأكيد
+    // صريح قبل ما الملف ينزل، وبيقول كام سجل هيتصدّر.
+    const ok = await askConfirm({
+      title: rtl ? 'تصدير بيانات الأعضاء' : 'Export member data',
+      message: rtl
+        ? `هيتصدّر ملف Excel فيه ${total} عضو ببياناتهم (أرقام، اشتراكات، مدفوعات). الملف ينفع يتشارك — تأكد إنه يروح لمكان آمن.`
+        : `An Excel file with ${total} members and their data will be downloaded. Handle the file as sensitive.`,
+      confirmLabel: rtl ? 'تصدير' : 'Export',
+      danger: true,
+      rtl,
+    });
+    if (!ok) return;
     setExporting(true);
     try {
       const all: MemberResponse[] = [];

@@ -36,7 +36,10 @@ import {
 // The seven methods the screen knows. Real usage today is cash/transfer/
 // vodafone; the rest are wired and waiting — the server enum
 // (createPaymentSchema) accepts exactly these values (§43).
-const PAYMENT_METHODS = ['cash', 'card', 'instapay', 'bank', 'visa', 'vodafone_cash', 'wallet'] as const;
+// قائمة واحدة بلا تكرار: «بطاقة/فيزا» و«تحويل/انستاباي» كانوا بيظهروا كأنهم
+// طرق منفصلة و«تطبيق» كان مكرر. القيم القديمة (visa, bank_transfer) لسه
+// بتتعرض في السجلات القديمة من METHOD_LABELS، بس مش بتتعرض كخيار جديد.
+const PAYMENT_METHODS = ['cash', 'card', 'instapay', 'vodafone_cash', 'wallet'] as const;
 type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
 const METHOD_LABELS: Record<string, { ar: string; en: string }> = {
@@ -47,7 +50,7 @@ const METHOD_LABELS: Record<string, { ar: string; en: string }> = {
   bank_transfer: { ar: 'تحويل', en: 'Transfer' }, // legacy seed value — same label
   visa: { ar: 'فيزا', en: 'Visa' },
   vodafone_cash: { ar: 'فودافون كاش', en: 'Vodafone Cash' },
-  wallet: { ar: 'تطبيق', en: 'App' },
+  wallet: { ar: 'محفظة إلكترونية', en: 'E-wallet' },
 };
 
 interface PaymentRow {
