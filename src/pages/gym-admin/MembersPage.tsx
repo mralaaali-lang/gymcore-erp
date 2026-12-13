@@ -397,7 +397,7 @@ export default function MembersPage() {
   const statCards = stats
     ? [
         { value: stats.total_members, labelAr: 'إجمالي المشتركين', labelEn: 'Total members', color: 'text-slate-900' },
-        { value: stats.active_members, labelAr: 'أعضاء نشطون', labelEn: 'Active', color: 'text-emerald-600' },
+        { value: stats.active_members, labelAr: 'باشتراك ساري', labelEn: 'Active subscription', color: 'text-emerald-600' },
         { value: stats.ever_subscribed, labelAr: 'لديهم اشتراك', labelEn: 'Ever subscribed', color: 'text-violet-600' },
         { value: stats.new_this_month, labelAr: 'جديد الشهر', labelEn: 'New this month', color: 'text-amber-600' },
         { value: stats.present_now, labelAr: 'متواجدون الآن', labelEn: 'Present now', color: 'text-sky-600' },

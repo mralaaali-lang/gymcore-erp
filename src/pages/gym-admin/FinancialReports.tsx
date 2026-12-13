@@ -173,7 +173,7 @@ export default function FinancialReports() {
           ? 'المستحقات غير المدفوعة = ديون أُنشئت داخل فترة الفلتر، وليست إجمالي ديون الأعضاء.'
           : 'Unpaid dues = remaining debts created in this range, not the gym’s total outstanding.')}</p>
         <div class="box">
-          <div class="row"><span>${escapeHtml(rtl ? 'الأعضاء النشطون' : 'Active members')}</span><strong>${fmtNum(k.active_members)}</strong></div>
+          <div class="row"><span>${escapeHtml(rtl ? 'أعضاء باشتراك ساري' : 'Active subscriptions')}</span><strong>${fmtNum(k.active_members)}</strong></div>
           <div class="row"><span>${escapeHtml(rtl ? 'اشتراكات نشطة' : 'Active subscriptions')}</span><strong>${fmtNum(k.active_subscriptions)}</strong></div>
           <div class="row"><span>${escapeHtml(rtl ? 'إجمالي الحضور' : 'Total attendance')}</span><strong>${fmtNum(k.attendance_total)} (${escapeHtml(rtl ? 'معدل يومي' : 'daily')} ${fmtNum(k.attendance_daily_avg, { max: 1 })})</strong></div>
           <div class="row"><span>${escapeHtml(rtl ? 'مستحقات غير مدفوعة (فترة الفلتر)' : 'Unpaid dues (filter period)')}</span><strong>${escapeHtml(money(k.unpaid_period))}</strong></div>
@@ -274,7 +274,7 @@ export default function FinancialReports() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
             <StatCard
               icon={Users}
-              label={rtl ? 'الأعضاء النشطون' : 'Active members'}
+              label={rtl ? 'أعضاء باشتراك ساري' : 'Active subscriptions'}
               value={fmtNum(k.active_members)}
               sub={k.new_members > 0 ? `+${fmtNum(k.new_members)} ${rtl ? 'جديد' : 'new'}` : undefined}
               accent="emerald"

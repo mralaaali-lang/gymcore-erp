@@ -47,7 +47,10 @@ export default function BranchAnalytics() {
   const rows = retentionRows ?? [];
   const totalNew = rows.reduce((s, r) => s + Number(r.new_members), 0);
   const totalRetained = rows.reduce((s, r) => s + Number(r.retained_members ?? 0), 0);
-  const retentionPct = totalNew > 0 ? Math.round((totalRetained / totalNew) * 1000) / 10 : null;
+  // عيّنة صغيرة = رقم مضلّل: عضو واحد فاضل = 100% والرقم مالوش معنى.
+  // تحت 5 أعضاء في الأساس بنعرض «—» ونقول السبب.
+  const retentionSampleTooSmall = totalNew > 0 && totalNew < 5;
+  const retentionPct = totalNew >= 5 ? Math.round((totalRetained / totalNew) * 1000) / 10 : null;
 
   // Peak hours: fill all 24 buckets so the chart shape is honest.
   const peakByHour = new Map<number, number>();
@@ -88,6 +91,9 @@ export default function BranchAnalytics() {
             accent="sky"
             label={t('analytics.retention12', 'الاحتفاظ (12 شهر)')}
             value={retentionPct != null ? `${fmtNum(retentionPct, { max: 1 })}%` : '—'}
+            sub={retentionSampleTooSmall
+              ? t('analytics.retentionSmall', 'عيّنة صغيرة — محتاج 5 أعضاء على الأقل')
+              : undefined}
             trend={totalNew > 0 ? `${fmtNum(totalRetained)}/${fmtNum(totalNew)}` : undefined}
             trendPositive={(retentionPct ?? 0) >= 70}
           />
