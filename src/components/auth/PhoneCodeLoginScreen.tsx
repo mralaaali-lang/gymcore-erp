@@ -231,6 +231,11 @@ export default function PhoneCodeLoginScreen({
               <p className="mt-2 text-[11px] text-white/35">
                 {area === 'member' ? t('auth.memberPhoneHint') : t('auth.staffPhoneHint')}
               </p>
+              {area === 'staff' && (
+                <p className="mt-1 text-[11px] text-white/35">
+                  {t('auth.staffNoEmailHint')}
+                </p>
+              )}
             </div>
 
             {/* ── Login code ── */}

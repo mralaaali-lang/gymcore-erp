@@ -11,15 +11,21 @@ import DataTable, { type TableColumn } from '../../components/ui/DataTable';
 import { formatDate } from '../../utils/date';
 import Icon from '../../components/ui/Icon';
 
+// نفس مفردات شاشة المدير بالظبط: العضو المجمّد كان بيطلع «بدون اشتراك» هنا
+// و«مجمّد» عند صاحب الصالة — نفس العضو بحالتين.
 const statusLabels: Record<string, string> = {
   active: 'نشط',
   expired: 'منتهي',
   suspended: 'موقوف',
+  frozen: 'مجمّد',
+  cancelled: 'ملغي',
+  none: 'بدون اشتراك',
 };
 
 function statusVariant(status: string): 'success' | 'warning' | 'error' | 'neutral' {
   if (status === 'active') return 'success';
   if (status === 'suspended') return 'error';
+  if (status === 'expired') return 'warning';
   return 'neutral';
 }
 
@@ -34,6 +40,10 @@ export default function MemberList() {
   const { language, role } = useApp();
   const { showToast } = useToast();
   const navigate = useNavigate();
+  // دور المستخدم الحالي: `role` فوق هو دور العرض (trainer) مش بالضرورة دور
+  // الجلسة، فبنقرأ الدور من الـcontext مباشرة.
+  const isReception = role === 'reception';
+  const canCreateMember = role === 'gym-admin' || role === 'reception';
   const rtl = language === 'ar';
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -184,6 +194,20 @@ export default function MemberList() {
   return (
     <div dir={rtl ? 'rtl' : 'ltr'} className="space-y-6 bg-gray-50 min-h-screen -m-6 p-6">
       {/* §35ث — heading moved to the top bar */}
+
+      {/* الاستقبال عنده members.create في جدول الصلاحيات، فالمكان الطبيعي للزرار
+          هنا. المسار بيتبع البوابة اللي انت فيها (استقبال/مدير). */}
+      {canCreateMember && (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => navigate(isReception ? '/reception/members/add' : '/admin/members/add')}
+            className="inline-flex items-center gap-2 rounded-2xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 min-h-[44px]"
+          >
+            + {rtl ? 'إضافة عضو' : 'Add member'}
+          </button>
+        </div>
+      )}
 
       <FilterBar
         search={search}

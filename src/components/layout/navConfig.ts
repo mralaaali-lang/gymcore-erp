@@ -80,7 +80,8 @@ export function buildNavItems(base: string, role: UserRole, badges?: NavBadges):
       { label: i18n.t('sidebar.cashbox'), icon: 'cashbox', path: `${base}/cashbox`, roles: ['gym-admin'], permission: 'finance.cashbox', section: i18n.t('sidebar.sectionFinance') },
       { label: i18n.t('sidebar.shiftSheets'), icon: 'statements', path: `${base}/cashbox/shifts`, roles: ['gym-admin'], section: i18n.t('sidebar.sectionFinance') },
       // ── التقارير ──
-      { label: i18n.t('sidebar.reports'), icon: 'reports', path: `${base}/reports`, roles: ['gym-admin'], permission: 'reports.view', section: i18n.t('sidebar.sectionReports'), requiresFeatures: ['daily_reports'] },
+      // اسم القسم «التقارير» — فالبند بقى «تقارير الصالة» بدل ما يتكرر نفس الاسم مرتين.
+      { label: i18n.t('sidebar.gymReports'), icon: 'reports', path: `${base}/reports`, roles: ['gym-admin'], permission: 'reports.view', section: i18n.t('sidebar.sectionReports'), requiresFeatures: ['daily_reports'] },
       { label: i18n.t('sidebar.staffSales'), icon: 'sales', path: `${base}/reports/employee-sales`, roles: ['gym-admin'], section: i18n.t('sidebar.sectionReports'), requiresFeatures: ['products'] },
       // التنبيهات = مركز الإنذار المبكر (/admin/notifications): 4 كروت
       // روابط لجداولها (انتهاء اليوم/قريبًا + ديون + مخزون) بنفس مصدر الشارة.

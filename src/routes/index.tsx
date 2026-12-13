@@ -185,6 +185,9 @@ export default function AppRouter() {
         {/* Legacy alias — checkin rendered the same AttendanceRecords page */}
         <Route path="/reception/checkin" element={<Navigate to="/reception/attendance" replace />} />
         <Route path="/reception/members" element={lazyLoad(() => import('../pages/gym-admin/MemberList'), ['reception'])} />
+        {/* الاستقبال عنده صلاحية members.create، لكن مكانش فيه شاشة إضافة —
+            الزرار كان بيودّي على مسار المدير اللي بيطرده. */}
+        <Route path="/reception/members/add" element={lazyLoad(() => import('../pages/gym-admin/MemberRegistrationForm'), ['reception'])} />
         <Route path="/reception/subscriptions" element={lazyLoad(() => import('../pages/gym-admin/SubscriptionsPage'), ['reception'])} />
         <Route path="/reception/payments" element={lazyLoad(() => import('../pages/gym-admin/PaymentsPage'), ['reception'])} />
         <Route path="/reception/attendance" element={lazyLoad(() => import('../pages/gym-admin/AttendanceRecords'), ['reception'])} />
@@ -194,7 +197,9 @@ export default function AppRouter() {
         {/* StaffManagement merged into the manager-only Team hub; reception has
             no staff-shifts access (manager-only endpoints → was 403 noise). */}
         <Route path="/reception/shifts" element={<Navigate to="/reception/dashboard" replace />} />
-        <Route path="/reception/settings" element={lazyLoad(() => import('../pages/super-admin/SystemSettings'), ['reception'])} />
+        {/* كانت بتفتح شاشة إعدادات المنصة (سوبر أدمن) فالاستقبال كان بياخد
+            «حدث خطأ أثناء تحميل الإعدادات». دي شاشة إعدادات الصالة. */}
+        <Route path="/reception/settings" element={lazyLoad(() => import('../pages/settings/SettingsPage'), ['reception'])} />
 
         {/* ============================================
             PLAYER PORTAL  (/player/*)

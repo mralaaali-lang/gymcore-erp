@@ -55,6 +55,10 @@ export default function TenantDirectory() {
   const [filterStatus, setFilterStatus] = useState<StatusFilter>('all');
   const [sort, setSort] = useState<SortKey>('name');
   const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
+  // تعليق الصالة: سبب إلزامي + تاريخ انتهاء اختياري (السيرفر بيرفض التعليق بلا سبب).
+  const [suspendFor, setSuspendFor] = useState<{ id: string; name: string } | null>(null);
+  const [suspendReason, setSuspendReason] = useState('');
+  const [suspendUntil, setSuspendUntil] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
 
@@ -113,13 +117,21 @@ export default function TenantDirectory() {
   const refreshAll = () => queryClient.invalidateQueries({ queryKey: ['platform'] });
 
   const toggleActiveMutation = useMutation({
-    mutationFn: ({ id, is_active }: { id: string; is_active: boolean }) =>
-      setPlatformGymActive(id, is_active),
+    mutationFn: ({ id, is_active, reason, until }: { id: string; is_active: boolean; reason?: string; until?: string }) =>
+      setPlatformGymActive(id, is_active, reason || until ? { reason, until } : undefined),
     onSuccess: (_res, variables) => {
       refreshAll();
+      setSuspendFor(null);
+      setSuspendReason('');
+      setSuspendUntil('');
       showToast(variables.is_active ? T('Gym activated', 'تم تفعيل الصالة') : T('Gym suspended', 'تم تعليق الصالة'), 'success');
     },
-    onError: () => showToast(T('Action failed', 'فشل تنفيذ العملية'), 'error'),
+    onError: (e) => {
+      // رسالة السيرفر بتتعرض زي ما هي — «فشل تنفيذ العملية» كانت بتخفي السبب
+      // الحقيقي (السيرفر بيرفض التعليق من غير سبب مكتوب).
+      const msg = (e as { response?: { data?: { error?: string } } })?.response?.data?.error;
+      showToast(msg || T('Action failed', 'فشل تنفيذ العملية'), 'error');
+    },
   });
 
   const impersonateMutation = useMutation({
@@ -583,7 +595,18 @@ export default function TenantDirectory() {
               <button
                 type="button"
                 disabled={toggleActiveMutation.isPending}
-                onClick={() => { toggleActiveMutation.mutate({ id: actionGym.id, is_active: !actionGym.is_active }); setOpenDropdownId(null); }}
+                onClick={() => {
+                  setOpenDropdownId(null);
+                  if (actionGym.is_active) {
+                    // تعليق = قرار موثّق: السيرفر بيرفضه من غير سبب، فبنسأل
+                    // عن السبب (وتاريخ انتهاء اختياري) قبل ما ننادي.
+                    setSuspendReason('');
+                    setSuspendUntil('');
+                    setSuspendFor(actionGym);
+                  } else {
+                    toggleActiveMutation.mutate({ id: actionGym.id, is_active: true });
+                  }
+                }}
                 className={`flex w-full items-center gap-3 rounded-2xl border p-4 text-start transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50 ${actionGym.is_active ? 'border-amber-100 hover:border-amber-300 hover:bg-amber-50/60' : 'border-emerald-100 hover:border-emerald-300 hover:bg-emerald-50/60'}`}
               >
                 <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${actionGym.is_active ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}`}>
@@ -619,6 +642,44 @@ export default function TenantDirectory() {
           onClose={() => setDetailId(null)}
           onEdit={(c) => { setDetailId(null); setFormState({ mode: 'edit', contract: c }); }}
         />
+      )}
+
+      {suspendFor && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md rounded-3xl bg-white p-5 shadow-xl">
+            <h3 className="text-base font-bold text-gray-900">{T('Suspend gym', 'تعليق الصالة')}</h3>
+            <p className="mt-1 text-sm text-gray-500">{suspendFor.name}</p>
+            <label className="mt-4 block text-xs font-semibold text-gray-600">{T('Reason (required)', 'السبب (مطلوب)')}</label>
+            <textarea
+              value={suspendReason}
+              onChange={(e) => setSuspendReason(e.target.value)}
+              rows={3}
+              className="mt-1 w-full rounded-xl border border-gray-200 p-3 text-sm"
+              placeholder={T('e.g. unpaid invoices', 'مثال: فواتير غير مسددة')}
+            />
+            <label className="mt-3 block text-xs font-semibold text-gray-600">{T('Until (optional)', 'لحد تاريخ (اختياري)')}</label>
+            <input
+              type="date"
+              value={suspendUntil}
+              onChange={(e) => setSuspendUntil(e.target.value)}
+              className="mt-1 w-full rounded-xl border border-gray-200 p-3 text-sm"
+              dir="ltr"
+            />
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" onClick={() => setSuspendFor(null)} className="rounded-xl px-4 py-2.5 text-sm font-semibold text-gray-600">
+                {T('Cancel', 'إلغاء')}
+              </button>
+              <button
+                type="button"
+                disabled={suspendReason.trim().length < 3 || toggleActiveMutation.isPending}
+                onClick={() => toggleActiveMutation.mutate({ id: suspendFor.id, is_active: false, reason: suspendReason.trim(), until: suspendUntil || undefined })}
+                className="rounded-xl bg-amber-600 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50"
+              >
+                {toggleActiveMutation.isPending ? T('Suspending…', 'جارٍ التعليق…') : T('Confirm suspend', 'تأكيد التعليق')}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* §40 — إبرام/تعديل عقد (وسطي، من كتالوج الخطط الحقيقي) */}
