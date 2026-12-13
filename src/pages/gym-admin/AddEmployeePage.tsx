@@ -86,7 +86,12 @@ export default function AddEmployeePage() {
   const emailOk = /.+@.+\..+/.test(f.email.trim());
   // سياسة الموظف الموحّدة (§5 P2#13): ≥8 + حرف كبير/صغير/رقم — نفس createStaffSchemaV2.
   const strongPw = /^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9]).{8,}$/;
+  // بوابة فريق العمل بتدخل برقم الموبايل + كود، فالمدرب/الاستقبال من غير رقم =
+  // حساب مقفول. المدير بيدخل بالبريد وكلمة المرور (/login) فمش لازم رقم.
+  const needsPhone = f.role !== 'manager';
+  const phoneOk = /^\+?[\d\s\-()]{7,}$/.test(f.phone.trim());
   const valid = f.name.trim().length >= 2 && emailOk && (!isEdit ? strongPw.test(f.password) : true)
+    && (!needsPhone || phoneOk)
     && (!f.pin || /^\d{4,8}$/.test(f.pin));
 
   const save = useMutation({
@@ -131,9 +136,10 @@ export default function AddEmployeePage() {
       queryClient.invalidateQueries({ queryKey: ['staff'] });
       const created = (res as { data?: { full_name?: string; phone?: string; login_code?: string | null } })?.data;
 
-      // A brand-new staff account comes back with its login code in plain text,
-      // once. Show it before leaving — navigate away and it is unrecoverable.
-      if (!isEdit && created?.login_code) {
+      // The login code comes back in plain text exactly once: on create, and on
+      // an edit that gave an existing coach his first phone number. Show it
+      // before leaving — navigate away and it is unrecoverable.
+      if (created?.login_code) {
         setIssuedCode({
           code: created.login_code,
           name: created.full_name || f.name,
@@ -199,8 +205,20 @@ export default function AddEmployeePage() {
               <input value="" disabled placeholder={rtl ? 'فاضي = توليد تلقائي EMPxxxx' : 'Empty = auto EMPxxxx'} className={`${inputCls} disabled:opacity-60`} dir="ltr" />
             </div>
             <div>
-              <label className={labelCls}>{rtl ? 'رقم الهاتف' : 'Phone'}</label>
-              <input dir="ltr" value={f.phone} onChange={(e) => set('phone', e.target.value)} className={inputCls} />
+              <label className={labelCls}>
+                {rtl ? 'رقم الموبايل' : 'Phone'}
+                {needsPhone && <span className="text-red-500"> *</span>}
+              </label>
+              <input dir="ltr" value={f.phone} onChange={(e) => set('phone', e.target.value)} placeholder="01xxxxxxxxx" className={inputCls} />
+              {needsPhone && (
+                <p className={`mt-1 text-xs leading-relaxed ${f.phone.trim() && !phoneOk ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>
+                  {f.phone.trim() && !phoneOk
+                    ? (rtl ? 'الرقم غير صحيح — أرقام فقط، 7 أرقام على الأقل.' : 'Invalid number — digits only, at least 7.')
+                    : (rtl
+                      ? 'الموظف بيدخل من بوابة فريق العمل بالرقم ده + كود. الكود بيتولّد ويتعرض مرة واحدة بعد الحفظ.'
+                      : 'Signs in on the staff portal with this number + a code. The code is shown once after saving.')}
+                </p>
+              )}
             </div>
             <div>
               <label className={labelCls}>{rtl ? 'البريد' : 'Email'} <span className="text-red-500">*</span></label>

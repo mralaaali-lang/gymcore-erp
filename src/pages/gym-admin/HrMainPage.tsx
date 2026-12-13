@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import PasswordField from '../../components/ui/PasswordField';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Users, UserCheck, UserMinus as UserX, Wallet, Plus, Clock, Trash as Trash2, Pencil, Eye, FileText, Bank as Banknote, Key } from '@phosphor-icons/react';
+import { Users, UserCheck, UserMinus as UserX, Wallet, Plus, Clock, Trash as Trash2, Pencil, Eye, FileText, Bank as Banknote, Key, SignIn } from '@phosphor-icons/react';
 import { useApp } from '../../context/GymBrandContext';
 import { useToast } from '../../context/ToastContext';
 import { useApiQuery } from '../../hooks/useApiQuery';
@@ -33,6 +33,9 @@ import Icon from '../../components/ui/Icon';
 // ====================================================================
 
 const ROLE_AR: Record<string, string> = { manager: 'مدير', coach: 'مدرب', receptionist: 'استقبال' };
+
+/** بوابة فريق العمل (رقم + كود) — بتحترم base الـrouter لو التطبيق مش على الجذر. */
+const teamLoginUrl = `${import.meta.env.BASE_URL.replace(/\/+$/, '')}/team-login`;
 
 export function StaffAvatar({ name, size = 'w-10 h-10 text-base' }: { name: string; size?: string }) {
   return (
@@ -271,6 +274,13 @@ export default function HrMainPage() {
                             <DropdownMenuItem onSelect={() => navigate(`/admin/hr/contracts?staff=${s.id}`)}>
                               <FileText size={15} />{rtl ? 'عقد' : 'Contract'}
                             </DropdownMenuItem>
+                            {/* بوابة فريق العمل (رقم + كود) — مش بوابة الأعضاء.
+                                تفتح في تاب جديد عشان جلسة المدير تفضل زي ما هي. */}
+                            {(s.role === 'coach' || s.role === 'receptionist') && (
+                              <DropdownMenuItem onSelect={() => window.open(teamLoginUrl, '_blank', 'noopener,noreferrer')}>
+                                <SignIn size={15} />{rtl ? 'دخول بوابة الفريق' : 'Staff portal sign-in'}
+                              </DropdownMenuItem>
+                            )}
                             <DropdownMenuItem onSelect={() => navigate(`/admin/hr/adjustments?staff=${s.id}`)}>
                               <Banknote size={15} />{rtl ? 'حركة راتب' : 'Adjustment'}
                             </DropdownMenuItem>

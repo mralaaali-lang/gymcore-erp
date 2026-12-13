@@ -40,6 +40,7 @@ const EXACT: Record<string, string> = {
   'Reset token is required': 'رمز الاستعادة مطلوب',
   'Invalid member ID': 'معرّف العضو غير صحيح',
   'Invalid staff ID': 'معرّف الموظف غير صحيح',
+  'Phone number is required for coach and receptionist accounts': 'رقم الموبايل مطلوب لحساب المدرب أو الاستقبال — الدخول من بوابة فريق العمل برقم الموبايل وكود الدخول',
   'Invalid plan ID': 'معرّف الخطة غير صحيح',
   'Invalid class ID format': 'معرّف الحصة غير صحيح',
   'Invalid coach ID': 'معرّف المدرب غير صحيح',
