@@ -650,13 +650,34 @@ export const deleteGym = async (req: Request, res: Response): Promise<void> => {
       'UPDATE staff_users SET is_active = false WHERE gym_id = $1 AND is_active = true',
       [id],
     );
+    // العقد جزء من الصالة: صالة مؤرشفة بعقد «ساري» بتفضل محسوبة في MRR وفي
+    // تجديدات الـ7 أيام وهي مش موجودة أصلاً (اتشاف 3 عقود كده). بنقفله هنا في
+    // نفس الترانزاكشن، وبنقفل بنود الوحدات اللي عليه.
+    const contractResult = await client.query(
+      `UPDATE platform_contracts
+          SET status = 'cancelled', auto_renew = false,
+              cancelled_at = COALESCE(cancelled_at, now()), updated_at = now()
+        WHERE gym_id = $1 AND status = 'active'`,
+      [id],
+    );
+    await client.query(
+      `UPDATE platform_contract_addons pca
+          SET status = 'cancelled', cancelled_at = COALESCE(pca.cancelled_at, now()), updated_at = now()
+         FROM platform_contracts c
+        WHERE c.id = pca.contract_id AND c.gym_id = $1 AND pca.status = 'active'`,
+      [id],
+    );
     await client.query('COMMIT');
     await logPlatformAudit({
       action: 'DELETE',
       tableName: 'gyms',
       recordId: id,
       oldValues: existing.rows[0],
-      newValues: { archived: true, staff_deactivated: staffResult.rowCount ?? 0 },
+      newValues: {
+        archived: true,
+        staff_deactivated: staffResult.rowCount ?? 0,
+        contracts_cancelled: contractResult.rowCount ?? 0,
+      },
       req,
     });
 

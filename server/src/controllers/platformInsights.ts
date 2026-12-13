@@ -39,35 +39,45 @@ export const getPlatformOverview = async (req: Request, res: Response): Promise<
       ),
       // MRR: العقود والبنود السارية — السنوي يُقْسَم على 12، مجمّعة لكل عملة
       client.query(
+        // الصالة المؤرشفة (deleted_at) مالهاش وجود في الكونسول، فمينفعش عقدها
+        // يفضل في MRR — الفلتر هنا حزام أمان تاني بعد ما الحذف بقى يقفل العقد.
         `SELECT currency, round(sum(mrr), 2) AS mrr FROM (
            SELECT c.currency, c.price / 12.0 AS mrr
-             FROM platform_contracts c WHERE c.status = 'active' AND c.cycle = 'yearly'
+             FROM platform_contracts c
+             JOIN gyms g ON g.id = c.gym_id AND g.deleted_at IS NULL
+            WHERE c.status = 'active' AND c.cycle = 'yearly'
            UNION ALL
            SELECT c.currency, c.price
-             FROM platform_contracts c WHERE c.status = 'active' AND c.cycle = 'monthly'
+             FROM platform_contracts c
+             JOIN gyms g ON g.id = c.gym_id AND g.deleted_at IS NULL
+            WHERE c.status = 'active' AND c.cycle = 'monthly'
            UNION ALL
            SELECT c.currency, (pca.unit_price * pca.quantity) / 12.0
              FROM platform_contract_addons pca
              JOIN platform_contracts c ON c.id = pca.contract_id
+             JOIN gyms g ON g.id = c.gym_id AND g.deleted_at IS NULL
             WHERE pca.status = 'active' AND c.status = 'active' AND pca.cycle = 'yearly'
            UNION ALL
            SELECT c.currency, (pca.unit_price * pca.quantity)
              FROM platform_contract_addons pca
              JOIN platform_contracts c ON c.id = pca.contract_id
+             JOIN gyms g ON g.id = c.gym_id AND g.deleted_at IS NULL
             WHERE pca.status = 'active' AND c.status = 'active' AND pca.cycle = 'monthly'
          ) m GROUP BY currency`
       ),
       client.query(
         `SELECT count(*)::int AS renewals_due_7d
-         FROM platform_contracts
-         WHERE status = 'active' AND renewal_date IS NOT NULL
-           AND renewal_date <= CURRENT_DATE + 7`
+         FROM platform_contracts c
+         JOIN gyms g ON g.id = c.gym_id AND g.deleted_at IS NULL
+         WHERE c.status = 'active' AND c.renewal_date IS NOT NULL
+           AND c.renewal_date <= CURRENT_DATE + 7`
       ),
       client.query(
         `SELECT count(*)::int AS live_items,
                 coalesce(sum(pca.unit_price * pca.quantity), 0)::numeric(12,2) AS items_month_total
          FROM platform_contract_addons pca
          JOIN platform_contracts c ON c.id = pca.contract_id
+         JOIN gyms g ON g.id = c.gym_id AND g.deleted_at IS NULL
          WHERE pca.status = 'active' AND c.status = 'active' AND pca.cycle = 'monthly'`
       ),
       client.query(
