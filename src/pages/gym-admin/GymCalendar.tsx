@@ -210,7 +210,7 @@ function ClassModal({ open, editing, defaultDateKey, coaches, rtl, onClose }: Cl
         editing
           ? (rtl ? 'تم تعديل الحصة' : 'Class updated')
           : n > 1
-            ? (rtl ? `تمت إضافة ${n} حصة` : `${n} classes added`)
+            ? (rtl ? `تمت إضافة ${n} ${n >= 3 && n <= 10 ? 'حصص' : 'حصة'}` : `${n} classes added`)
             : (rtl ? 'تمت إضافة الحصة' : 'Class added'),
         'success',
       );
@@ -399,7 +399,7 @@ function ClassModal({ open, editing, defaultDateKey, coaches, rtl, onClose }: Cl
                 <p className={`text-xs ${recurrenceDates.length ? 'text-gray-600' : 'text-amber-600'}`}>
                   {recurrenceDates.length
                     ? (rtl
-                        ? `هتتعمل ${recurrenceDates.length} حصة: ${recurrenceDates.slice(0, 6).map(shortDate).join('، ')}${recurrenceDates.length > 6 ? ' …' : ''}`
+                        ? `هتتعمل ${recurrenceDates.length} ${recurrenceDates.length >= 3 && recurrenceDates.length <= 10 ? 'حصص' : 'حصة'}: ${recurrenceDates.slice(0, 6).map(shortDate).join('، ')}${recurrenceDates.length > 6 ? ' …' : ''}`
                         : `${recurrenceDates.length} classes: ${recurrenceDates.slice(0, 6).map(shortDate).join(', ')}${recurrenceDates.length > 6 ? ' …' : ''}`)
                     : (rtl ? 'مفيش تواريخ في المدة دي — زوّد عدد الأسابيع' : 'No dates in this range')}
                 </p>
