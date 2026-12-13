@@ -1,8 +1,11 @@
 import { Request, Response } from 'express';
-import { execSync } from 'child_process';
+import { execFile } from 'child_process';
+import { promisify } from 'util';
 import path from 'path';
 import fs from 'fs';
 import { query, getAdminClient } from '../config/database';
+const execFileAsync = promisify(execFile);
+
 import logger from '../config/logger';
 
 const BACKUPS_DATA_DIR = path.resolve(__dirname, '../../../backups/data');
@@ -240,10 +243,12 @@ export const downloadBackup = async (req: Request, res: Response): Promise<void>
     const zipPath = path.join(BACKUPS_DATA_DIR, `${folder}.zip`);
 
     // Use PowerShell Compress-Archive on Windows, zip on Linux
+    // execFile بمعاملات مفصولة — مفيش shell، فاسم المجلد مايتفسّرش كأمر
+    // حتى لو التعقيم اللي فوق اتغيّر يومًا ما.
     if (process.platform === 'win32') {
-      execSync(`powershell Compress-Archive -Path "${folderPath}\\*" -DestinationPath "${zipPath}" -Force`, { timeout: 60000 });
+      await execFileAsync('powershell', ['-NoProfile', '-Command', 'Compress-Archive', '-Path', path.join(folderPath, '*'), '-DestinationPath', zipPath, '-Force'], { timeout: 60_000 });
     } else {
-      execSync(`cd "${BACKUPS_DATA_DIR}" && zip -r "${folder}.zip" "${folder}"`, { timeout: 60000 });
+      await execFileAsync('zip', ['-r', `${folder}.zip`, folder], { cwd: BACKUPS_DATA_DIR, timeout: 60_000 });
     }
 
     res.download(zipPath, `${folder}.zip`, (err) => {

@@ -32,8 +32,6 @@ export default function OtaUpdateManager() {
   const { language } = useApp();
   const isRtl = language === 'ar';
   const [error] = useState('');
-  const [deployUrl, setDeployUrl] = useState('');
-  const [buildCmd, setBuildCmd] = useState('npm run build');
   const [actionMsg, setActionMsg] = useState('');
   const queryClient = useQueryClient();
 
@@ -46,17 +44,6 @@ export default function OtaUpdateManager() {
   async function handleBackup() {
     try {
       const res = await api.post('/api/v1/admin/ota/backup', { version: `manual_v${Date.now()}` });
-      setActionMsg(res.data.message);
-      queryClient.invalidateQueries({ queryKey: ['ota-status'] });
-    } catch (err: any) {
-      setActionMsg(`Error: ${err.response?.data?.error || err.message}`);
-    }
-  }
-
-  async function handleDeploy() {
-    if (!deployUrl) { setActionMsg('Please enter a package URL'); return; }
-    try {
-      const res = await api.post('/api/v1/admin/ota/deploy', { packageUrl: deployUrl, buildCommand: buildCmd });
       setActionMsg(res.data.message);
       queryClient.invalidateQueries({ queryKey: ['ota-status'] });
     } catch (err: any) {
@@ -171,30 +158,6 @@ export default function OtaUpdateManager() {
             <p className="text-sm text-gray-500">{isRtl ? 'إنشاء نسخة احتياطية في الخادم الأساسي قبل التحديث' : 'Create a codebase backup before deploying updates'}</p>
             <Button onClick={handleBackup} variant="primary">
               {isRtl ? 'إنشاء نسخة احتياطية' : 'Create Backup'}
-            </Button>
-          </div>
-        </Card>
-
-        {/* Deploy */}
-        <Card>
-          <div className="space-y-4">
-            <h2 className="text-lg font-bold text-gray-900">{isRtl ? 'نشر تحديث جديد' : 'Deploy Update'}</h2>
-            <input
-              type="text"
-              className="w-full border border-gray-100 rounded-xl px-3 py-2 text-sm"
-              placeholder={isRtl ? 'رابط الحزمة (tar.gz)' : 'Package URL (tar.gz)'}
-              value={deployUrl}
-              onChange={(e) => setDeployUrl(e.target.value)}
-            />
-            <input
-              type="text"
-              className="w-full border border-gray-100 rounded-xl px-3 py-2 text-sm"
-              placeholder={isRtl ? 'أمر البناء (npm run build)' : 'Build command'}
-              value={buildCmd}
-              onChange={(e) => setBuildCmd(e.target.value)}
-            />
-            <Button onClick={handleDeploy} variant="primary">
-              {isRtl ? 'نشر التحديث' : 'Deploy'}
             </Button>
           </div>
         </Card>

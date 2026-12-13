@@ -61,12 +61,14 @@ export async function uploadBackupToDrive(localFolderPath: string, backupLabel: 
 
     const zipPath = path.join(tmpDir, `${backupLabel}.zip`);
 
+    // execFile بمعاملات مفصولة بدل سلسلة shell.
+    const { execFile } = require('child_process');
+    const { promisify } = require('util');
+    const execFileAsync = promisify(execFile);
     if (process.platform === 'win32') {
-      const { execSync } = require('child_process');
-      execSync(`powershell Compress-Archive -Path "${localFolderPath}\\*" -DestinationPath "${zipPath}" -Force`, { timeout: 120000 });
+      await execFileAsync('powershell', ['-NoProfile', '-Command', 'Compress-Archive', '-Path', path.join(localFolderPath, '*'), '-DestinationPath', zipPath, '-Force'], { timeout: 120_000 });
     } else {
-      const { execSync } = require('child_process');
-      execSync(`cd "${path.dirname(localFolderPath)}" && zip -r "${zipPath}" "${path.basename(localFolderPath)}"`, { timeout: 120000 });
+      await execFileAsync('zip', ['-r', zipPath, path.basename(localFolderPath)], { cwd: path.dirname(localFolderPath), timeout: 120_000 });
     }
 
     const fileSize = fs.statSync(zipPath).size;

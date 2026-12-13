@@ -2,8 +2,6 @@
 import {
   getOtaStatus,
   createOtaBackup,
-  deployUpdate,
-  getDeployStatus,
   rollbackVersion,
   deleteVersion,
   resetProject,
@@ -34,8 +32,6 @@ const router = Router();
 // super_admin — وأخطرها /ota/reset.
 router.get('/ota/status', authenticatePlatformAdmin, getOtaStatus);
 router.post('/ota/backup', authenticatePlatformAdmin, createOtaBackup);
-router.post('/ota/deploy', authenticatePlatformAdmin, requirePlatformSuperAdmin, deployUpdate);
-router.get('/ota/deploy/:id', authenticatePlatformAdmin, requirePlatformSuperAdmin, getDeployStatus);
 router.post('/ota/rollback', authenticatePlatformAdmin, requirePlatformSuperAdmin, rollbackVersion);
 router.post('/ota/delete', authenticatePlatformAdmin, requirePlatformSuperAdmin, deleteVersion);
 router.post('/ota/reset', authenticatePlatformAdmin, requirePlatformSuperAdmin, resetProject);

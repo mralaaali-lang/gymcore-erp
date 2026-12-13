@@ -77,20 +77,6 @@ function runBuild(): Promise<{ ok: boolean; output: string }> {
 }
 
 // ─── Deploy jobs ────────────────────────────────────────────
-// A build takes up to two minutes. Doing that inside the request used to block
-// every other request on the process, so the handler now returns 202 with a
-// job id and the caller polls GET /ota/deploy/:id.
-export interface DeployJob {
-  id: string;
-  state: 'running' | 'succeeded' | 'failed';
-  startedAt: string;
-  finishedAt?: string;
-  backupFolder: string;
-  output?: string;
-}
-
-const deployJobs = new Map<string, DeployJob>();
-
 /**
  * The OTA endpoints run a build of the deployment directory. On a container
  * image that ships only the build output there is nothing to build, and an
@@ -197,81 +183,6 @@ export const createOtaBackup = async (req: Request, res: Response): Promise<void
   }
 };
 
-export const deployUpdate = async (req: Request, res: Response): Promise<void> => {
-  if (!isOtaDeployEnabled()) {
-    // Closed by default: the deployment image carries the build output, not
-    // the sources, so there is nothing here to build — and an endpoint that
-    // runs a build on the server is opt-in, never a default.
-    res.status(404).json({ error: 'Not found.' });
-    return;
-  }
-
-  // `packageUrl` was accepted and then ignored; a value that never reaches the
-  // filesystem but looks like it will is exactly how a shell command gets
-  // wired in later. Until a real downloader exists, say so.
-  if (req.body?.packageUrl !== undefined) {
-    res.status(400).json({
-      error: 'packageUrl is not supported. This endpoint rebuilds the deployed working copy; it does not download packages.',
-    });
-    return;
-  }
-
-  const running = [...deployJobs.values()].find((job) => job.state === 'running');
-  if (running) {
-    res.status(409).json({ error: 'A deploy is already running.', jobId: running.id });
-    return;
-  }
-
-  try {
-    const preDeployVersion = `pre-deploy_v${getDeployedVersion()}`;
-    const backupFolder = createBackup(preDeployVersion);
-    const job: DeployJob = {
-      id: randomUUID(),
-      state: 'running',
-      startedAt: new Date().toISOString(),
-      backupFolder,
-    };
-    deployJobs.set(job.id, job);
-
-    await logPlatformAudit({
-      action: 'SETTINGS_UPDATE',
-      tableName: 'platform_ota_deploy',
-      newValues: { job_id: job.id, backup_folder: backupFolder },
-      req,
-    });
-
-    // 202 at once; the build runs off the request and the caller polls.
-    res.status(202).json({
-      success: true,
-      jobId: job.id,
-      backupFolder,
-      statusUrl: `/admin/ota/deploy/${job.id}`,
-    });
-
-    void runBuild().then(({ ok, output }) => {
-      job.state = ok ? 'succeeded' : 'failed';
-      job.finishedAt = new Date().toISOString();
-      job.output = output;
-      logger[ok ? 'info' : 'error'](`OTA deploy ${job.id} ${job.state}`);
-    });
-  } catch (error) {
-    logger.error('Deploy failed', { error: (error as Error).message });
-    res.status(500).json({ error: `Deploy failed: ${(error as Error).message}` });
-  }
-};
-
-export const getDeployStatus = async (req: Request, res: Response): Promise<void> => {
-  if (!isOtaDeployEnabled()) {
-    res.status(404).json({ error: 'Not found.' });
-    return;
-  }
-  const job = deployJobs.get(String(req.params.id));
-  if (!job) {
-    res.status(404).json({ error: 'Unknown deploy job.' });
-    return;
-  }
-  res.status(200).json(job);
-};
 
 export const rollbackVersion = async (req: Request, res: Response): Promise<void> => {
   if (!isOtaDeployEnabled()) {

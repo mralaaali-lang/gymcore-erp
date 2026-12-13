@@ -1,9 +1,9 @@
-import { exec } from 'child_process';
+import { execFile } from 'child_process';
 import { promisify } from 'util';
 import logger from '../config/logger';
 import path from 'path';
 
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 /**
  * Database Backup Cron Job
@@ -15,7 +15,7 @@ export async function runDatabaseBackup(): Promise<void> {
 
   try {
     logger.info('Starting scheduled database backup...');
-    const { stdout, stderr } = await execAsync(`bash "${backupScript}"`, {
+    const { stdout, stderr } = await execFileAsync('bash', [backupScript], {
       timeout: 5 * 60 * 1000, // 5 min timeout
     });
     logger.info('Database backup completed successfully', { output: stdout.trim() });
