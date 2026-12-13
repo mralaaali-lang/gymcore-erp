@@ -101,8 +101,10 @@ export function buildNavItems(base: string, role: UserRole, badges?: NavBadges):
       { label: i18n.t('sidebar.coaches'), icon: 'coaches', path: `${base}/trainers`, roles: ['gym-admin'], section: i18n.t('sidebar.sectionSettings') },
       { label: i18n.t('sidebar.trainerAttendance'), icon: 'attendance', path: `${base}/trainer-attendance`, roles: ['gym-admin'], section: i18n.t('sidebar.sectionSettings') },
       { label: i18n.t('sidebar.privateTraining'), icon: 'coach', path: `${base}/private-training`, roles: ['gym-admin'], section: i18n.t('sidebar.sectionSettings') },
-      { label: i18n.t('sidebar.users'), icon: 'team', path: `${base}/users`, roles: ['gym-admin'], permission: 'staff.view', section: i18n.t('sidebar.sectionSettings') },
-      { label: i18n.t('sidebar.settings'), icon: 'settings', path: `${base}/settings`, roles: ['gym-admin'], permission: 'settings.view', section: i18n.t('sidebar.sectionSettings') },
+      // «المستخدمون» اتشالت من القائمة: شاشة تانية لنفس الموظفين اللي شئون
+      // الموظفين بتعرضهم (نفس الحضور والأدوار) — المسار لسه شغال لمن يحتاجه.
+      // و«إعدادات الصالة» بدل «الإعدادات» عشان مايتكررش اسم قسم الإعدادات.
+      { label: i18n.t('sidebar.gymSettings'), icon: 'settings', path: `${base}/settings`, roles: ['gym-admin'], permission: 'settings.view', section: i18n.t('sidebar.sectionSettings') },
     ];
   }
 

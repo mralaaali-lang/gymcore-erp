@@ -129,6 +129,13 @@ function groupNavItems(items: NavItem[]): NavGroup[] {
   return groups;
 }
 
+const PLAN_LABEL: Record<string, string> = {
+  basic: 'الانطلاق',
+  professional: 'الاحتراف',
+  premium: 'الاحتراف',
+  enterprise: 'المؤسسات',
+};
+
 export default function Sidebar({ items }: SidebarProps) {
   const { isSidebarOpen, toggleSidebar, role, language, logout, gymProfile, can } = useApp();
   const { t } = useTranslation();
@@ -169,7 +176,9 @@ export default function Sidebar({ items }: SidebarProps) {
   const brandSub = gymProfile?.name
     ? [
         formatDate(new Date()),
-        gymProfile.plan_tier ? t(`plan.${gymProfile.plan_tier}`, gymProfile.plan_tier) : null,
+        // اسم الباقة بالعربي بدل كودها: كان بيعرض «basic» في الشريط الجانبي
+        // بينما باقي الشاشات بتقول «الانطلاق».
+        gymProfile.plan_tier ? (PLAN_LABEL[gymProfile.plan_tier] ?? gymProfile.plan_tier) : null,
       ].filter(Boolean).join(' · ')
     : t('sidebar.brandTagline');
 
