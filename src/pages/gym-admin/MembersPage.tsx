@@ -8,6 +8,12 @@ import PageLoader from '../../components/shared/PageLoader';
 import StatusBadge from '../../components/ui/StatusBadge';
 import Card from '../../components/ui/Card';
 import DataTable, { type TableColumn } from '../../components/ui/DataTable';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '../../components/shadcn/dropdown-menu';
 import { formatDate, daysUntil } from '../../utils/date';
 import { buildExportMatrix, downloadMatrixXlsx } from '../../utils/csv';
 import { Plus } from '@phosphor-icons/react';
@@ -304,20 +310,54 @@ export default function MembersPage() {
       value: (m) => Number(m.visit_count ?? 0),
       cell: (m) => (m.visit_count != null ? Number(m.visit_count) : '—'),
     },
-    // أرشفة من القائمة نفسها: بتفتح ملف العضو على نافذة الأرشفة (سبب + تأكيد)
-    // عشان يبقى فيه مكان واحد للحقيقة ومفيش نافذة مكرّرة.
+    // عمود إجراءات صريح: عرض الملف · تعديل سريع · تجديد · (⋯ أرشفة).
+    // الأرشفة مش زرار جنب التعديل — عملية مدمّرة في قائمة منفصلة عشان
+    // ما تتضغطش بالغلط.
     {
-      key: 'archive',
-      label: rtl ? 'أرشفة' : 'Archive',
+      key: 'actions',
+      label: rtl ? 'إجراءات' : 'Actions',
       sortable: false,
+      width: '12rem',
       cell: (m) => (
-        <button
-          type="button"
-          onClick={(e) => { e.stopPropagation(); navigate(`/admin/members/${m.id}?archive=1`); }}
-          className="text-xs font-semibold text-gray-500 hover:text-gray-800 hover:underline min-h-[32px] px-2"
-        >
-          {rtl ? 'أرشفة' : 'Archive'}
-        </button>
+        <div className="flex items-center gap-2 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+          <button
+            type="button"
+            onClick={() => navigate(`/admin/members/${m.id}`)}
+            className="text-xs font-semibold text-emerald-700 hover:underline min-h-[32px] px-1"
+          >
+            {rtl ? 'عرض' : 'View'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setEditing(m)}
+            className="text-xs font-semibold text-sky-700 hover:underline min-h-[32px] px-1"
+          >
+            {rtl ? 'تعديل' : 'Edit'}
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/admin/subscriptions?new=1')}
+            className="text-xs font-semibold text-violet-700 hover:underline min-h-[32px] px-1"
+          >
+            {rtl ? 'تجديد' : 'Renew'}
+          </button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                aria-label={rtl ? 'إجراءات أخرى' : 'More actions'}
+                className="w-8 h-8 inline-flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-500"
+              >
+                ⋯
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuItem onSelect={() => navigate(`/admin/members/${m.id}?archive=1`)}>
+                {rtl ? 'أرشفة العضو' : 'Archive member'}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       ),
     },
   ];

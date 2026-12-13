@@ -419,7 +419,7 @@ export default function MemberProfileView() {
             {cardCode ? (
               <div className="text-center py-3 bg-gray-50 rounded-2xl border border-gray-100">
                 <p className="text-xs text-gray-500 mb-1">{rtl ? 'كود العضوية' : 'MEMBERSHIP CODE'}</p>
-                <p dir="ltr" className="text-2xl font-mono font-bold tracking-[0.25em] text-gray-900">{cardCode}</p>
+                <p dir="ltr" className="text-2xl font-mono font-bold tracking-normal text-gray-900">{cardCode}</p>
                 <button
                   type="button"
                   onClick={() => {
