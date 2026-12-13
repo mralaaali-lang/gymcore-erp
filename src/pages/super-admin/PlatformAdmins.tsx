@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { askConfirm } from '../../components/shared/askConfirm';
 import { formatDate } from '../../utils/date';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { useApp } from '../../context/GymBrandContext';
@@ -223,10 +224,15 @@ export default function PlatformAdmins() {
     setOpenDropdownId(null);
   };
 
-  const handleDelete = (admin: PlatformAdminUser) => {
-    const confirmed = confirm(isRtl
-      ? `هل تريد إزالة وصول "${admin.full_name}"؟ سيتم تعطيل الحساب مع الاحتفاظ بسجلاته.`
-      : `Deactivate access for "${admin.full_name}"? The account history will be preserved.`);
+  const handleDelete = async (admin: PlatformAdminUser) => {
+    const confirmed = await askConfirm({
+      title: isRtl ? 'إزالة وصول' : 'Remove access',
+      message: isRtl
+        ? `هل تريد إزالة وصول "${admin.full_name}"؟ سيتم تعطيل الحساب مع الاحتفاظ بسجلاته.`
+        : `Deactivate access for "${admin.full_name}"? The account history will be preserved.`,
+      danger: true,
+      rtl: isRtl,
+    });
     if (confirmed) {
       deleteMutation.mutate(admin.id);
       setOpenDropdownId(null);

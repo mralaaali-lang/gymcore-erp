@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { askConfirm } from '../../components/shared/askConfirm';
 import PasswordField from '../../components/ui/PasswordField';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -287,7 +288,7 @@ export default function HrMainPage() {
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
                               variant="danger"
-                              onSelect={() => { if (confirm(rtl ? `حذف ${s.full_name}؟` : `Delete ${s.full_name}?`)) del.mutate(s.id); }}
+                              onSelect={async () => { if (await askConfirm({ title: rtl ? 'حذف الموظف' : 'Delete staff', message: rtl ? `حذف ${s.full_name}؟` : `Delete ${s.full_name}?`, danger: true, rtl })) del.mutate(s.id); }}
                             >
                               <Trash2 size={15} />{rtl ? 'حذف' : 'Delete'}
                             </DropdownMenuItem>

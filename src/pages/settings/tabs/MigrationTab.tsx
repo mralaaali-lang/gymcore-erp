@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import ConfirmDialog from '../../../components/shared/ConfirmDialog';
 import { useQueryClient } from '@tanstack/react-query';
 import { useApp } from '../../../context/GymBrandContext';
 import { useToast } from '../../../context/ToastContext';
@@ -260,11 +261,13 @@ function DangerZone({ rtl }: { rtl: boolean }) {
   const gymName = String(settingsRes?.data?.gym_name || '');
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
+  const [finalConfirmOpen, setFinalConfirmOpen] = useState(false);
   const match = confirm.trim().toLowerCase() === gymName.trim().toLowerCase() && gymName.trim() !== '';
 
   const doReset = async () => {
     if (!match || busy) return;
-    if (!window.confirm(rtl ? 'تأكيد أخير: سيُمسح كل شيء!' : 'Final confirm: everything goes!')) return;
+    setFinalConfirmOpen(true);
+    return;
     setBusy(true);
     try {
       const res = await resetGym(confirm.trim());
@@ -310,6 +313,20 @@ function DangerZone({ rtl }: { rtl: boolean }) {
           {busy ? (rtl ? 'جارٍ التصفير…' : 'Resetting…') : (rtl ? 'تصفير الصالة' : 'Reset gym')}
         </button>
       </div>
+
+      <ConfirmDialog
+        open={finalConfirmOpen}
+        rtl={rtl}
+        danger
+        busy={busy}
+        title={rtl ? 'تأكيد نهائي' : 'Final confirmation'}
+        message={rtl
+          ? 'التصفير بيمسح بيانات الصالة كلها (أعضاء، اشتراكات، مدفوعات، حضور) ويسيب نسخة أمان. متأكد؟'
+          : 'Reset wipes all gym data (members, subscriptions, payments, attendance) and keeps a safety backup. Continue?'}
+        confirmLabel={rtl ? 'تصفير نهائي' : 'Reset now'}
+        onCancel={() => setFinalConfirmOpen(false)}
+        onConfirm={() => { setFinalConfirmOpen(false); void doReset(); }}
+      />
     </div>
   );
 }

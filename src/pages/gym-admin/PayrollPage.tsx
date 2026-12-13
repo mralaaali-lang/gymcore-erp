@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { askConfirm } from '../../components/shared/askConfirm';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, Plus, Wallet, Check, Clock, Trash as Trash2 } from '@phosphor-icons/react';
@@ -187,7 +188,7 @@ export default function PayrollPage() {
                       className="min-h-[44px] px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold disabled:opacity-50">
                       {rtl ? 'اعتماد الكشف' : 'Approve'}
                     </button>
-                    <button type="button" onClick={() => { if (confirm(rtl ? 'حذف المسودة؟' : 'Delete draft?')) remove.mutate(run.id); }}
+                    <button type="button" onClick={async () => { if (await askConfirm({ title: rtl ? 'حذف المسودة' : 'Delete draft', message: rtl ? 'حذف المسودة؟' : 'Delete draft?', danger: true, rtl })) remove.mutate(run.id); }}
                       className="min-h-[44px] px-4 rounded-xl text-red-600 hover:bg-red-50 text-sm font-bold inline-flex items-center gap-1.5">
                       <Trash2 size={15} />{rtl ? 'حذف المسودة' : 'Delete draft'}
                     </button>

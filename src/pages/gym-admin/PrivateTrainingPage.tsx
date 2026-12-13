@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { askConfirm } from '../../components/shared/askConfirm';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Check, X, Barbell as Dumbbell, Ticket } from '@phosphor-icons/react';
@@ -188,7 +189,7 @@ export default function PrivateTrainingPage() {
                             {r.derived_status === 'active' && (
                               <button
                                 type="button"
-                                onClick={() => { if (confirm(rtl ? 'إلغاء هذا البرايفت؟' : 'Cancel this enrollment?')) cancel.mutate(r); }}
+                                onClick={async () => { if (await askConfirm({ title: rtl ? 'إلغاء البرايفت' : 'Cancel enrollment', message: rtl ? 'إلغاء هذا البرايفت؟' : 'Cancel this enrollment?', danger: true, rtl })) cancel.mutate(r); }}
                                 className="text-[11px] text-gray-400 hover:text-red-600 font-semibold"
                               >
                                 {rtl ? 'إلغاء' : 'Cancel'}

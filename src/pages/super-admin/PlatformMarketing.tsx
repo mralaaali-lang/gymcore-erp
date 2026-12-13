@@ -1,4 +1,5 @@
 import DateField from '../../components/ui/DateField';
+import { askConfirm } from '../../components/shared/askConfirm';
 import { useState } from 'react';
 import { formatDate } from '../../utils/date';
 import { useApp } from '../../context/GymBrandContext';
@@ -243,7 +244,7 @@ export default function PlatformMarketing() {
                           {isRtl ? 'إيقاف' : 'Pause'}
                         </button>
                       )}
-                      <button onClick={() => { if (confirm(isRtl ? 'حذف الحملة؟' : 'Delete campaign?')) deleteCampaignMutation.mutate(c.id); }}
+                      <button onClick={async () => { if (await askConfirm({ title: isRtl ? 'حذف الحملة' : 'Delete campaign', message: isRtl ? 'حذف الحملة؟' : 'Delete campaign?', danger: true, rtl: isRtl })) deleteCampaignMutation.mutate(c.id); }}
                         className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors">
                         <Trash size={15} />
                       </button>

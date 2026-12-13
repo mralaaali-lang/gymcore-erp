@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { askConfirm } from '../../components/shared/askConfirm';
 import { CalendarCheck, X } from '@phosphor-icons/react';
 import { useApiQuery } from '../../hooks/useApiQuery';
 import { useApp } from '../../context/GymBrandContext';
@@ -96,7 +97,7 @@ export default function MyBookings() {
                 </span>
                 <button
                   type="button"
-                  onClick={() => { if (confirm(ar ? 'إلغاء الحجز؟' : 'Cancel this booking?')) cancel.mutate(b.id); }}
+                  onClick={async () => { if (await askConfirm({ title: ar ? 'إلغاء الحجز' : 'Cancel booking', message: ar ? 'إلغاء الحجز؟' : 'Cancel this booking?', danger: true, rtl: !!ar })) cancel.mutate(b.id); }}
                   disabled={cancel.isPending}
                   className="shrink-0 inline-flex items-center gap-1 text-xs font-bold text-red-600 bg-red-50 border border-red-200 rounded-xl px-2.5 py-1.5 hover:bg-red-100 disabled:opacity-50 min-h-[32px]"
                 >

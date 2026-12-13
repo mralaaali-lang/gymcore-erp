@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { askConfirm } from '../../../components/shared/askConfirm';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApp } from '../../../context/GymBrandContext';
 import { useToast } from '../../../context/ToastContext';
@@ -205,7 +206,7 @@ export default function ProductCatalog() {
                         {rtl ? 'تعديل' : 'Edit'}
                       </button>
                       <button
-                        onClick={() => { if (confirm(rtl ? 'تأكيد الحذف؟' : 'Confirm delete?')) deleteMut.mutate(p.id); }}
+                        onClick={async () => { if (await askConfirm({ title: rtl ? 'حذف المنتج' : 'Delete product', message: rtl ? 'تأكيد الحذف؟' : 'Confirm delete?', danger: true, rtl })) deleteMut.mutate(p.id); }}
                         className="text-red-500 hover:text-red-700 transition-colors text-sm font-medium"
                       >
                         {rtl ? 'حذف' : 'Delete'}

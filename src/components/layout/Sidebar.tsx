@@ -173,7 +173,10 @@ export default function Sidebar({ items }: SidebarProps) {
   const brandColor = String(brandSettings?.data?.gym_brand_color || '#10b981');
   const brandNameEn = String(brandSettings?.data?.gym_name_en || '').trim();
   const displayBrand = !rtl && brandNameEn ? brandNameEn : brandName;
-  const brandSub = gymProfile?.name
+  // بوابة العضو: كود الباقة وتاريخ الإنشاء بيانات تشغيلية مالهاش معنى للعضو.
+  const brandSub = role === 'player'
+    ? t('sidebar.brandTagline')
+    : gymProfile?.name
     ? [
         formatDate(new Date()),
         // اسم الباقة بالعربي بدل كودها: كان بيعرض «basic» في الشريط الجانبي

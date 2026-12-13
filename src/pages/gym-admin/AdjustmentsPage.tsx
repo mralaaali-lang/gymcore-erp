@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { askConfirm } from '../../components/shared/askConfirm';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, Plus, Trash as Trash2, Bank as Banknote } from '@phosphor-icons/react';
@@ -175,7 +176,7 @@ export default function AdjustmentsPage() {
       cell: (r) => (
         <button
           type="button"
-          onClick={() => { if (confirm(rtl ? 'حذف الحركة؟' : 'Delete?')) remove.mutate(r.id); }}
+          onClick={async () => { if (await askConfirm({ title: rtl ? 'حذف الحركة' : 'Delete', message: rtl ? 'حذف الحركة؟' : 'Delete?', danger: true, rtl })) remove.mutate(r.id); }}
           aria-label={rtl ? 'حذف الحركة' : 'Delete entry'}
           className="min-h-[44px] w-11 inline-flex items-center justify-center rounded-xl text-red-500 hover:bg-red-50"
         >

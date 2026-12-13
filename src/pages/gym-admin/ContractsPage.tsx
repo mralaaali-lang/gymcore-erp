@@ -1,4 +1,5 @@
 import DateField from '../../components/ui/DateField';
+import { askConfirm } from '../../components/shared/askConfirm';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -160,7 +161,7 @@ export default function ContractsPage() {
                             className="w-9 h-9 inline-flex items-center justify-center rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50">
                             <Eye size={15} />
                           </button>
-                          <button type="button" onClick={() => { if (confirm(rtl ? `حذف ${r.contract_no}؟` : `Delete ${r.contract_no}?`)) remove.mutate(r.id); }}
+                          <button type="button" onClick={async () => { if (await askConfirm({ title: rtl ? 'حذف العقد' : 'Delete contract', message: rtl ? `حذف ${r.contract_no}؟` : `Delete ${r.contract_no}?`, danger: true, rtl })) remove.mutate(r.id); }}
                             className="w-9 h-9 inline-flex items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-600 hover:bg-red-100">
                             <Trash2 size={15} />
                           </button>

@@ -1,4 +1,5 @@
 import DateField from '../../components/ui/DateField';
+import ConfirmDialog from '../../components/shared/ConfirmDialog';
 import { useState } from 'react';
 import { formatDate } from '../../utils/date';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
@@ -161,6 +162,9 @@ const EMPTY_COUPON_FORM: CouponFormState = {
 };
 
 export default function BillingEngine() {
+  // تأكيد من تصميم النظام بدل window.confirm (شكل المتصفح بيقطع جودة التطبيق).
+  const [pendingConfirm, setPendingConfirm] = useState<{ title: string; message: string; run: () => void } | null>(null);
+
   const { language } = useApp();
   const { showToast } = useToast();
   const queryClient = useQueryClient();
@@ -841,9 +845,11 @@ export default function BillingEngine() {
                 disabled={deletePlanMutation.isPending}
                 onClick={() => {
                   const label = (isRtl ? plan.name_ar : plan.name) || plan.name;
-                  if (window.confirm(t(`Delete plan "${label}"? Plans with live contracts are deactivated instead.`, `حذف الباقة «${label}»؟ الباقة عليها عقد سارٍ تُعطّل بدل الحذف.`))) {
-                    deletePlanMutation.mutate(plan);
-                  }
+                  setPendingConfirm({
+                    title: t('Delete plan', 'حذف الباقة'),
+                    message: t(`Delete plan "${label}"? Plans with live contracts are deactivated instead.`, `حذف الباقة «${label}»؟ الباقة عليها عقد سارٍ تُعطّل بدل الحذف.`),
+                    run: () => deletePlanMutation.mutate(plan),
+                  });
                 }}
                 className={`${BTN_ICON} ms-auto border-destructive/30 text-destructive hover:bg-destructive/10`}
               >
@@ -872,9 +878,11 @@ export default function BillingEngine() {
                 type="button"
                 disabled={deleteDiscountMutation.isPending}
                 onClick={() => {
-                  if (window.confirm(t('Delete this discount? The plan returns to its full price.', 'حذف هذا الخصم؟ الباقة ترجع لسعرها الكامل.'))) {
-                    deleteDiscountMutation.mutate(plan);
-                  }
+                  setPendingConfirm({
+                    title: t('Delete discount', 'حذف الخصم'),
+                    message: t('Delete this discount? The plan returns to its full price.', 'حذف هذا الخصم؟ الباقة ترجع لسعرها الكامل.'),
+                    run: () => deleteDiscountMutation.mutate(plan),
+                  });
                 }}
                 className="inline-flex items-center gap-1 text-xs font-semibold text-destructive transition-opacity hover:opacity-80 disabled:opacity-50"
               >
@@ -1182,9 +1190,11 @@ export default function BillingEngine() {
                           title={t('Delete', 'حذف')}
                           disabled={deleteCouponMutation.isPending}
                           onClick={() => {
-                            if (window.confirm(t(`Delete coupon ${c.code}? Used coupons are deactivated instead.`, `حذف الكوبون ${c.code}؟ المستخدم منه يُعطّل بدل الحذف.`))) {
-                              deleteCouponMutation.mutate(c);
-                            }
+                            setPendingConfirm({
+                              title: t('Delete coupon', 'حذف الكوبون'),
+                              message: t(`Delete coupon ${c.code}? Used coupons are deactivated instead.`, `حذف الكوبون ${c.code}؟ المستخدم منه يُعطّل بدل الحذف.`),
+                              run: () => deleteCouponMutation.mutate(c),
+                            });
                           }}
                           className={`${BTN_ICON} border-destructive/30 text-destructive hover:bg-destructive/10`}
                         >
@@ -1760,7 +1770,7 @@ export default function BillingEngine() {
                         <button onClick={() => openEditAddon(a)} title={t('Edit', 'تعديل')} className={BTN_ICON}>
                           <PencilSimple size={16} />
                         </button>
-                        <button onClick={() => { if (window.confirm(t('Delete this addon?', 'حذف هذه الإضافة؟'))) deleteAddonMutation.mutate(a.id); }}
+                        <button onClick={() => setPendingConfirm({ title: t('Delete addon', 'حذف الإضافة'), message: t('Delete this addon?', 'حذف هذه الإضافة؟'), run: () => deleteAddonMutation.mutate(a.id) })}
                           title={t('Delete', 'حذف')}
                           className={`${BTN_ICON} border-destructive/30 text-destructive hover:bg-destructive/10`}>
                           <Trash size={16} />
@@ -1838,7 +1848,7 @@ export default function BillingEngine() {
                       </td>
                       <td className="p-4 text-end">
                         {ga.status === 'active' && (
-                          <button onClick={() => { if (window.confirm(t('Cancel this assignment? The gym loses the unit immediately.', 'إلغاء هذا الإسناد؟ ستفقد الصالة الوحدة فورًا.'))) cancelAddonMutation.mutate(ga.id); }}
+                          <button onClick={() => setPendingConfirm({ title: t('Cancel assignment', 'إلغاء الإسناد'), message: t('Cancel this assignment? The gym loses the unit immediately.', 'إلغاء هذا الإسناد؟ ستفقد الصالة الوحدة فورًا.'), run: () => cancelAddonMutation.mutate(ga.id) })}
                             className={BTN_DANGER}>
                             {t('Cancel', 'إلغاء')}
                           </button>
@@ -2123,6 +2133,17 @@ export default function BillingEngine() {
       />
       {renderAddonModal()}
       {renderGrantModal()}
+
+      <ConfirmDialog
+        open={pendingConfirm !== null}
+        rtl={isRtl}
+        danger
+        title={pendingConfirm?.title ?? ''}
+        message={pendingConfirm?.message ?? ''}
+        confirmLabel={t('Confirm', 'تأكيد')}
+        onCancel={() => setPendingConfirm(null)}
+        onConfirm={() => { const action = pendingConfirm; setPendingConfirm(null); action?.run(); }}
+      />
     </div>
   );
 }

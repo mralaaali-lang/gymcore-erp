@@ -26,8 +26,6 @@ const ALL_TABS: TabDef[] = [
   { id: 'backup', icon: 'backup', labelEn: 'Backup', labelAr: 'النسخ الاحتياطي', roles: ['manager'] },
   { id: 'sessions', icon: 'devices', labelEn: 'Sessions', labelAr: 'الجلسات', roles: ['manager'] },
   { id: 'integrations', icon: 'link', labelEn: 'Integrations', labelAr: 'التكامل', roles: ['manager'] },
-  // §27 — merged standalone pages (was /admin/backup and /admin/settings/migration)
-  { id: 'backup', icon: 'backup', labelEn: 'Backup', labelAr: 'النسخ الاحتياطي', roles: ['manager'] },
   // §34ج — renamed: the tab no longer fakes provider migrations, it does real CSV import.
   { id: 'migration', icon: 'import_export', labelEn: 'Data Import', labelAr: 'استيراد البيانات', roles: ['manager'] },
 ];

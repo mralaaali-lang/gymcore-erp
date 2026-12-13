@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { askConfirm } from '../../components/shared/askConfirm';
 import { formatDate } from '../../utils/date';
 import { useApp } from '../../context/GymBrandContext';
 import { useToast } from '../../context/ToastContext';
@@ -362,8 +363,8 @@ export default function DeveloperPortal() {
                       <td className="p-3">
                         <button
                           type="button"
-                          onClick={() => {
-                            if (confirm(t('تأكيد حذف المفتاح؟', 'Delete this API key?'))) {
+                          onClick={async () => {
+                            if (await askConfirm({ title: t('Delete key', 'حذف المفتاح'), message: t('تأكيد حذف المفتاح؟', 'Delete this API key?'), danger: true, rtl: isRtl })) {
                               deleteMutation.mutate(key.id);
                             }
                           }}

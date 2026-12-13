@@ -1,4 +1,5 @@
 import DateField from '../../components/ui/DateField';
+import ConfirmDialog from '../../components/shared/ConfirmDialog';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApp } from '../../context/GymBrandContext';
@@ -41,6 +42,8 @@ export default function TrainerProgress() {
   const isRtl = language === 'ar';
 
   const [form, setForm] = useState<LogForm>(emptyForm);
+  // تأكيد الحذف بنافذة النظام بدل window.confirm.
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
   const todayQuery = useApiQuery(['trainer-progress', 'today'], () => getTrainerProgressToday());
   const historyQuery = useApiQuery(['trainer-progress', 'history'], () => getTrainerProgressHistory(30), { staleTime: 5 * 60_000 });
@@ -215,7 +218,7 @@ export default function TrainerProgress() {
                         </button>
                         <button type="button"
                           title={isRtl ? 'حذف' : 'Delete'}
-                          onClick={() => { if (window.confirm(isRtl ? 'حذف سجل هذا اليوم؟' : 'Delete this day?')) deleteMutation.mutate(l.id); }}
+                          onClick={() => setPendingDeleteId(l.id)}
                           disabled={deleteMutation.isPending}
                           className="p-2.5 min-h-[44px] min-w-[44px] text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50">
                           <Trash size={16} />
@@ -229,6 +232,18 @@ export default function TrainerProgress() {
           </div>
         )}
       </Card>
+
+      <ConfirmDialog
+        open={pendingDeleteId !== null}
+        rtl={isRtl}
+        danger
+        busy={deleteMutation.isPending}
+        title={isRtl ? 'حذف سجل' : 'Delete log'}
+        message={isRtl ? 'حذف سجل هذا اليوم؟ لا يمكن الرجوع بعد الحذف.' : 'Delete this day\'s log? This cannot be undone.'}
+        confirmLabel={isRtl ? 'حذف' : 'Delete'}
+        onCancel={() => setPendingDeleteId(null)}
+        onConfirm={() => { const id = pendingDeleteId; setPendingDeleteId(null); if (id) deleteMutation.mutate(id); }}
+      />
     </div>
   );
 }
