@@ -9,7 +9,10 @@ export default function TrainerDashboard() {
   const { tenantId, language } = useApp();
   const ar = language === 'ar';
   const members = useApiQuery(['coach-home', tenantId, 'members'], () => listMembers({ limit: 1 }));
-  const visits = useApiQuery(['coach-home', tenantId, 'visits'], getTodayAttendance);
+  // مالهاش () => الحاجة كانت بتتمرر كـqueryFn مباشرة، فـreact-query بتبعت
+  // سياق الاستعلام كأول وسيط = date، فيطلع ?date=[object Object] والسيرفر
+  // يرد 400 — وده سبب «تعذّر تحميل بعض البيانات» في كل صالة جديدة.
+  const visits = useApiQuery(['coach-home', tenantId, 'visits'], () => getTodayAttendance());
   return <DashboardPage title={ar ? 'لوحة المدرب' : 'Coach dashboard'} subtitle={ar ? 'أعضاؤك وحضورهم' : 'Your assigned members and their attendance'}>
     {(members.isError || visits.isError) && <p role="alert">{ar ? 'تعذّر تحميل بعض البيانات.' : 'Some data could not be loaded.'}</p>}
     <div className="grid gap-4 sm:grid-cols-2">
