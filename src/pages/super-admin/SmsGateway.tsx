@@ -34,7 +34,7 @@ export default function SmsGateway() {
   const senders = new Set(broadcasts.map((b) => b.sent_by_email).filter(Boolean)).size;
 
   const stats = [
-    { key: 'total', label: isRtl ? 'إجمالي broadcasts المرسلة' : 'Total Broadcasts', value: String(broadcasts.length), icon: 'sms', color: 'primary' as const },
+    { key: 'total', label: isRtl ? 'إجمالي الرسائل المرسلة' : 'Total Broadcasts', value: String(broadcasts.length), icon: 'sms', color: 'primary' as const },
     { key: 'month', label: isRtl ? 'هذا الشهر' : 'This Month', value: String(monthCount), icon: 'calendar_month', color: 'primary' as const },
     { key: 'last', label: isRtl ? 'آخر إرسال' : 'Last Sent', value: lastSent, icon: 'schedule', color: 'secondary' as const },
     { key: 'senders', label: isRtl ? 'المرسلون' : 'Senders', value: String(senders), icon: 'analytics', color: 'warning' as const },

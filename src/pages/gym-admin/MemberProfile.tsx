@@ -1,3 +1,4 @@
+import { formatDate } from '../../utils/date';
 import { useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/GymBrandContext';
@@ -61,7 +62,7 @@ export default function MemberProfile() {
           />
         </div>
         <div className="ms-auto shrink-0">
-          <span className="text-xs text-gray-400">{rtl ? `مشترك منذ ${member.join_date || ''}` : `Member since ${member.join_date || ''}`}</span>
+          <span className="text-xs text-gray-400">{rtl ? `مشترك منذ ${formatDate(member.join_date || '')}` : `Member since ${member.join_date || ''}`}</span>
         </div>
       </Card>
 

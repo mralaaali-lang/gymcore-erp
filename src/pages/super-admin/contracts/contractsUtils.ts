@@ -1,3 +1,4 @@
+import { currencySymbol } from '../../../utils/currency';
 import type { ContractCycle } from '../../../services/api';
 
 /** §40 — أدوات مشتركة لعقود المنصة: تنسيق أرقام/عملات وألوان الحالات. */
@@ -5,7 +6,8 @@ import type { ContractCycle } from '../../../services/api';
 export function fmtMoney(v: string | number | null | undefined, currency?: string | null): string {
   const n = Number(v ?? 0);
   const s = n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return currency ? `${s} ${currency}` : s;
+  // رمز العملة العربي (ج.م) بدل الكود الخام (EGP) — نفس اللي باقي الشاشات بتكتبه.
+  return `${s} ${currencySymbol(currency)}`;
 }
 
 /** رسالة الخطأ الحقيقية من الـAPI (لا رسومات وهمية). */

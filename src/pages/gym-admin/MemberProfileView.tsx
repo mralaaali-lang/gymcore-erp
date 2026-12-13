@@ -1,3 +1,4 @@
+import { formatDate } from '../../utils/date';
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -334,7 +335,7 @@ export default function MemberProfileView() {
               </button>
               <h2 className="text-lg font-bold text-gray-900 leading-tight">{fullName}</h2>
               <p className="text-sm text-gray-500 mt-1">
-                {rtl ? 'مشترك منذ' : 'Member since'} {joinDate}
+                {rtl ? 'مشترك منذ' : 'Member since'} {formatDate(joinDate)}
               </p>
               <Button
                 variant="outline"
