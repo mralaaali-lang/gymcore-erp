@@ -22,6 +22,9 @@ export default function FreezeSubscription() {
   const qc = useQueryClient();
   const ar = language === 'ar';
   const [days, setDays] = useState('7');
+  // تأكيد داخلي بدل window.confirm: النافذة الأصلية بتتقفل لوحدها على بعض
+  // المتصفحات/الأجهزة، والتأكيد ده بيبان في الصفحة نفسها وبيتقفل بالضغط.
+  const [confirming, setConfirming] = useState(false);
 
   const { data, isLoading } = useApiQuery(['player', 'subscription'], () => getMySubscription(), { staleTime: 60_000 });
   const sub = (data as { data?: { id: string; plan_name: string; status: string; end_date: string; is_frozen?: boolean; freeze_end_date?: string; freeze_days_max?: number } | null })?.data ?? null;
@@ -98,14 +101,33 @@ export default function FreezeSubscription() {
                 <p className="text-xs text-gray-500">
                   {ar ? 'لو الصالة مفعّلة تمديد المدة، أيام التجميد بتتضاف على تاريخ الانتهاء.' : 'If the gym extends on freeze, the days are added to your end date.'}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => { if (confirm(ar ? `تجميد الاشتراك ${daysNum} يوم؟` : `Freeze for ${daysNum} days?`)) freeze.mutate(); }}
-                  disabled={!canSubmit}
-                  className="inline-flex items-center gap-2 bg-cyan-600 hover:bg-cyan-700 text-white text-sm font-bold px-6 py-3 rounded-2xl disabled:opacity-50 min-h-[48px]"
-                >
-                  <Snowflake size={16} />{freeze.isPending ? (ar ? 'جارٍ التجميد…' : 'Freezing…') : (ar ? 'جمّد الاشتراك' : 'Freeze')}
-                </button>
+                {confirming ? (
+                  <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-cyan-200 bg-cyan-50 px-4 py-3">
+                    <span className="text-sm font-semibold text-cyan-900">
+                      {ar ? `تجميد الاشتراك ${daysNum} يوم؟` : `Freeze for ${daysNum} days?`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => { freeze.mutate(); setConfirming(false); }}
+                      disabled={freeze.isPending}
+                      className="inline-flex items-center gap-2 bg-cyan-600 hover:bg-cyan-700 text-white text-sm font-bold px-4 py-2.5 rounded-xl disabled:opacity-50 min-h-[44px]"
+                    >
+                      <Snowflake size={15} />{freeze.isPending ? (ar ? 'جارٍ التجميد…' : 'Freezing…') : (ar ? 'تأكيد التجميد' : 'Confirm freeze')}
+                    </button>
+                    <button type="button" onClick={() => setConfirming(false)} className="text-sm font-semibold text-gray-600 px-3 py-2.5 min-h-[44px]">
+                      {ar ? 'إلغاء' : 'Cancel'}
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirming(true)}
+                    disabled={!canSubmit}
+                    className="inline-flex items-center gap-2 bg-cyan-600 hover:bg-cyan-700 text-white text-sm font-bold px-6 py-3 rounded-2xl disabled:opacity-50 min-h-[48px]"
+                  >
+                    <Snowflake size={16} />{ar ? 'جمّد الاشتراك' : 'Freeze'}
+                  </button>
+                )}
               </div>
             )}
           </div>
