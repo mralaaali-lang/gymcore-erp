@@ -426,7 +426,7 @@ export default function CheckInCard({ className = '', listTo }: { className?: st
         ) : null}
         {canCheckIn && sessionCount > 0 && (
           <span className="text-xs font-bold text-gray-500 bg-gray-100 rounded-full px-3 py-1">
-            {rtl ? `معالَج في هذه الجلسة: ${sessionCount}` : `Processed this session: ${sessionCount}`}
+            {rtl ? `تم تسجيل ${sessionCount} حضور في هذه الجلسة` : `${sessionCount} check-ins this session`}
           </span>
         )}
       </div>

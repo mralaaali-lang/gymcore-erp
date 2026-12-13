@@ -348,8 +348,8 @@ export default function AlertsCenterPage() {
 
           <p className="text-xs text-gray-400">
             {rtl
-              ? `العتبات من الإعدادات: «ينتهي قريبًا» خلال ${center.expiring_days} أيام (alert_expiring_days) · المستحقات أي دين نشط بمتبقي أكبر من صفر · المخزون منخفض عندما الرصيد أصغر من أو يساوي الحد الأدنى للمنتج.`
-              : `Thresholds come from settings: expiring-soon within ${center.expiring_days} days (alert_expiring_days) · dues are any active debt with remaining > 0 · low stock means quantity <= product minimum.`}
+              ? `العتبات من الإعدادات: «ينتهي قريبًا» خلال ${center.expiring_days} أيام · المستحقات أي دين نشط بمتبقي أكبر من صفر · المخزون منخفض عندما الرصيد أصغر من أو يساوي الحد الأدنى للمنتج.`
+              : `Thresholds come from settings: expiring-soon within ${center.expiring_days} days · dues are any active debt with remaining > 0 · low stock means quantity <= product minimum.`}
           </p>
         </>
       )}
