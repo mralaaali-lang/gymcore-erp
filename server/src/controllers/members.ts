@@ -274,8 +274,12 @@ export const createMember = async (req: Request, res: Response): Promise<void> =
     let finalCode: string | null = (card_code || '').trim() || null;
     if (!finalCode) {
       const maxRes = await client.query(
+        // الأرشفة (soft delete) مش بتفرّغ كود العضوية: القيد الفريد
+        // idx_members_card_code على (gym_id, card_code) شايف الأعضاء المؤرشفين
+        // كمان. الحساب كان بيستثنيهم فبيرجّع نفس الكود → 23505 → «الرقم مسجل
+        // بالفعل» لعضو جديد ملهوش ذنب. الحساب بقى على كل الأعضاء.
         `SELECT COALESCE(MAX(CASE WHEN card_code ~ '^[0-9]+$' THEN card_code::bigint END), 100000) + 1 AS next_code
-         FROM members WHERE gym_id = $1 AND deleted_at IS NULL`,
+         FROM members WHERE gym_id = $1`,
         [gym_id]
       );
       finalCode = String(maxRes.rows[0].next_code);
