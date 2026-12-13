@@ -65,9 +65,11 @@ export function buildNavItems(base: string, role: UserRole, badges?: NavBadges):
       // الجدول stays — the owner's list didn't place it elsewhere and the
       // restructure is additive (no route loses its only sidebar entrance).
       { label: i18n.t('sidebar.schedule'), icon: 'schedule', path: `${base}/gym`, roles: ['gym-admin'], section: i18n.t('sidebar.sectionMembers') },
-      // بوابة الأعضاء = the member-facing login (StaffMemberLoginPage also
-      // signs members in) — a real page, not the manager-inaccessible /player.
-      { label: i18n.t('sidebar.memberPortal'), icon: 'portal', path: '/team-login', roles: ['gym-admin'], section: i18n.t('sidebar.sectionMembers') },
+      // بوابة الأعضاء = the MEMBER portal (/player-login: phone + code). It used
+      // to open /team-login, so the one sidebar item named after members landed
+      // on the staff sign-in — the exact confusion that had a coach typing his
+      // email into the member portal and reading "not a valid email".
+      { label: i18n.t('sidebar.memberPortal'), icon: 'portal', path: '/player-login', roles: ['gym-admin'], section: i18n.t('sidebar.sectionMembers') },
       // ── المالية (مدفوعات·مصروفات·ديون·خزنة·شيفتات) ──
       // §43 — المدفوعات now opens its own screen (was the /admin/billing hub).
       { label: i18n.t('sidebar.payments'), icon: 'invoices', path: `${base}/payments`, roles: ['gym-admin'], permission: 'payments.view', section: i18n.t('sidebar.sectionFinance'), badge: badges?.payments },
@@ -158,7 +160,8 @@ export function resolvePageTitle(items: NavItem[], pathname: string): { label: s
   let best: NavItem | null = null;
   for (const item of items) {
     const path = item.path.split('?')[0];
-    if (path === '/team-login') continue; // external-ish portal link, never a title source
+    // بوابة خارجية (مش شاشة جوّه الكونسول) — مش مصدر لعنوان صفحة
+    if (path === '/team-login' || path === '/player-login') continue;
     if (pathname === path || pathname.startsWith(path + '/')) {
       if (!best || path.length > best.path.split('?')[0].length) best = item;
     }

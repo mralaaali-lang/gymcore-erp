@@ -117,7 +117,9 @@ export default function PhoneCodeLoginScreen({
       return;
     }
     if (!PHONE_RE.test(trimmedPhone)) {
-      showToast(t('auth.identifierInvalid'), 'error');
+      // كل بوابة ليها رسالة بتقول المطلوب فيها بالظبط — الرسالة القديمة
+      // («مش بريد ولا رقم») كانت بتسيب اللي بيدخل من البوابة الغلط تايه.
+      showToast(t(area === 'member' ? 'auth.memberIdentifierInvalid' : 'auth.staffIdentifierInvalid'), 'error');
       return;
     }
     if (code.trim().length < 4) {
@@ -146,7 +148,7 @@ export default function PhoneCodeLoginScreen({
       return;
     }
     if (!PHONE_RE.test(trimmedPhone)) {
-      showToast(t('auth.identifierInvalid'), 'error');
+      showToast(t(area === 'member' ? 'auth.memberIdentifierInvalid' : 'auth.staffIdentifierInvalid'), 'error');
       return;
     }
     setSendingCode(true);
@@ -222,6 +224,9 @@ export default function PhoneCodeLoginScreen({
                   autoFocus
                 />
               </div>
+              <p className="mt-2 text-[11px] text-white/35">
+                {area === 'member' ? t('auth.memberPhoneHint') : t('auth.staffPhoneHint')}
+              </p>
             </div>
 
             {/* ── Login code ── */}

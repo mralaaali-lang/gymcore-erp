@@ -1,8 +1,11 @@
 import { useMemo, useState } from 'react';
+
+/** بوابة فريق العمل (رقم + كود) — بتحترم base الـrouter. */
+const teamLoginUrl = `${import.meta.env.BASE_URL.replace(/\/+$/, '')}/team-login`;
 import PasswordField from '../../components/ui/PasswordField';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Users, UserCheck, Clock, Ticket, Plus, Phone, Percent, Wallet, X } from '@phosphor-icons/react';
+import { Users, UserCheck, Clock, Ticket, Plus, Phone, Percent, Wallet, X, SignIn } from '@phosphor-icons/react';
 import { useApp } from '../../context/GymBrandContext';
 import { useToast } from '../../context/ToastContext';
 import { useApiQuery } from '../../hooks/useApiQuery';
@@ -241,6 +244,17 @@ export default function TrainersPage() {
                       <Phone size={15} className="text-gray-400 shrink-0" />
                       {c.phone ? <span dir="ltr">{c.phone}</span> : <span className="text-gray-400">{rtl ? 'لا هاتف مسجل' : 'No phone'}</span>}
                     </p>
+
+                    {/* دخول المدرب = بوابة فريق العمل (رقم + كود)، في تاب جديد
+                        عشان جلسة المدير تفضل زي ما هي. */}
+                    <button
+                      type="button"
+                      onClick={() => window.open(teamLoginUrl, '_blank', 'noopener,noreferrer')}
+                      className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-sky-700 bg-sky-50 border border-sky-200 rounded-xl px-2.5 py-1.5 hover:bg-sky-100 min-h-[32px]"
+                    >
+                      <SignIn size={13} />
+                      {rtl ? 'دخول بوابة الفريق' : 'Staff portal sign-in'}
+                    </button>
 
                     {/* التعاقد + الحالة */}
                     <div className="mt-3 flex items-center gap-2 flex-wrap">

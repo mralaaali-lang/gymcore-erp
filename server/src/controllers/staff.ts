@@ -46,6 +46,15 @@ export const createStaff = async (req: Request, res: Response) => {
     });
     return;
   }
+  // رقم الموبايل شرط لحساب المدرب/الاستقبال: دخولهم من بوابة فريق العمل
+  // برقم + كود (083)، ومن غير رقم مفيش كود يتولّد ولا بوابة يدخلوا منها.
+  if (role !== 'manager' && !String(phone || '').trim()) {
+    res.status(400).json({
+      error: 'رقم الموبايل مطلوب لحساب المدرب أو الاستقبال — الدخول من بوابة فريق العمل برقم الموبايل وكود الدخول.',
+      code: 'PHONE_REQUIRED',
+    });
+    return;
+  }
   try {
     const salt = await bcrypt.genSalt(12);
     const password_hash = await bcrypt.hash(password, salt);
@@ -123,7 +132,7 @@ export const updateStaff = async (req: Request, res: Response) => {
         return;
       }
       const current = await query(
-        `SELECT id, role, full_name FROM staff_users WHERE id = $1 AND gym_id = $2`,
+        `SELECT id, role, full_name, phone FROM staff_users WHERE id = $1 AND gym_id = $2`,
         [id, gym_id]
       );
       if (current.rows.length === 0) { res.status(404).json({ error: 'Staff not found' }); return; }
@@ -144,6 +153,17 @@ export const updateStaff = async (req: Request, res: Response) => {
           return;
         }
         roleChange = { staff_id: id, from: currentRole, to: role };
+        // مدرب/استقبال من غير رقم موبايل مابيدخلش بوابة فريق العمل (رقم + كود)
+        if (role !== 'manager') {
+          const nextPhone = String((phone !== undefined ? phone : current.rows[0].phone) || '').trim();
+          if (!nextPhone) {
+            res.status(400).json({
+              error: 'رقم الموبايل مطلوب لحساب المدرب أو الاستقبال — الدخول من بوابة فريق العمل برقم الموبايل وكود الدخول.',
+              code: 'PHONE_REQUIRED',
+            });
+            return;
+          }
+        }
       }
     }
     const sets: string[] = [
@@ -186,7 +206,20 @@ export const updateStaff = async (req: Request, res: Response) => {
     );
     if (r.rows.length === 0) { res.status(404).json({ error: 'Staff not found' }); return; }
     await auditFromRequest(req, roleChange ? 'تغيير دور موظف' : 'تعديل حساب موظف', { permission: 'staff.manage', details: roleChange ?? { staff_id: id } });
-    res.json({ data: r.rows[0] });
+    // موظف قديم اتضاف له رقم موبايل دلوقتي وماعندوش كود؟ الكود بيتولّد ويتعرض
+    // مرة واحدة هنا كمان — مش وقت الإنشاء بس — وإلا الرقم لوحده مش كفاية للدخول.
+    const updated = r.rows[0];
+    let issuedCode: string | null = null;
+    if (updated.role !== 'manager' && updated.phone) {
+      const codeState = await query(
+        `SELECT (login_code_hash IS NOT NULL) AS has_code FROM staff_users WHERE id = $1 AND gym_id = $2`,
+        [id, gym_id]
+      );
+      if (codeState.rows[0] && !codeState.rows[0].has_code) {
+        issuedCode = await issueLoginCode('staff', id, gym_id);
+      }
+    }
+    res.json({ data: { ...updated, login_code: issuedCode } });
   } catch (e: any) { logger.error('updateStaff failed', { error: e.message }); res.status(500).json({ error: 'Internal error' }); }
 };
 

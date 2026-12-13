@@ -264,6 +264,12 @@ export const createStaffSchemaV2 = z.object({
   salary: z.number().min(0).optional(),
   commission_pct: z.number().min(0).max(100).optional(),
   ...staffProfileFields({ pin: true }),
+}).refine((d) => d.role === 'manager' || !!d.phone?.trim(), {
+  // بوابة فريق العمل بتدخل برقم الموبايل + كود (083). حساب مدرب أو استقبال من
+  // غير رقم = حساب مقفول من ساعة إنشائه، فبنرفضه من الأول برسالة مفهومة بدل
+  // ما نسلّم المدير بيانات دخول مش نافعة.
+  path: ['phone'],
+  message: 'Phone number is required for coach and receptionist accounts',
 });
 
 // ====================================================================
