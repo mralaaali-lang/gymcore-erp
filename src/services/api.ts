@@ -288,6 +288,15 @@ api.interceptors.response.use(
       }
     }
 
+    // حد الباقة/الخاصية: 403 مع code. بنطلع حدث عام عشان نافذة واحدة مشتركة
+    // تعرض «غير متاح في باقتك» + زرار ترقية، بدل توست بيطير أو قائمة فاضية.
+    const planData = error.response?.data as { code?: string; error?: string; upgrade_plan?: string } | undefined;
+    if (error.response?.status === 403 && planData?.code &&
+        ['FEATURE_NOT_IN_PLAN', 'STAFF_LIMIT_REACHED', 'BRANCH_LIMIT_REACHED',
+         'MEMBERS_LIMIT_REACHED', 'PLAN_LIMIT_REACHED', 'SUBSCRIPTION_LIMIT_REACHED'].includes(planData.code)) {
+      window.dispatchEvent(new CustomEvent('gymcore:plan-limit', { detail: planData }));
+    }
+
     return Promise.reject(error);
   }
 );

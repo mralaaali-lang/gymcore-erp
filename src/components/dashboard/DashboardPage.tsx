@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useApp } from '../../context/GymBrandContext';
+import PlanLimitDialog from '../billing/PlanLimitDialog';
 
 interface DashboardPageProps {
   title?: string;
@@ -26,6 +27,8 @@ export default function DashboardPage({
   const isRtl = language === 'ar';
   return (
     <div className={`space-y-6 ${className}`} dir={isRtl ? 'rtl' : 'ltr'}>
+      {/* نافذة «غير متاح في باقتك» — واحدة لكل صفحات الكونسول */}
+      <PlanLimitDialog />
       {(title || subtitle || actions) && (
         <div className="flex items-start justify-between flex-wrap gap-3">
           {title && (
