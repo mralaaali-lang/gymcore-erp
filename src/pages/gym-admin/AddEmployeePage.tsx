@@ -421,6 +421,15 @@ export default function AddEmployeePage() {
             {rtl ? 'إلغاء' : 'Cancel'}
           </button>
         </div>
+        {/* الحفظ بياخد ثانيتين-تلاتة (تشفير كلمة المرور + توليد كود الدخول).
+            بنقول للمستخدم يستنى بدل ما يفتكره واقف ويضغط تاني. */}
+        {save.isPending && (
+          <p className="text-xs text-gray-500 mt-2">
+            {rtl
+              ? 'بيتم إنشاء الحساب وتوليد كود الدخول — ثانية أو اتنين، ما تقفلش الصفحة.'
+              : 'Creating the account and its login code — a second or two, keep this page open.'}
+          </p>
+        )}
       </div>
 
       <LoginCodeDialog

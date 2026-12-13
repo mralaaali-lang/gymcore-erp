@@ -234,11 +234,17 @@ export default function AddSubscription({ onClose, initialOfferId, initialSport,
                 </option>
               ))}
             </select>
-            {offers.length === 0 && (
-              <p className="text-xs text-gray-400 mt-1">
-                {rtl ? 'لا باقات مفعّلة — أضفها من «الباقات» أولًا.' : 'No active plans — add them under Plans first.'}
-              </p>
-            )}
+            {/* الباقات الأربعة الافتراضية هي اللي بتتزرع لكل صالة، وكانت بتبان
+                كأنها كل المتاح. بنقول للمدير إنه يقدر يعمل باقته من شاشة الباقات. */}
+            <p className="text-xs text-gray-400 mt-1">
+              {offers.length === 0
+                ? (rtl ? 'لا باقات مفعّلة — أضفها من «الباقات» أولًا.' : 'No active plans — add them under Plans first.')
+                : (rtl ? 'دي باقات الصالة. عايز باقة تانية (سعر أو مدة مختلفة)؟ اعملها من «الباقات» وهتلاقيها هنا.' : 'These are the gym plans. Need another? Create it under Plans.')}
+              {' '}
+              <a href="/admin/plans" className="text-emerald-700 font-semibold hover:underline">
+                {rtl ? 'الباقات ←' : 'Plans →'}
+              </a>
+            </p>
           </div>
 
           {/* المدرب */}
