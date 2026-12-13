@@ -145,7 +145,7 @@ export default function SuperAdminDashboard() {
 
         {/* ═══ KPIs — كلها من /platform/overview ═══ */}
         {isLoading || !ov ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-5">
             {Array.from({ length: 5 }).map((_, i) => (
               <div key={i} className="bg-white border border-gray-100 rounded-3xl p-5 animate-pulse shadow-sm">
                 <div className="flex items-center gap-3 mb-4"><div className="w-11 h-11 rounded-2xl bg-gray-100" /><div className="h-4 w-28 bg-gray-100 rounded" /></div>
@@ -154,7 +154,7 @@ export default function SuperAdminDashboard() {
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-5">
             <StatCard
               icon={Building2}
               label={t('Active Gyms', 'الصالات النشطة')}
