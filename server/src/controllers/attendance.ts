@@ -352,13 +352,20 @@ export const getTodayAttendance = async (req: Request, res: Response): Promise<v
     if (role !== 'coach') await closeStaleSessions(gym_id);
 
     // مدرب: حضور أعضائه هو فقط (نفس نطاق قائمة الأعضاء) — الفلترة في SQL.
+    // مدرب من غير staff_user_id في التوكن مالوش نطاق — بيرجع فاضي بدل ما
+    // الاستعلام يقع أو (الأسوأ) يعرض حضور الصالة كلها.
+    const coachStaffId = req.staff?.staff_user_id ?? null;
+    if (role === 'coach' && !coachStaffId) {
+      res.status(200).json({ data: [], count: 0 });
+      return;
+    }
     const coachScope = role === 'coach'
       ? `AND EXISTS (SELECT 1 FROM member_subscriptions msc
            WHERE msc.member_id = m.id AND msc.gym_id = m.gym_id AND msc.deleted_at IS NULL AND msc.status = 'active'
           AND CURRENT_DATE BETWEEN msc.start_date AND msc.end_date AND msc.coach_id = $3)`
       : '';
     const params: unknown[] = [gym_id, dateFilter];
-    if (role === 'coach') params.push(req.staff?.staff_user_id);
+    if (role === 'coach') params.push(coachStaffId);
 
     const result = await query(
       `SELECT al.id, al.check_in_time, al.check_out_time, al.entry_method, m.full_name, decrypt_sensitive(m.phone_encrypted) as phone_number,
