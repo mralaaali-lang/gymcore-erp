@@ -133,6 +133,14 @@ export default function OtaUpdateManager() {
         icon="system_update"
       />
 
+      {/* الشاشة كانت بتبان «مقفولة» لأن كل أرقامها أصفار ومفيش زرار نشر.
+          بنقول الحقيقة: النشر بيحصل من GitHub/Render، والشاشة دي للنسخ والرجوع. */}
+      <div className="rounded-2xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900 leading-relaxed">
+        {isRtl
+          ? 'التحديث البرمجي بيتم من GitHub → Render (deploy من فرع deploy-free). الشاشة دي مسؤولة عن النسخ الاحتياطية للكود والرجوع لنسخة قديمة، مش عن النشر. النسخ بتتحفظ على قرص الخدمة، والقرص على البلان الحالي مؤقت — النسخ دي بتروح مع كل نشر، فخد نسخة لجهازك لو محتاجها.'
+          : 'Code updates ship from GitHub → Render (deploy of deploy-free). This screen handles codebase backups and rollback, not deployment. Backups live on the service disk, which is ephemeral on the current plan — download what you need.'}
+      </div>
+
       {error && <div className="bg-red-50 border border-red-200 text-red-700 p-3 rounded-2xl text-sm">{error}</div>}
       {actionMsg && <div className="bg-blue-50 border border-blue-200 text-blue-700 p-3 rounded-2xl text-sm">{actionMsg}</div>}
 

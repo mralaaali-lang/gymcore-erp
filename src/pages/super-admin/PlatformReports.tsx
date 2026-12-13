@@ -1,5 +1,6 @@
 ﻿// ── Platform Reports — Refactored with Shared Components & Phosphor Icons ──
 import { useState, useMemo } from 'react';
+import { planDisplayName } from './superAdminUtils';
 import { useApp } from '../../context/GymBrandContext';
 import { useQuery } from '@tanstack/react-query';
 import { getPlatformReportsOverview, listPlatformGyms, getRevenueTrend, getOverduePayments } from '../../services/api';
@@ -71,13 +72,16 @@ export default function PlatformReports() {
   const overview = overviewData?.data;
   const gyms = gymsData?.data ?? [];
 
+  // التوزيع باسم الباقة العربي (كان بيعرض كود basic/professional) ومعه العدد،
+  // عشان الرسم يبقى مقروء مش دونات فاضي من الأرقام.
   const planDistribution = useMemo(() => {
     const dist: Record<string, number> = {};
     for (const g of gyms) {
-      dist[g.plan_tier] = (dist[g.plan_tier] || 0) + 1;
+      const label = planDisplayName(g.plan_tier, (g as { plan_name?: string }).plan_name, isRtl);
+      dist[label] = (dist[label] || 0) + 1;
     }
     return Object.entries(dist).map(([name, value]) => ({ name, value }));
-  }, [gyms]);
+  }, [gyms, isRtl]);
 
   const [period, setPeriod] = useState(12);
   const { data: revenueData, isLoading: revenueLoading, refetch: refetchRevenue } = useQuery({
@@ -159,10 +163,26 @@ export default function PlatformReports() {
           {/* Plan Distribution */}
           <div className="bg-white rounded-3xl border shadow-sm border-gray-100 p-5">
             <h3 className="text-sm font-bold text-gray-900 mb-4">{T('Plan Distribution', 'توزيع الباقات')}</h3>
-            <div className="h-48">
-              <Chart type="donut" height={192} series={planDistribution.map(d => d.value)}
-                categories={planDistribution.map(d => d.name)} showLegend />
-            </div>
+            {planDistribution.length === 0 ? (
+              <p className="text-sm text-gray-500 py-10 text-center">{T('No gyms yet', 'مفيش صالات بعد')}</p>
+            ) : (
+              <>
+                <div className="h-48">
+                  <Chart type="donut" height={192} series={planDistribution.map(d => d.value)}
+                    categories={planDistribution.map(d => d.name)} showLegend />
+                </div>
+                <ul className="mt-3 space-y-1.5">
+                  {planDistribution.map((d) => (
+                    <li key={d.name} className="flex items-center justify-between text-xs">
+                      <span className="text-gray-600">{d.name}</span>
+                      <span className="font-bold text-gray-900 tabular-nums">
+                        {d.value} {T('gyms', 'صالة')}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </div>
 
           {/* Staff Overview */}

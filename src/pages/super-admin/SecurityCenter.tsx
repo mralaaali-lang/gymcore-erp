@@ -197,7 +197,13 @@ export default function SecurityCenter() {
                     <td className="px-4 py-2.5">
                       <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-mono font-semibold" dir="ltr">{e.action_type}</span>
                     </td>
-                    <td className="px-4 py-2.5 text-gray-900" dir="ltr">{e.actor_email || t('System', 'النظام')}</td>
+                    {/* نفس الشكل المستخدم في سجل التدقيق: الاسم، وتحته البريد. */}
+                    <td className="px-4 py-2.5 text-gray-900">
+                      <span>{(e as { actor_name?: string }).actor_name || e.actor_email || t('System', 'النظام')}</span>
+                      {(e as { actor_name?: string }).actor_name && e.actor_email && (
+                        <span className="block text-[11px] text-gray-400" dir="ltr">{e.actor_email}</span>
+                      )}
+                    </td>
                     <td className="px-4 py-2.5 text-gray-600 text-xs font-mono" dir="ltr">{e.table_name}</td>
                     <td className="px-4 py-2.5 text-gray-600 text-xs font-mono">{e.ip_address || '—'}</td>
                   </tr>

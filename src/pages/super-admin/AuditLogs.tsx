@@ -288,7 +288,15 @@ export default function AuditLogs() {
                           {log.action_type}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-gray-800" dir="ltr">{log.actor_name || log.actor_email || t('System', 'النظام')}</td>
+                      {/* نفس الحدث كان بيتكتب «مدير المنصة» في سجل التدقيق و
+                          «admin@gymcore.com» في مركز الأمان. بقى الاتنين يعرضوا
+                          الاسم، وتحته البريد — فالمتابعة تبقى بنفس الشكل. */}
+                      <td className="px-4 py-3 text-gray-800">
+                        <span>{log.actor_name || log.actor_email || t('System', 'النظام')}</span>
+                        {log.actor_name && log.actor_email && (
+                          <span className="block text-[11px] text-gray-400" dir="ltr">{log.actor_email}</span>
+                        )}
+                      </td>
                       <td className="px-4 py-3 text-gray-600" dir="ltr">{log.table_name}</td>
                       <td className="px-4 py-3 text-gray-500" dir="ltr">{log.ip_address || '—'}</td>
                       <td className="px-4 py-3 text-right text-gray-400">

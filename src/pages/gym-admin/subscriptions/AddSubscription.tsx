@@ -1,4 +1,5 @@
 import DateField from '../../../components/ui/DateField';
+import { formatDate } from '../../../utils/date';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, Check, User } from '@phosphor-icons/react';
@@ -280,6 +281,17 @@ export default function AddSubscription({ onClose, initialOfferId, initialSport,
               <div>
                 <label className="text-xs text-gray-500">{rtl ? 'إلى' : 'To'}</label>
                 <DateField className={inputCls} value={endDate} disabled={!can('plans.manage')} min={startDate} onChange={(e) => setEndDate(e.target.value)} />
+                {/* التاريخ الفاضي مش «بلا نهاية»: السيرفر بيحسبه من مدة الباقة.
+                    بنقول التاريخ المحسوب صريح بدل ما يتحدد في السر. */}
+                {offer && (
+                  <p className={`mt-1 text-[11px] ${endDate ? 'text-gray-400' : 'text-amber-600 font-semibold'}`}>
+                    {endDate
+                      ? (rtl ? `المدة: ${Number(offer.duration_days)} يوم` : `${offer.duration_days} days`)
+                      : (rtl
+                          ? `فاضي = بيتحسب من مدة الباقة (${Number(offer.duration_days)} يوم) → ${formatDate(addDays(startDate, Number(offer.duration_days)))}`
+                          : `Empty = derived from the plan (${offer.duration_days} days) → ${formatDate(addDays(startDate, Number(offer.duration_days)))}`)}
+                  </p>
+                )}
               </div>
             </div>
           </div>
