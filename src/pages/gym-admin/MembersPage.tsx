@@ -275,22 +275,6 @@ export default function MembersPage() {
         );
       },
     },
-    {
-      id: 'last_visit',
-      label: rtl ? 'آخر زيارة' : 'Last visit',
-      sortable: true,
-      sortDescFirst: true,
-      cell: (m) => (m.last_checkin ? formatDate(m.last_checkin) : '—'),
-    },
-    {
-      id: 'visits',
-      label: rtl ? 'الزيارات' : 'Visits',
-      sortable: true,
-      sortDescFirst: true,
-      numeric: true,
-      value: (m) => Number(m.visit_count ?? 0),
-      cell: (m) => (m.visit_count != null ? Number(m.visit_count) : '—'),
-    },
     // عمود إجراءات صريح: عرض الملف · تعديل سريع · تجديد · (⋯ أرشفة).
     // الأرشفة مش زرار جنب التعديل — عملية مدمّرة في قائمة منفصلة عشان
     // ما تتضغطش بالغلط.
