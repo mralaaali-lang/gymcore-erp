@@ -1068,8 +1068,43 @@ export async function getMyBookings() {
 // ====================================================================
 // SUBSCRIPTION FREEZE
 // ====================================================================
-export async function toggleFreeze(data: { subscription_id: string; freeze_days: number }) {
+// التجميد محتاج موافقة الصالة: العضو بيطلب، والصالة توافق أو ترفض.
+export async function requestFreeze(data: { subscription_id: string; freeze_days: number; note?: string }) {
   const res = await api.post('/api/subscriptions/freeze', data);
+  return res.data;
+}
+
+export interface FreezeRequest {
+  id: string;
+  subscription_id?: string;
+  requested_days: number;
+  status: 'pending' | 'approved' | 'rejected' | 'cancelled';
+  decision_note?: string | null;
+  decided_at?: string | null;
+  created_at: string;
+  member_name?: string;
+  member_phone?: string | null;
+  member_note?: string | null;
+  subscription_end?: string;
+}
+
+export async function getMyFreezeRequest() {
+  const res = await api.get('/api/subscriptions/freeze/request');
+  return res.data as { data: FreezeRequest | null };
+}
+
+export async function listFreezeRequests(status: 'pending' | 'all' = 'pending') {
+  const res = await api.get('/api/freeze-requests', { params: { status } });
+  return res.data as { data: FreezeRequest[]; count: number };
+}
+
+export async function approveFreezeRequest(id: string) {
+  const res = await api.post(`/api/freeze-requests/${id}/approve`);
+  return res.data;
+}
+
+export async function rejectFreezeRequest(id: string, note?: string) {
+  const res = await api.post(`/api/freeze-requests/${id}/reject`, { note });
   return res.data;
 }
 

@@ -43,7 +43,11 @@ import {
   bookFitnessClass,
   cancelClassBooking,
   getMyBookings,
-  toggleMobileSubscriptionFreeze,
+  requestSubscriptionFreeze,
+  getMyFreezeRequest,
+  listFreezeRequests,
+  approveFreezeRequest,
+  rejectFreezeRequest,
 } from '../controllers/bookings';
 import {
   listMembers,
@@ -399,7 +403,12 @@ router.delete('/api/classes/:id', requirePermission('classes.manage'), deleteCla
 // ====================================================================
 // SUBSCRIPTION FREEZE — Mobile App Endpoint (Member Token)
 // ====================================================================
-router.post('/api/subscriptions/freeze', requirePermission('portal.access'), validate(freezeSubscriptionSchema), toggleMobileSubscriptionFreeze);
+router.post('/api/subscriptions/freeze', requirePermission('portal.access'), validate(freezeSubscriptionSchema), requestSubscriptionFreeze);
+router.get('/api/subscriptions/freeze/request', requirePermission('portal.access'), getMyFreezeRequest);
+// الصالة: قائمة طلبات التجميد + موافقة/رفض (التجميد مابيتنفّذش غير بعد الموافقة)
+router.get('/api/freeze-requests', requirePermission('subscriptions.view'), listFreezeRequests);
+router.post('/api/freeze-requests/:id/approve', requirePermission('subscriptions.manage'), approveFreezeRequest);
+router.post('/api/freeze-requests/:id/reject', requirePermission('subscriptions.manage'), rejectFreezeRequest);
 
 // ====================================================================
 // CRM / LEAD MANAGEMENT

@@ -92,6 +92,7 @@ export default function AppRouter() {
         <Route path="/admin/members" element={lazyLoad(() => import('../pages/gym-admin/MembersPage'), ['gym-admin'])} />
         <Route path="/admin/members/add" element={lazyLoad(() => import('../pages/gym-admin/MemberRegistrationForm'), ['gym-admin'])} />
         <Route path="/admin/members/:id" element={lazyLoad(() => import('../pages/gym-admin/MemberProfileView'), ['gym-admin'])} />
+        <Route path="/admin/freeze-requests" element={lazyLoad(() => import('../pages/gym-admin/FreezeRequestsPage'), ['gym-admin'])} />
         {/* §34ي — /admin/subscriptions أصبح دفتر اشتراكات الأعضاء؛ صفحة
             الباقات والعروض (§33ب) انتقلت إلى /admin/plans. */}
         <Route path="/admin/subscriptions" element={lazyLoad(() => import('../pages/gym-admin/SubscriptionsPage'), ['gym-admin'])} />

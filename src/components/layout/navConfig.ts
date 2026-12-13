@@ -61,6 +61,7 @@ export function buildNavItems(base: string, role: UserRole, badges?: NavBadges):
       // ── الأعضاء ──
       { label: i18n.t('sidebar.members'), icon: 'users', path: `${base}/members`, roles: ['gym-admin'], permission: 'members.view', section: i18n.t('sidebar.sectionMembers') },
       { label: i18n.t('sidebar.subscriptions'), icon: 'subscriptions', path: `${base}/subscriptions`, roles: ['gym-admin'], permission: 'subscriptions.view', section: i18n.t('sidebar.sectionMembers') },
+      { label: i18n.t('sidebar.freezeRequests'), icon: 'attendance', path: `${base}/freeze-requests`, roles: ['gym-admin'], permission: 'subscriptions.view', section: i18n.t('sidebar.sectionMembers') },
       { label: i18n.t('sidebar.attendance'), icon: 'attendance', path: `${base}/attendance`, roles: ['gym-admin'], permission: 'attendance.view', section: i18n.t('sidebar.sectionMembers'), badge: badges?.attendance, requiresFeatures: ['attendance'] },
       // الجدول stays — the owner's list didn't place it elsewhere and the
       // restructure is additive (no route loses its only sidebar entrance).
