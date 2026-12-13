@@ -19,6 +19,9 @@ export async function getReportsOverview(_req: Request, res: Response) {
         COUNT(*) FILTER (WHERE g.is_active = false)::int AS suspended_gyms
       FROM gyms g
       LEFT JOIN billing_plans p ON p.id = g.plan_id
+      -- الصالات المؤرشفة (deleted_at) مش صالات: كانت بتتحسب هنا فالتقرير كان
+      -- بيقول ٨ صالات (٣ نشط/٥ موقوف) والواقع ٣ وصفر.
+      WHERE g.deleted_at IS NULL
     `);
 
     // Members stats
@@ -57,7 +60,7 @@ export async function getReportsOverview(_req: Request, res: Response) {
         TO_CHAR(date_trunc('month', created_at), 'YYYY-MM') AS month,
         COUNT(*)::int AS count
       FROM gyms
-      WHERE created_at >= NOW() - INTERVAL '12 months'
+      WHERE deleted_at IS NULL AND created_at >= NOW() - INTERVAL '12 months'
       GROUP BY date_trunc('month', created_at)
       ORDER BY month
     `);
@@ -79,7 +82,7 @@ export async function getReportsOverview(_req: Request, res: Response) {
     const currencyResult = await client.query(`
       SELECT currency, COUNT(*)::int AS count
       FROM gyms
-      WHERE currency IS NOT NULL
+      WHERE deleted_at IS NULL AND currency IS NOT NULL
       GROUP BY currency
       ORDER BY count DESC
     `);
@@ -113,7 +116,15 @@ export async function getReportsOverview(_req: Request, res: Response) {
     const activeGymsCount = gymsResult.rows[0].active_gyms;
     const planSalesCount = planSalesResult.rows[0].plan_sales_this_month;
     const planRevenueThisMonth = parseFloat(planSalesResult.rows[0].plan_revenue_this_month || '0');
-    const mrr = Math.round(planRevenueThisMonth);
+    // MRR = عقود سارية (السنوي ÷ 12)، مش إيراد الشهر المدفوع — الاتنين مش نفس
+    // الحاجة، وده كان بيخلي رقم التقرير يختلف عن لوحة المنصة.
+    const mrrResult = await client.query(
+      `SELECT COALESCE(SUM(CASE WHEN c.cycle = 'yearly' THEN c.price / 12.0 ELSE c.price END), 0)::numeric(12,2) AS mrr
+         FROM platform_contracts c
+         JOIN gyms g ON g.id = c.gym_id AND g.deleted_at IS NULL
+        WHERE c.status = 'active'`
+    );
+    const mrr = Math.round(parseFloat(mrrResult.rows[0]?.mrr || '0'));
     const arr = mrr * 12;
 
     res.json({
@@ -252,9 +263,9 @@ export async function getReportsMetrics(_req: Request, res: Response) {
       SELECT COUNT(*)::int AS active_members FROM members WHERE is_blacklisted = false
     `);
     const activeGymsResult = await client.query(`
-      SELECT COUNT(*)::int AS active_gyms FROM gyms WHERE is_active = true
+      SELECT COUNT(*)::int AS active_gyms FROM gyms WHERE is_active = true AND deleted_at IS NULL
     `);
-    const totalGymsResult = await client.query(`SELECT COUNT(*)::int AS total_gyms FROM gyms`);
+    const totalGymsResult = await client.query(`SELECT COUNT(*)::int AS total_gyms FROM gyms WHERE deleted_at IS NULL`);
     const newMembersResult = await client.query(`
       SELECT COUNT(*)::int AS new_members_this_month
       FROM members WHERE created_at >= date_trunc('month', CURRENT_DATE)
@@ -265,8 +276,15 @@ export async function getReportsMetrics(_req: Request, res: Response) {
     `);
 
     const activeGymsCount = activeGymsResult.rows[0].active_gyms;
-    const avgMonthlyPerGym = 12000;
-    const mrr = Math.round(activeGymsCount * avgMonthlyPerGym / 12);
+    // MRR من عقود المنصة السارية (السنوي ÷ 12) — قبل كده كان رقم ثابت مخترع
+    // (12000 لكل صالة) فالتقرير كان بيوري إيراد مش موجود.
+    const mrrResult = await client.query(
+      `SELECT COALESCE(SUM(CASE WHEN c.cycle = 'yearly' THEN c.price / 12.0 ELSE c.price END), 0)::numeric(12,2) AS mrr
+         FROM platform_contracts c
+         JOIN gyms g ON g.id = c.gym_id AND g.deleted_at IS NULL
+        WHERE c.status = 'active'`
+    );
+    const mrr = Math.round(parseFloat(mrrResult.rows[0]?.mrr || '0'));
     const arr = mrr * 12;
     const totalRevenue = parseFloat(totalRevenueResult.rows[0].total_revenue);
     const avgRevenuePerGym = activeGymsCount > 0 ? totalRevenue / activeGymsCount : 0;

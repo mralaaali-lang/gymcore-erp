@@ -49,6 +49,9 @@ export default function AddEmployeePage() {
   // The login code (phone + code sign-in) shown exactly once, right after it is
   // created: only a bcrypt hash is stored, so this dialog is the only copy.
   const [issuedCode, setIssuedCode] = useState<{ code: string; name: string; phone: string | null } | null>(null);
+  // حد الباقة (مستخدمين/خصائص): توست بيطير مش كفاية — الرسالة بتفضل على
+  // الشاشة مع لينك ترقية، لأن ده أكتر سبب شائع لفشل إضافة موظف.
+  const [planError, setPlanError] = useState<string | null>(null);
   const [codeBusy, setCodeBusy] = useState(false);
 
   const [f, setF] = useState(empty);
@@ -152,7 +155,14 @@ export default function AddEmployeePage() {
       navigate('/admin/hr');
     },
     onError: (e) => {
-      const msg = (e as { response?: { data?: { error?: string } } })?.response?.data?.error;
+      const data = (e as { response?: { data?: { error?: string; code?: string; upgrade_plan?: string } } })?.response?.data;
+      const msg = data?.error;
+      const isPlanLimit = data?.code === 'STAFF_LIMIT_REACHED' || data?.code === 'FEATURE_NOT_IN_PLAN' || data?.code === 'BRANCH_LIMIT_REACHED';
+      if (isPlanLimit) {
+        setPlanError(msg || (rtl ? 'باقتك الحالية مش سامحة بإضافة الموظف ده.' : 'Your plan does not allow this.'));
+      } else {
+        setPlanError(null);
+      }
       showToast(msg || (rtl ? 'فشل الحفظ' : 'Save failed'), 'error');
     },
   });
@@ -385,6 +395,19 @@ export default function AddEmployeePage() {
             </div>
           </div>
         </div>
+
+        {planError && (
+          <div className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 flex flex-wrap items-center gap-3">
+            <p className="text-sm font-semibold text-amber-900 flex-1 min-w-[200px]">{planError}</p>
+            <button
+              type="button"
+              onClick={() => navigate('/admin/plans')}
+              className="text-sm font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-xl px-4 py-2 min-h-[40px]"
+            >
+              {rtl ? 'ترقية الباقة' : 'Upgrade plan'}
+            </button>
+          </div>
+        )}
 
         <div className="flex items-center gap-3">
           <button type="button" onClick={() => save.mutate()} disabled={!valid || save.isPending}
