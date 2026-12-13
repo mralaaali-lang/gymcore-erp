@@ -49,12 +49,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      {/* فوق مش تحت: التوست كان بينزل على أزرار «حفظ/إلغاء» في آخر الفورم */}
-      <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-full max-w-sm px-4 pointer-events-none">
+      {/* في مساحة فاضية: يمين تحت، مرفوع فوق شريط الأزرار، ومش بيمنع أي كليك (pointer-events-none) */}
+      <div className="fixed bottom-24 right-4 sm:bottom-8 sm:right-6 z-50 flex flex-col gap-2 items-end w-auto max-w-xs pointer-events-none">
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`${bgColors[toast.type]} rounded-xl px-4 py-3 shadow-lg flex items-center gap-3 animate-slide-up cursor-pointer`}
+            className={`${bgColors[toast.type]} rounded-xl px-4 py-3 shadow-lg flex items-center gap-3 animate-slide-up cursor-pointer pointer-events-auto`}
             onClick={() => removeToast(toast.id)}
           >
             <Icon name={icons[toast.type]} size={18} className="" />
