@@ -63,15 +63,19 @@ export default function StatCard({
         <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${a.chip}`}>
           <Icon size={22} strokeWidth={1.75} className={a.icon} />
         </div>
-        <div className="min-w-0">
-          <p className="font-extrabold text-foreground tracking-tight tabular-nums leading-tight whitespace-nowrap text-[clamp(15px,8cqw,20px)]">
+        <div className="min-w-0 flex-1">
+          <p className="font-extrabold text-foreground tracking-tight tabular-nums leading-tight truncate text-[clamp(15px,8cqw,20px)]">
             {typeof value === 'number' && countUp !== false ? (
               <CountUp value={value} format={format} />
             ) : (
               format && typeof value === 'number' ? format(value) : value
             )}
           </p>
-          <p className="font-medium text-muted-foreground mt-0.5 truncate whitespace-nowrap text-[clamp(11px,4.5cqw,14px)]">{label}</p>
+          {
+            /* عنوان الكارت كان سطر واحد بـtruncate فبيتقص على 1280 («تذاكر مفتو..»).
+               سطرين بحد أقصى بدل القص. */
+          }
+          <p className="font-medium text-muted-foreground mt-0.5 leading-snug line-clamp-2 break-words text-[clamp(11px,4.5cqw,14px)]">{label}</p>
           {arrowDir ? (
             <span
               className={`mt-1.5 inline-flex items-start gap-1 text-xs font-bold px-2.5 py-1 rounded-full whitespace-normal max-w-full min-w-0 ${
