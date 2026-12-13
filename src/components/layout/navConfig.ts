@@ -244,7 +244,7 @@ export const PAGE_TITLES: Record<string, PageHeading> = {
   },
   '/admin/notifications': {
     title: { ar: 'مركز الإنذار المبكر', en: 'Alert Center' },
-    subtitle: { ar: 'انتهاء اليوم وقريبًا والمستحقات والمخزون — view مجمّعة', en: 'Expiring, dues and low stock — aggregated view' },
+    subtitle: { ar: 'انتهاء اليوم وقريبًا والمستحقات والمخزون — عرض مجمّع', en: 'Expiring, dues and low stock — aggregated view' },
   },
   '/admin/reports/members': {
     title: { ar: 'تقرير الأعضاء', en: 'Members report' },
@@ -352,7 +352,7 @@ export const PAGE_TITLES: Record<string, PageHeading> = {
   },
   '/admin/hr/attendance': {
     title: { ar: 'حضور وانصراف الموظفين', en: 'Staff attendance' },
-    subtitle: { ar: 'تحضير يومي بـradio — أسرع من الفورم', en: 'Daily radio register — faster than forms' },
+    subtitle: { ar: 'تحضير يومي بأزرار اختيار — أسرع من الفورم', en: 'Daily radio register — faster than forms' },
   },
   '/admin/hr/leaves': {
     title: { ar: 'إدارة الإجازات', en: 'Leaves' },
