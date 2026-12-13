@@ -40,20 +40,6 @@ function subMeta(status: string | undefined, blacklisted: boolean | undefined, r
   return { label: rtl ? 'لا اشتراك' : 'No subscription', variant: 'neutral' };
 }
 
-function calcAge(dob: string): string {
-  if (!dob) return '-';
-  const birth = new Date(dob);
-  const now = new Date();
-  if (isNaN(birth.getTime())) return '-';
-  let years = now.getFullYear() - birth.getFullYear();
-  const mDiff = now.getMonth() - birth.getMonth();
-  if (mDiff < 0 || (mDiff === 0 && now.getDate() < birth.getDate())) {
-    years--;
-  }
-  if (years < 0 || years > 150) return '-';
-  return `${years}`;
-}
-
 // الأعمدة القابلة للترتيب هي مفاتيح الـwhitelist في `/api/members` بالظبط
 // (member_name · end_date · remaining · visits · last_visit)، والاتجاه الافتراضي
 // الذكي لكل عمود بيتعمل بـ sortDescFirst جوّه العقد مش بماكينة ترتيب هنا.
@@ -288,11 +274,6 @@ export default function MembersPage() {
           </span>
         );
       },
-    },
-    {
-      id: 'age',
-      label: rtl ? 'العمر / تاريخ الميلاد' : 'Age / DOB',
-      cell: (m) => (m.birth_date ? `${calcAge(m.birth_date)} · ${formatDate(m.birth_date)}` : '—'),
     },
     {
       id: 'last_visit',
