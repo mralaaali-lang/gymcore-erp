@@ -699,6 +699,8 @@ export default function TenantDirectory() {
           «اكتب DELETE» ونفس الـmutation. الـ`z-[70]` القديم كان تركة: الصف اللي
           بيفتح اللوحة دي بيقفل لوحة الإجراءات (`setOpenDropdownId(null)`) في نفس
           اللحظة، فمفيش تكديس نوافذ أصلًا وz-50 بتاعة القشرة كافية. */}
+      {/* التطابق كان صارمًا: مسافة زيادة أو حروف صغيرة كانت بتسيب الزرار مقفول
+          من غير سبب واضح. بنقبل DELETE بأي حالة ومسافات، وكمان «حذف» بالعربي. */}
       {deleteModalGym && (
         <Modal
           open
@@ -723,7 +725,7 @@ export default function TenantDirectory() {
               </button>
               <button
                 type="button"
-                disabled={deleteMutation.isPending || deleteConfirmText !== 'DELETE'}
+                disabled={deleteMutation.isPending || !/^(delete|حذف)$/i.test(deleteConfirmText.trim())}
                 onClick={() => deleteMutation.mutate(deleteModalGym.id)}
                 className="flex-1 py-3 bg-red-600 text-white rounded-xl font-bold hover:bg-red-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
