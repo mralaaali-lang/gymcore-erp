@@ -1,3 +1,4 @@
+import ConfirmDialog from '../../../components/shared/ConfirmDialog';
 import { useState } from 'react';
 import { formatDateTime } from '../../../utils/date';
 import { useApp } from '../../../context/GymBrandContext';
@@ -63,12 +64,9 @@ export default function BackupTab() {
     }
   }
 
+  const [confirmFolder, setConfirmFolder] = useState<string | null>(null);
+
   async function handleRestore(folder: string) {
-    if (!window.confirm(isRtl
-      ? `استعادة النسخة "${folder}"؟ سيتم استبدال بيانات الصالة الحالية بمحتوى النسخة.`
-      : `Restore backup "${folder}"? Current gym data will be replaced by the backup contents.`)) {
-      return;
-    }
     setRestoring(folder);
     setActionMsg('');
     try {
@@ -145,7 +143,7 @@ export default function BackupTab() {
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <button
-                    onClick={() => handleRestore(b.folder)}
+                    onClick={() => setConfirmFolder(b.folder)}
                     disabled={restoring === b.folder}
                     className="text-emerald-600 hover:underline text-sm font-medium disabled:opacity-40"
                   >
@@ -172,6 +170,20 @@ export default function BackupTab() {
           ))}
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmFolder !== null}
+        rtl={isRtl}
+        danger
+        busy={!!restoring}
+        title={isRtl ? 'استعادة نسخة احتياطية' : 'Restore a backup'}
+        message={isRtl
+          ? `استعادة النسخة «${confirmFolder ?? ''}»؟ هيستبدل بيانات الصالة الحالية بمحتوى النسخة.`
+          : `Restore backup "${confirmFolder ?? ''}"? Current gym data will be replaced by the backup contents.`}
+        confirmLabel={isRtl ? 'استعادة' : 'Restore'}
+        onCancel={() => setConfirmFolder(null)}
+        onConfirm={() => { const f = confirmFolder; setConfirmFolder(null); if (f) void handleRestore(f); }}
+      />
     </div>
   );
 }
