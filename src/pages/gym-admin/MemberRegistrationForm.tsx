@@ -320,8 +320,12 @@ export default function MemberRegistrationForm() {
                   );
                 })}
               </div>
-              <p className="mt-1.5 text-xs text-gray-400">
-                {rtl ? 'التحديد يمنع تسجيل الحضور (بصمة/يدوي) في باقي الأيام.' : 'Selected days restrict check-in (all methods) to those days.'}
+              {/* فاضي ≠ ممنوع: الفاضي معناه «كل الأيام» — بنقوله صريح عشان
+                  الصفحة الفاضية ما تتقراش كإن العضو ممنوع من كل حاجة. */}
+              <p className={`mt-1.5 text-xs ${allowedDays.length ? 'text-gray-400' : 'text-emerald-600 font-semibold'}`}>
+                {allowedDays.length
+                  ? (rtl ? 'التحديد يمنع تسجيل الحضور (بصمة/يدوي) في باقي الأيام.' : 'Selected days restrict check-in (all methods) to those days.')
+                  : (rtl ? 'مفيش أيام محددة = العضو يقدر يدخل كل أيام الأسبوع.' : 'No days selected = the member can check in every day.')}
               </p>
             </div>
           </Card>

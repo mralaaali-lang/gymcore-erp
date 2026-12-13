@@ -395,7 +395,7 @@ export default function SubscriptionManagement() {
                             title={rtl ? 'الباقة يومية مفتوحة: حصة لكل يوم — لا تُدخَل مرتين' : 'Open daily plan: one session per day'}
                             className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-500"
                           >
-                            {rtl ? '(تلقائي)' : '(auto)'}
+                            {rtl ? 'محسوبة تلقائيًا' : 'auto-calculated'}
                           </span>
                         )}
                       </li>

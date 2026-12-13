@@ -57,7 +57,7 @@ function usePlayerDashboard() {
       { label: 'الخطة النشطة', value: sub?.plan_name || '—', icon: 'workspace_premium', color: 'primary' as const },
       { label: 'الأيام المتبقية', value: isLoading ? '—' : hasSub ? String(remainingDays) : 'لا يوجد اشتراك', icon: 'hourglass_top', color: 'warning' as const },
       { label: 'نقاط الولاء', value: isLoading ? '—' : String(points?.points_balance ?? points?.balance ?? 0), icon: 'exercise', color: 'secondary' as const },
-      { label: 'تقدم الهدف', value: isLoading ? '—' : `${goalProgress}%`, icon: 'trending_up', trend: monthlyVisits > 0 ? { value: `${monthlyVisits}/${MONTHLY_VISIT_GOAL}`, positive: true } : undefined, color: 'primary' as const },
+      { label: 'تقدم الهدف الشهري', value: isLoading ? '—' : `${goalProgress}%`, icon: 'trending_up', trend: monthlyVisits > 0 ? { value: `${monthlyVisits} من ${MONTHLY_VISIT_GOAL} زيارة`, positive: true } : undefined, color: 'primary' as const },
     ],
   };
 }
