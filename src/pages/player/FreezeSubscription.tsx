@@ -1,0 +1,116 @@
+import { useState } from 'react';
+import { Snowflake, Warning } from '@phosphor-icons/react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useApiQuery } from '../../hooks/useApiQuery';
+import { useApp } from '../../context/GymBrandContext';
+import { useToast } from '../../context/ToastContext';
+import { getMySubscription, toggleFreeze } from '../../services/api';
+import { formatDate } from '../../utils/date';
+import { DashboardPage, Panel } from '../../components/dashboard';
+import PageLoader from '../../components/shared/PageLoader';
+
+/**
+ * /player/freeze — «تجميد الاشتراك».
+ *
+ * السيرفر كان فيه /api/subscriptions/freeze من زمان ومكانش له شاشة، فالعضو
+ * كان لازم يروح الاستقبال. هنا: بيشوف اشتراكه الحالي، بيكتب عدد الأيام،
+ * والسيرفر بيرد بالعربي لو تعدّى حد الصالة أو الاشتراك مجمّد أو مش نشط.
+ */
+export default function FreezeSubscription() {
+  const { language } = useApp();
+  const { showToast } = useToast();
+  const qc = useQueryClient();
+  const ar = language === 'ar';
+  const [days, setDays] = useState('7');
+
+  const { data, isLoading } = useApiQuery(['player', 'subscription'], () => getMySubscription(), { staleTime: 60_000 });
+  const sub = (data as { data?: { id: string; plan_name: string; status: string; end_date: string; is_frozen?: boolean; freeze_end_date?: string; freeze_days_max?: number } | null })?.data ?? null;
+
+  const maxDays = sub?.freeze_days_max ?? 30;
+
+  const freeze = useMutation({
+    mutationFn: () => toggleFreeze({ subscription_id: sub!.id, freeze_days: Number(days) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['player'] });
+      showToast(ar ? 'تم تجميد الاشتراك' : 'Subscription frozen', 'success');
+    },
+    onError: (err: unknown) => {
+      const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
+      const arabic = typeof msg === 'string' && /[\u0600-\u06FF]/.test(msg);
+      showToast(arabic ? (msg as string) : (ar ? 'تعذّر تجميد الاشتراك — كلّم الاستقبال.' : 'Could not freeze the subscription.'), 'error');
+    },
+  });
+
+  const daysNum = Number(days);
+  const canSubmit = Boolean(sub) && !sub?.is_frozen && daysNum > 0 && daysNum <= maxDays && !freeze.isPending;
+
+  return (
+    <DashboardPage
+      title={ar ? 'تجميد الاشتراك' : 'Freeze subscription'}
+      subtitle={ar ? 'وقّف العدّاد مؤقتًا من غير ما تخسر أيام' : 'Pause your subscription without losing days'}
+    >
+      <Panel title={ar ? 'اشتراكك الحالي' : 'Your subscription'} icon={Snowflake} accent="cyan">
+        {isLoading ? (
+          <PageLoader variant="skeleton" rows={3} />
+        ) : !sub ? (
+          <p className="text-sm text-gray-500 text-center py-6">{ar ? 'مفيش اشتراك نشط على حسابك — كلّم الاستقبال.' : 'No active subscription on your account.'}</p>
+        ) : (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div className="rounded-2xl bg-gray-50 p-3">
+                <p className="text-xs text-gray-500">{ar ? 'الخطة' : 'Plan'}</p>
+                <p className="text-sm font-bold text-gray-900">{sub.plan_name}</p>
+              </div>
+              <div className="rounded-2xl bg-gray-50 p-3">
+                <p className="text-xs text-gray-500">{ar ? 'بتنتهي' : 'Ends'}</p>
+                <p className="text-sm font-bold text-gray-900" dir="ltr">{formatDate(sub.end_date)}</p>
+              </div>
+              <div className="rounded-2xl bg-gray-50 p-3">
+                <p className="text-xs text-gray-500">{ar ? 'الحالة' : 'Status'}</p>
+                <p className={`text-sm font-bold ${sub.is_frozen || sub.status === 'frozen' ? 'text-cyan-700' : 'text-emerald-700'}`}>
+                  {sub.is_frozen || sub.status === 'frozen'
+                    ? (ar ? `مجمّد${sub.freeze_end_date ? ` لحد ${formatDate(sub.freeze_end_date)}` : ''}` : 'Frozen')
+                    : (ar ? 'نشط' : 'Active')}
+                </p>
+              </div>
+            </div>
+
+            {sub.is_frozen || sub.status === 'frozen' ? (
+              <p className="text-sm text-cyan-800 bg-cyan-50 border border-cyan-200 rounded-2xl px-4 py-3">
+                {ar ? 'الاشتراك مجمّد حاليًا. التجميد بيتفك تلقائيًا في التاريخ اللي فوق، أو من الاستقبال.' : 'Your subscription is frozen. It resumes automatically on the date above.'}
+              </p>
+            ) : (
+              <div className="space-y-3">
+                <label className="block text-sm font-semibold text-gray-700">
+                  {ar ? `عدد أيام التجميد (الحد الأقصى ${maxDays} يوم)` : `Freeze days (max ${maxDays})`}
+                </label>
+                <input
+                  type="number" min={1} max={maxDays} value={days}
+                  onChange={(e) => setDays(e.target.value)}
+                  className="w-full max-w-[180px] min-h-[48px] rounded-xl border border-gray-200 px-3 text-base"
+                  dir="ltr"
+                />
+                {daysNum > maxDays && (
+                  <p className="flex items-center gap-1.5 text-sm text-red-600">
+                    <Warning size={15} />{ar ? `الحد الأقصى ${maxDays} يوم — قلّل العدد.` : `Max is ${maxDays} days.`}
+                  </p>
+                )}
+                <p className="text-xs text-gray-500">
+                  {ar ? 'لو الصالة مفعّلة تمديد المدة، أيام التجميد بتتضاف على تاريخ الانتهاء.' : 'If the gym extends on freeze, the days are added to your end date.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => { if (confirm(ar ? `تجميد الاشتراك ${daysNum} يوم؟` : `Freeze for ${daysNum} days?`)) freeze.mutate(); }}
+                  disabled={!canSubmit}
+                  className="inline-flex items-center gap-2 bg-cyan-600 hover:bg-cyan-700 text-white text-sm font-bold px-6 py-3 rounded-2xl disabled:opacity-50 min-h-[48px]"
+                >
+                  <Snowflake size={16} />{freeze.isPending ? (ar ? 'جارٍ التجميد…' : 'Freezing…') : (ar ? 'جمّد الاشتراك' : 'Freeze')}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </Panel>
+    </DashboardPage>
+  );
+}

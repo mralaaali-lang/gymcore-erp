@@ -204,6 +204,8 @@ export default function AppRouter() {
         <Route path="/player/dashboard" element={lazyLoad(() => import('../pages/shared/DashboardRouter'), ['player'])} />
         <Route path="/player/pass" element={<Navigate to="/player/dashboard" replace />} />
         <Route path="/player/profile" element={lazyLoad(() => import('../pages/player/AthleteDashboard'), ['player'])} />
+        <Route path="/player/bookings" element={lazyLoad(() => import('../pages/player/MyBookings'), ['player'])} />
+        <Route path="/player/freeze" element={lazyLoad(() => import('../pages/player/FreezeSubscription'), ['player'])} />
         <Route path="/player/progress" element={lazyLoad(() => import('../pages/player/AthleteProgress'), ['player'])} />
         <Route path="/player/loyalty" element={<Navigate to="/player/dashboard" replace />} />
         <Route path="/player/tips" element={<Navigate to="/player/dashboard" replace />} />

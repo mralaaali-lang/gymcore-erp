@@ -146,7 +146,7 @@ export const toggleMobileSubscriptionFreeze = async (req: Request, res: Response
   const gym_id = req.staff?.gym_id;
 
   if (!subscription_id || !freeze_days || freeze_days <= 0) {
-    res.status(400).json({ error: 'Valid Subscription ID and freeze days are required.' });
+    res.status(400).json({ error: 'اختار الاشتراك وعدد أيام التجميد الأول.' });
     return;
   }
 
@@ -168,7 +168,7 @@ export const toggleMobileSubscriptionFreeze = async (req: Request, res: Response
     }
   } catch { /* defaults stand */ }
   if (freeze_days > freezeMax) {
-    res.status(400).json({ error: `Freeze days exceed the gym limit (${freezeMax}).` });
+    res.status(400).json({ error: `عدد الأيام أكبر من حد الصالة (${freezeMax} يوم) — قلّل العدد.` });
     return;
   }
 
@@ -181,19 +181,19 @@ export const toggleMobileSubscriptionFreeze = async (req: Request, res: Response
     );
 
     if (subResult.rows.length === 0) {
-      res.status(404).json({ error: 'Active subscription profile not found or already expired.' });
+      res.status(404).json({ error: 'مفيش اشتراك نشط على حسابك — كلّم الاستقبال.' });
       return;
     }
 
     const subscription = subResult.rows[0];
 
     if (subscription.status !== 'active') {
-      res.status(400).json({ error: 'Subscription is not active. Cannot freeze.' });
+      res.status(400).json({ error: 'الاشتراك مش نشط — ماينفعش يتجمّد.' });
       return;
     }
 
     if (subscription.is_frozen) {
-      res.status(400).json({ error: 'Subscription is already frozen.' });
+      res.status(400).json({ error: 'الاشتراك مجمّد بالفعل.' });
       return;
     }
 

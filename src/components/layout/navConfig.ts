@@ -148,6 +148,10 @@ export function buildNavItems(base: string, role: UserRole, badges?: NavBadges):
     { label: i18n.t('nav.dashboard'), icon: 'dashboard', path: `${base}/dashboard`, roles: ['player'], section: i18n.t('nav.sectionMain') },
     { label: i18n.t('nav.profile'), icon: 'account', path: `${base}/profile`, roles: ['player'], section: i18n.t('nav.sectionMain') },
     { label: i18n.t('nav.myProgress'), icon: 'reports', path: `${base}/progress`, roles: ['player'], section: i18n.t('nav.sectionMain') },
+    // حجوزاتي + تجميد الاشتراك: السيرفر كان فيهم من زمان ومكانش ليهم شاشة،
+    // فالعضو كان لازم يروح الاستقبال عشان يلغي حجز أو يجمّد.
+    { label: i18n.t('nav.myBookings'), icon: 'schedule', path: `${base}/bookings`, roles: ['player'], section: i18n.t('nav.sectionMain') },
+    { label: i18n.t('nav.freezeSubscription'), icon: 'subscriptions', path: `${base}/freeze`, roles: ['player'], section: i18n.t('nav.sectionMain') },
   ];
 }
 
