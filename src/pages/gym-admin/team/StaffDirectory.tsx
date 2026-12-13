@@ -197,15 +197,15 @@ export default function StaffDirectory() {
           <table className="w-full text-sm text-gray-900">
             <thead>
               <tr className="bg-gray-50">
-                <th className="text-right p-4 text-xs font-semibold text-gray-500">#</th>
-                <th className="text-right p-4 text-xs font-semibold text-gray-500">{rtl ? 'الاسم' : 'Name'}</th>
-                <th className="text-right p-4 text-xs font-semibold text-gray-500">{rtl ? 'البريد' : 'Email'}</th>
-                <th className="text-right p-4 text-xs font-semibold text-gray-500">{rtl ? 'الدور' : 'Role'}</th>
-                <th className="text-right p-4 text-xs font-semibold text-gray-500">{rtl ? 'الجوال' : 'Phone'}</th>
-                <th className="text-right p-4 text-xs font-semibold text-gray-500">{rtl ? 'الراتب' : 'Salary'}</th>
-                <th className="text-right p-4 text-xs font-semibold text-gray-500">{rtl ? 'العمولة %' : 'Commission %'}</th>
-                <th className="text-right p-4 text-xs font-semibold text-gray-500">{rtl ? 'الحالة' : 'Status'}</th>
-                <th className="text-right p-4 text-xs font-semibold text-gray-500">{rtl ? 'الإجراءات' : 'Actions'}</th>
+                <th className="text-right px-3 py-3 text-xs font-semibold text-gray-500">#</th>
+                <th className="text-right px-3 py-3 text-xs font-semibold text-gray-500">{rtl ? 'الاسم' : 'Name'}</th>
+                <th className="text-right px-3 py-3 text-xs font-semibold text-gray-500">{rtl ? 'البريد' : 'Email'}</th>
+                <th className="text-right px-3 py-3 text-xs font-semibold text-gray-500">{rtl ? 'الدور' : 'Role'}</th>
+                <th className="text-right px-3 py-3 text-xs font-semibold text-gray-500">{rtl ? 'الجوال' : 'Phone'}</th>
+                <th className="text-right px-3 py-3 text-xs font-semibold text-gray-500">{rtl ? 'الراتب' : 'Salary'}</th>
+                <th className="text-right px-3 py-3 text-xs font-semibold text-gray-500">{rtl ? 'العمولة %' : 'Commission %'}</th>
+                <th className="text-right px-3 py-3 text-xs font-semibold text-gray-500">{rtl ? 'الحالة' : 'Status'}</th>
+                <th className="text-right px-3 py-3 text-xs font-semibold text-gray-500">{rtl ? 'الإجراءات' : 'Actions'}</th>
               </tr>
             </thead>
             <tbody>
@@ -221,26 +221,26 @@ export default function StaffDirectory() {
               )}
               {staff.map((u, i) => (
                 <tr key={u.id} className="border-t border-gray-100 hover:bg-gray-50 transition-colors">
-                  <td className="p-4 text-gray-500">{i + 1}</td>
-                  <td className="p-4">
+                  <td className="px-3 py-3 text-gray-500">{i + 1}</td>
+                  <td className="px-3 py-3">
                     <div className="flex items-center gap-3">
                       <span className="w-9 h-9 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-sm shrink-0">
                         {u.full_name.charAt(0)}
                       </span>
-                      <span className="font-medium text-gray-900">{u.full_name}</span>
+                      <span className="font-medium text-gray-900 whitespace-nowrap">{u.full_name}</span>
                     </div>
                   </td>
-                  <td className="p-4 text-gray-500">{u.email}</td>
-                  <td className="p-4">
+                  <td className="px-3 py-3 text-gray-500"><span className="block max-w-[170px] truncate" title={u.email}>{u.email}</span></td>
+                  <td className="px-3 py-3">
                     <StatusBadge status={roleLabels[u.role] || u.role} variant={roleVariant(u.role)} />
                   </td>
-                  <td className="p-4 text-gray-500" dir="ltr">{u.phone || '—'}</td>
-                  <td className="p-4 font-medium text-gray-900">{u.salary ? money(u.salary) : '—'}</td>
-                  <td className="p-4 text-gray-600 tabular-nums">{u.commission_pct != null && Number(u.commission_pct) > 0 ? `${Number(u.commission_pct)}%` : '—'}</td>
-                  <td className="p-4">
+                  <td className="px-3 py-3 text-gray-500 whitespace-nowrap" dir="ltr">{u.phone || '—'}</td>
+                  <td className="px-3 py-3 font-medium text-gray-900 whitespace-nowrap">{u.salary ? money(u.salary) : '—'}</td>
+                  <td className="px-3 py-3 text-gray-600 tabular-nums whitespace-nowrap">{u.commission_pct != null && Number(u.commission_pct) > 0 ? `${Number(u.commission_pct)}%` : '—'}</td>
+                  <td className="px-3 py-3">
                     <StatusBadge status={u.is_active ? (rtl ? 'نشط' : 'Active') : (rtl ? 'غير نشط' : 'Inactive')} variant={u.is_active ? 'success' : 'error'} />
                   </td>
-                  <td className="p-4">
+                  <td className="px-3 py-3 whitespace-nowrap">
                     <div className="flex items-center gap-3">
                       <button
                         onClick={() => openEdit(u)}
