@@ -118,6 +118,30 @@ export const getPlatformOverview = async (req: Request, res: Response): Promise<
          AND c.renewal_date <= CURRENT_DATE + 14
        ORDER BY c.renewal_date ASC LIMIT 8`
     );
+    // تنبيهات مدير المنصة: فواتير مستحقة/متأخرة + عقود بتنتهي خلال 7 أيام.
+    // قبل كده كان فيه عدّاد بس؛ المدير مكانش عنده قائمة يعرف منها مين متأخر
+    // وكام، ولا أي عقد داخل على التجديد الأسبوع ده.
+    const invoiceAlerts = await client.query(
+      `SELECT i.id, i.invoice_number, i.total_amount, i.currency, i.due_date, i.status,
+              g.name AS gym_name, g.subdomain,
+              GREATEST(0, CURRENT_DATE - i.due_date)::int AS days_late
+         FROM billing_invoices i
+         JOIN gyms g ON g.id = i.gym_id AND g.deleted_at IS NULL
+        WHERE i.deleted_at IS NULL AND i.member_id IS NULL AND i.contract_id IS NOT NULL
+          AND i.status IN ('pending', 'overdue', 'partial')
+          AND i.due_date <= CURRENT_DATE
+        ORDER BY i.due_date ASC LIMIT 8`
+    );
+    const contractsDue7 = await client.query(
+      `SELECT c.id, c.renewal_date, c.cycle, c.price, c.currency,
+              g.name AS gym_name, g.subdomain,
+              (c.renewal_date - CURRENT_DATE)::int AS days_left
+         FROM platform_contracts c
+         JOIN gyms g ON g.id = c.gym_id AND g.deleted_at IS NULL
+        WHERE c.status = 'active' AND c.renewal_date IS NOT NULL
+          AND c.renewal_date <= CURRENT_DATE + 7
+        ORDER BY c.renewal_date ASC LIMIT 8`
+    );
     const suspensions = await client.query(
       `SELECT al.gym_id, g.name AS gym_name, al.action_description, al.created_at
        FROM activity_logs al JOIN gyms g ON g.id = al.gym_id
@@ -152,6 +176,8 @@ export const getPlatformOverview = async (req: Request, res: Response): Promise<
           renewals_next_14d: renewals.rows,
           last_system_actions: suspensions.rows,
           open_tickets_recent: openTicketRows.rows,
+          overdue_invoices_due: invoiceAlerts.rows,
+          contracts_due_7d: contractsDue7.rows,
         },
       },
     });

@@ -3120,6 +3120,15 @@ export interface PlatformOverviewData {
     renewals_next_14d: OverviewRenewalItem[];
     last_system_actions: OverviewSystemAction[];
     open_tickets_recent: OverviewTicketItem[];
+    // تنبيهات مدير المنصة (§ بند 5): فواتير مستحقة/متأخرة + عقود داخل التجديد
+    overdue_invoices_due: {
+      id: string; invoice_number: string; total_amount: string; currency: string;
+      due_date: string; status: string; gym_name: string; subdomain: string; days_late: number;
+    }[];
+    contracts_due_7d: {
+      id: string; renewal_date: string; cycle: string; price: string; currency: string;
+      gym_name: string; subdomain: string; days_left: number;
+    }[];
   };
 }
 

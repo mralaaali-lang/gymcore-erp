@@ -252,6 +252,52 @@ export default function SuperAdminDashboard() {
           </Panel>
 
           <Panel
+            title={t('Alerts', 'التنبيهات')}
+            subtitle={t('Overdue invoices + contracts renewing in 7 days', 'فواتير مستحقة + عقود بتتجدد خلال 7 أيام')}
+            icon={AlertTriangle}
+            accent="rose"
+            actions={
+              <Link to="/super-admin/billing" className="text-xs font-semibold text-emerald-600 hover:text-emerald-700">{t('Billing →', 'الفوترة ←')}</Link>
+            }
+          >
+            {((ov?.feeds.overdue_invoices_due?.length ?? 0) + (ov?.feeds.contracts_due_7d?.length ?? 0)) === 0 ? (
+              <div className="py-8 text-center">
+                <CheckCircle2 size={30} className="mx-auto mb-3 text-emerald-400" />
+                <p className="text-sm text-gray-500">{t('Nothing needs attention', 'مفيش حاجة محتاجة تدخل')}</p>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {(ov?.feeds.overdue_invoices_due ?? []).map((iv) => (
+                  <Link key={iv.id} to="/super-admin/billing" className="w-full flex items-center gap-3 p-3 rounded-2xl border border-red-100 bg-red-50/40 hover:bg-red-50 transition-all text-start">
+                    <Receipt size={16} className="text-red-500 shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-gray-900 truncate">{iv.gym_name}</p>
+                      <p className="text-xs text-gray-500 truncate" dir="ltr">{iv.invoice_number} · {formatDate(iv.due_date)}</p>
+                    </div>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700 shrink-0" dir="ltr">
+                      {iv.days_late > 0 ? t(`${iv.days_late}d late`, `متأخرة ${iv.days_late} يوم`) : t('due today', 'مستحقة اليوم')}
+                    </span>
+                    <span className="text-xs font-bold text-gray-700 shrink-0" dir="ltr">{fmtMoney(iv.total_amount, iv.currency)}</span>
+                  </Link>
+                ))}
+                {(ov?.feeds.contracts_due_7d ?? []).map((c) => (
+                  <Link key={c.id} to="/super-admin/billing" className="w-full flex items-center gap-3 p-3 rounded-2xl border border-amber-100 bg-amber-50/40 hover:bg-amber-50 transition-all text-start">
+                    <CalendarClock size={16} className="text-amber-500 shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-gray-900 truncate">{c.gym_name}</p>
+                      <p className="text-xs text-gray-500 truncate" dir="ltr">{formatDate(c.renewal_date)} · {cycleLabel(c.cycle, isRtl)}</p>
+                    </div>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 shrink-0" dir="ltr">
+                      {c.days_left <= 0 ? t('due now', 'مستحق الآن') : t(`in ${c.days_left}d`, `بعد ${c.days_left} يوم`)}
+                    </span>
+                    <span className="text-xs font-bold text-gray-700 shrink-0" dir="ltr">{fmtMoney(c.price, c.currency)}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </Panel>
+
+          <Panel
             title={t('Open tickets', 'التذاكر المفتوحة')}
             subtitle={t('Latest across all gyms', 'الأحدث في كل الصالات')}
             icon={Mail}
