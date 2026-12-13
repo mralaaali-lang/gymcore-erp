@@ -418,7 +418,14 @@ export const createMember = async (req: Request, res: Response): Promise<void> =
     await client.query('ROLLBACK');
     const pgError = error as { code?: string; message: string };
     if (pgError.code === '23505') {
-      res.status(400).json({ error: 'A member with this phone number already exists in this gym (detected by unique phone hash).' });
+      // 23505 = أي قيد فريد، مش الهاتف بالضرورة. الرسالة القديمة كانت بتقول
+      // «الرقم مسجل بالفعل» لأي تكرار، وده ضلّل التشخيص. بنسجّل القيد ونسمّيه.
+      const constraint = (error as { constraint?: string }).constraint || '';
+      logger.warn('member create unique violation', { requestId: (req as any).requestId, constraint });
+      const message = /phone/i.test(constraint)
+        ? 'رقم الهاتف مسجل بالفعل لعضو في هذه الصالة'
+        : `تعذّر حفظ العضو: تكرار في ${constraint || 'حقل فريد'}`;
+      res.status(400).json({ error: message, constraint });
     } else {
       logger.error('Failed to create member', { requestId: (req as any).requestId, error: pgError.message });
       res.status(500).json({ error: 'Internal server error.' });
