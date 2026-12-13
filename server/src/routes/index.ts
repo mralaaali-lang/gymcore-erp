@@ -51,6 +51,7 @@ import {
   getMemberById,
   createMember,
   updateMember,
+  archiveMember,
   blacklistMember, unblacklistMember,
   resetMemberPin,
   cancelSubscription,
@@ -99,6 +100,7 @@ import {
   pendingActionSchema,
   processPendingSchema,
   createMemberSchema,
+  archiveMemberSchema,
   updateMemberSchema,
   blacklistMemberSchema,
   createStaffSchema,
@@ -281,6 +283,8 @@ router.get('/api/members/me', requirePermission('portal.access'), getMyProfile);
 router.get('/api/members/:id', requirePermission('members.view'), getMemberById);
 router.post('/api/members', requirePermission('members.create'), planGuard({ checkMembers: true }), validate(createMemberSchema), createMember);
 router.put('/api/members/:id', requirePermission('members.edit'), validate(updateMemberSchema), updateMember);
+// أرشفة (soft delete) — كان مفيش أي مسار لشيل عضو من المنصة
+router.delete('/api/members/:id', requirePermission('members.edit'), validate(archiveMemberSchema), archiveMember);
 router.put('/api/members/:id/blacklist', requirePermission('members.blacklist'), validate(blacklistMemberSchema), blacklistMember);
 router.put('/api/members/:id/unblacklist', requirePermission('members.blacklist'), unblacklistMember);
 // رمز الدخول غير قابل للاسترجاع (هاش فقط) — التوليد من جديد هو الطريق الصادق الوحيد.

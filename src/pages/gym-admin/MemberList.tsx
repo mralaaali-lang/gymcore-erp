@@ -165,6 +165,20 @@ export default function MemberList() {
         </Button>
       ),
     },
+    {
+      id: '__archive',
+      label: rtl ? 'أرشفة' : 'Archive',
+      align: 'end',
+      cell: (m) => (
+        <Button
+          variant="ghost"
+          className="px-3 py-1.5 text-sm text-gray-500 hover:text-gray-800"
+          onClick={() => navigate(`/admin/members/${m.id}?archive=1`)}
+        >
+          {rtl ? 'أرشفة' : 'Archive'}
+        </Button>
+      ),
+    },
   ];
 
   return (

@@ -906,6 +906,12 @@ export async function blacklistMember(id: string, reason: string) {
 }
 
 /** فك الحظر — الحظر بلا رجعة كان مشكلة، والعضو المحظور لازم يقدر يرجع. */
+// أرشفة عضو (soft delete): بيختفي من القوائم والحجوزات والفوترة، وتاريخه بيفضل.
+export async function archiveMember(id: string, reason: string) {
+  const res = await api.delete(`/api/members/${id}`, { data: { reason } });
+  return res.data;
+}
+
 export async function unblacklistMember(id: string) {
   const res = await api.put(`/api/members/${id}/unblacklist`);
   return res.data;

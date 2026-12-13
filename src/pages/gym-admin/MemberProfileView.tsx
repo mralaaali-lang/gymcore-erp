@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { useApp } from '../../context/GymBrandContext';
 import { useToast } from '../../context/ToastContext';
-import { getMember, getCustomer360, updateMember, resetMemberPin, uploadMemberPhoto, blacklistMember, unblacklistMember, type Customer360Data } from '../../services/api';
+import { getMember, getCustomer360, updateMember, resetMemberPin, uploadMemberPhoto, blacklistMember, unblacklistMember, archiveMember, type Customer360Data } from '../../services/api';
 import PageLoader from '../../components/shared/PageLoader';
 import Modal from '../../components/shared/Modal';
 import UnifiedTabs from '../../components/shared/UnifiedTabs';
@@ -61,6 +61,11 @@ export default function MemberProfileView() {
   const [blockOpen, setBlockOpen] = useState(false);
   const [blockReason, setBlockReason] = useState('');
   const [blockBusy, setBlockBusy] = useState(false);
+  // أرشفة العضو: كانت مستحيلة من المنصة (مفيش route ولا زرار)، فالعضو الغلط
+  // بيفضل في القوائم للأبد. الأرشفة بسبب + تأكيد + سطر في التدقيق.
+  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [archiveReason, setArchiveReason] = useState('');
+  const [archiveBusy, setArchiveBusy] = useState(false);
   // نافذة الاتصال: تعرض الرقم المسجل بخط كبير (مريحة للموبايل).
   const [callOpen, setCallOpen] = useState(false);
   // صورة العضو: تُعرض عند وجودها وتسقط للأحرف الأولى لو الرابط مكسور.
@@ -68,6 +73,19 @@ export default function MemberProfileView() {
   const [photoBusy, setPhotoBusy] = useState(false);
   const photoRef = useRef<HTMLInputElement | null>(null);
   useEffect(() => { setImgOk(true); setFreshPin(null); }, [id]);
+
+  // زرار «أرشفة» في قائمة الأعضاء بيفتح نفس النافذة دي هنا (مكان واحد للحقيقة).
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    if (searchParams.get('archive') === '1') {
+      setArchiveReason('');
+      setArchiveOpen(true);
+      const next = new URLSearchParams(searchParams);
+      next.delete('archive');
+      setSearchParams(next, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
 
   /**
    * Issue a fresh login code for this member — shown once, never recoverable.
@@ -96,6 +114,29 @@ export default function MemberProfileView() {
    * حظر / فك حظر العضو — الحظر بسبب مكتوب، وفك الحظر عكس صريح مسجّل.
    * قبل كده مكانش فيه أي زرار في المنصة، فالعضو الغلط ماكانش ليه رجعة.
    */
+  const doArchive = async () => {
+    if (!id) return;
+    setArchiveBusy(true);
+    try {
+      const res = await archiveMember(id, archiveReason.trim());
+      const d = (res as { data?: { bookings_cancelled?: number; subscriptions_closed?: number } })?.data;
+      showToast(
+        rtl
+          ? `تم أرشفة العضو${d?.bookings_cancelled ? ` · ${d.bookings_cancelled} حجز اتلغى` : ''}${d?.subscriptions_closed ? ` · ${d.subscriptions_closed} اشتراك اتقفل` : ''}`
+          : 'Member archived',
+        'success',
+      );
+      setArchiveOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['members'] });
+      navigate('/admin/members');
+    } catch (e: unknown) {
+      const msg = (e as { response?: { data?: { error?: string } } })?.response?.data?.error;
+      showToast(msg || (rtl ? 'تعذّرت أرشفة العضو' : 'Could not archive the member'), 'error');
+    } finally {
+      setArchiveBusy(false);
+    }
+  };
+
   const toggleBlock = async () => {
     if (!id) return;
     setBlockBusy(true);
@@ -350,6 +391,14 @@ export default function MemberProfileView() {
                       className="text-xs font-semibold text-rose-700 hover:underline disabled:opacity-50 min-h-[32px]"
                     >
                       {isBlocked ? (rtl ? 'فك الحظر' : 'Unblock') : (rtl ? 'حظر العضو' : 'Block member')}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={archiveBusy}
+                      onClick={() => { setArchiveReason(''); setArchiveOpen(true); }}
+                      className="text-xs font-semibold text-gray-500 hover:text-gray-700 hover:underline disabled:opacity-50 min-h-[32px]"
+                    >
+                      {rtl ? 'أرشفة العضو' : 'Archive member'}
                     </button>
                   </div>
                 )
@@ -712,6 +761,49 @@ export default function MemberProfileView() {
           </div>
         </Modal>
       )}
+      {archiveOpen && (
+        <Modal
+          open
+          onClose={() => { if (!archiveBusy) setArchiveOpen(false); }}
+          size="md"
+          disableDismiss={archiveBusy}
+          title={rtl ? 'أرشفة العضو' : 'Archive member'}
+          description={rtl
+            ? 'العضو هيختفي من قوائم الأعضاء والحجوزات والفوترة، وحجوزاته الجاية هتتلغي واشتراكاته النشطة هتتقفل. تاريخه كله بيفضل محفوظ ومسجّل في سجل التدقيق.'
+            : 'The member disappears from lists, bookings and billing; future bookings are cancelled and active subscriptions closed. History stays recorded.'}
+          footer={
+            <>
+              <button type="button" onClick={() => setArchiveOpen(false)} disabled={archiveBusy} className="rounded-xl px-4 py-2.5 text-sm font-semibold text-gray-600">
+                {rtl ? 'إلغاء' : 'Cancel'}
+              </button>
+              <button
+                type="button"
+                onClick={doArchive}
+                disabled={archiveBusy || archiveReason.trim().length < 3}
+                className="rounded-xl px-4 py-2.5 text-sm font-bold text-white bg-gray-900 disabled:opacity-50"
+              >
+                {archiveBusy ? (rtl ? 'جارٍ…' : '…') : (rtl ? 'تأكيد الأرشفة' : 'Confirm archive')}
+              </button>
+            </>
+          }
+        >
+          <label className="mb-1.5 block text-xs font-semibold text-gray-600" htmlFor="archive-reason">
+            {rtl ? 'سبب الأرشفة' : 'Reason'}
+          </label>
+          <textarea
+            id="archive-reason"
+            value={archiveReason}
+            onChange={(e) => setArchiveReason(e.target.value)}
+            rows={3}
+            className="w-full rounded-xl border border-gray-200 p-3 text-sm"
+            placeholder={rtl ? 'مثال: عضو مسجّل بالغلط' : 'e.g. created by mistake'}
+          />
+          <p className="mt-2 text-xs text-gray-500">
+            {rtl ? 'السبب بيتسجل في سجل التدقيق مع اسمك.' : 'The reason is recorded in the audit log with your name.'}
+          </p>
+        </Modal>
+      )}
+
       {blockOpen && (
         <Modal
           open

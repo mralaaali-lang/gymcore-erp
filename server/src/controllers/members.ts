@@ -5,6 +5,7 @@ import logger from '../config/logger';
 import { closeStaleSessions } from './attendance';
 import { issueLoginCode, issueLoginCodes, sendLoginCode } from '../services/loginCode';
 import { whatsapp } from '../services/whatsapp';
+import { auditFromRequest } from '../services/audit';
 
 // ====================================================================
 // §34ح — MEMBERS STATS CARDS (the five numbers above the members tab)
@@ -531,6 +532,91 @@ export const blacklistMember = async (req: Request, res: Response): Promise<void
     res.status(200).json({ success: true, data: result.rows[0] });
   } catch (error) {
     logger.error('Failed to blacklist member', { requestId: (req as any).requestId, memberId: id, error: (error as Error).message });
+    res.status(500).json({ error: 'Internal server error.' });
+  }
+};
+
+/**
+ * أرشفة عضو — soft delete بسبب.
+ *
+ * العضو بيختفي من كل القوائم (كل الاستعلامات بتستبعد deleted_at)، وبيتخصم من
+ * عدّاد الأعضاء، وحجوزاته الجاية بتتلغي عشان ماتحجزش أماكن، واشتراكاته
+ * النشطة بتتقفل (مفيش فواتير جديدة عليه). تاريخه كله بيفضل في الجداول.
+ */
+export const archiveMember = async (req: Request, res: Response): Promise<void> => {
+  const { id } = req.params;
+  const { reason } = req.body as { reason?: string };
+  const gym_id = req.staff?.gym_id;
+  const staff_user_id = req.staff?.staff_user_id;
+
+  if (!reason || String(reason).trim().length < 3) {
+    res.status(400).json({ error: 'اكتب سبب الأرشفة (3 حروف على الأقل).' });
+    return;
+  }
+
+  try {
+    const existing = await query(
+      `SELECT id, full_name FROM members WHERE id = $1 AND gym_id = $2 AND deleted_at IS NULL`,
+      [id, gym_id]
+    );
+    if (existing.rows.length === 0) {
+      res.status(404).json({ error: 'العضو مش موجود أو مؤرشف بالفعل.' });
+      return;
+    }
+
+    const archived = await query(
+      `UPDATE members SET deleted_at = now(), deleted_reason = $1
+        WHERE id = $2 AND gym_id = $3 AND deleted_at IS NULL
+        RETURNING id, full_name`,
+      [String(reason).trim(), id, gym_id]
+    );
+
+    // حجوزات جاية بلا فايدة بعد الأرشفة — بتتلغي عشان الأماكن تتحرر.
+    const bookings = await query(
+      `UPDATE class_bookings cb SET status = 'cancelled'
+         FROM fitness_classes fc
+        WHERE fc.id = cb.class_id
+          AND cb.member_id = $1 AND cb.gym_id = $2
+          AND cb.status IN ('booked', 'confirmed')
+          AND fc.start_time >= CURRENT_TIMESTAMP`,
+      [id, gym_id]
+    );
+
+    // اشتراكات نشطة بتتقفل: العضو مش موجود، فمفيش تجديد ولا فاتورة جديدة.
+    const subs = await query(
+      `UPDATE member_subscriptions SET status = 'cancelled', updated_at = now()
+        WHERE member_id = $1 AND gym_id = $2 AND status = 'active'`,
+      [id, gym_id]
+    ).catch(() => ({ rowCount: 0 }));
+
+    await query(
+      `INSERT INTO activity_logs (gym_id, staff_user_id, action_description, ip_address)
+       VALUES ($1, $2, $3, $4)`,
+      [gym_id, staff_user_id, `Archived member ${archived.rows[0].full_name}: ${String(reason).trim()}`, req.ip]
+    );
+
+    await auditFromRequest(req, 'أرشفة عضو', {
+      permission: 'members.edit',
+      details: {
+        member_id: id,
+        member_name: archived.rows[0].full_name,
+        reason: String(reason).trim(),
+        bookings_cancelled: bookings.rowCount ?? 0,
+        subscriptions_closed: (subs as { rowCount?: number }).rowCount ?? 0,
+      },
+    });
+
+    res.status(200).json({
+      success: true,
+      data: {
+        id,
+        archived: true,
+        bookings_cancelled: bookings.rowCount ?? 0,
+        subscriptions_closed: (subs as { rowCount?: number }).rowCount ?? 0,
+      },
+    });
+  } catch (error) {
+    logger.error('Archive member failed', { requestId: (req as any).requestId, memberId: id, error: (error as Error).message });
     res.status(500).json({ error: 'Internal server error.' });
   }
 };
