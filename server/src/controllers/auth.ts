@@ -837,7 +837,7 @@ export const revokeAllOtherSessions = async (req: Request, res: Response): Promi
  * Only the demo gym is ever touched — the staff user is found by the demo
  * gym's subdomain, never by email alone — and DEMO_GYM=false 404s the route.
  */
-export const enterDemo = async (_req: Request, res: Response): Promise<void> => {
+export const enterDemo = async (req: Request, res: Response): Promise<void> => {
   if (!demoEnabled()) {
     res.status(404).json({ error: 'Demo is disabled.' });
     return;
@@ -904,6 +904,20 @@ export const enterDemo = async (_req: Request, res: Response): Promise<void> => 
       `INSERT INTO refresh_tokens (staff_user_id, gym_id, token_jti, expires_at)
        VALUES ($1, $2, $3, NOW() + INTERVAL '7 days')`,
       [staff.id, staff.gym_id, jti],
+    );
+
+    // The session row is what the auth middleware checks on every request:
+    // without it the cookie is valid but the session reads as revoked.
+    await query(
+      `INSERT INTO user_sessions (staff_user_id, gym_id, token_jti, user_agent, ip_address, device_name)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [staff.id, staff.gym_id, jti, req.headers['user-agent'] || null, req.ip, req.headers['sec-ch-ua-platform'] || null],
+    );
+
+    await query(
+      `INSERT INTO activity_logs (gym_id, staff_user_id, action_description, ip_address)
+       VALUES ($1, $2, $3, $4)`,
+      [staff.gym_id, staff.id, `دخول النسخة التجريبية (${staff.full_name})`, req.ip],
     );
 
     logger.info('Demo entry', { gymId: staff.gym_id, staffId: staff.id });
