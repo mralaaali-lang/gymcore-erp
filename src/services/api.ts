@@ -984,14 +984,14 @@ export async function qrCheckIn(qrData: string) {
 
 // Reception desk flow: check a member in by typed phone number
 // (server /api/attendance/manual accepts member_phone OR member_id).
-export async function manualCheckInByPhone(memberPhone: string) {
-  const res = await api.post('/api/attendance/manual', { member_phone: memberPhone });
+export async function manualCheckInByPhone(memberPhone: string, checkedInAt?: string) {
+  const res = await api.post('/api/attendance/manual', { member_phone: memberPhone, checked_in_at: checkedInAt });
   return res.data;
 }
 
 // §35ب — check in by member UUID (resolved from the unified lookup field).
-export async function manualCheckInById(memberId: string) {
-  const res = await api.post('/api/attendance/manual', { member_id: memberId });
+export async function manualCheckInById(memberId: string, checkedInAt?: string) {
+  const res = await api.post('/api/attendance/manual', { member_id: memberId, checked_in_at: checkedInAt });
   return res.data;
 }
 
@@ -1107,8 +1107,8 @@ export async function listFreezeRequests(status: 'pending' | 'all' = 'pending') 
   return res.data as { data: FreezeRequest[]; count: number };
 }
 
-export async function approveFreezeRequest(id: string) {
-  const res = await api.post(`/api/freeze-requests/${id}/approve`);
+export async function approveFreezeRequest(id: string, approvalCode?: string) {
+  const res = await api.post(`/api/freeze-requests/${id}/approve`, { approval_code: approvalCode || undefined });
   return res.data;
 }
 
