@@ -1,5 +1,4 @@
-﻿import DateField from '../../components/ui/DateField';
-import { useState, useRef, useEffect } from 'react';
+﻿import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useApp } from '../../context/GymBrandContext';
@@ -7,6 +6,7 @@ import { suggestedOwnerEmail, PLATFORM_ACCOUNT_DOMAIN } from '../../utils/platfo
 import PasswordField from '../../components/ui/PasswordField';
 import { createManualInvoice, listBillingPlans } from '../../services/api';
 import { usePasswordPolicy, passwordIsValid } from '../../hooks/usePasswordPolicy';
+import { planLabel } from './superAdminUtils';
 import { useToast } from '../../context/ToastContext';
 import {
   createPlatformGym,
@@ -236,21 +236,19 @@ export default function CreateGymWizard() {
           const periodEnd = new Date(today);
           periodEnd.setMonth(periodEnd.getMonth() + 1);
           const iso = (d: Date) => d.toISOString().slice(0, 10);
-          const planLabel = form.plan_tier === 'premium' ? (isRtl ? 'الاحترافية' : 'Professional')
-            : form.plan_tier === 'enterprise' ? (isRtl ? 'الشركات' : 'Enterprise')
-            : (isRtl ? 'الانطلاق' : 'Starter');
+          const invoicePlanLabel = planLabel(form.plan_tier, isRtl);
           const inv = await createManualInvoice({
             gym_id: gymId,
             billing_period_start: iso(today),
             billing_period_end: iso(periodEnd),
             due_date: iso(today),
-            plan_name: planLabel,
+            plan_name: invoicePlanLabel,
             currency: form.currency,
             notes: isRtl
-              ? `أول فاتورة اشتراك — ${planLabel} (${paymentMethod === 'cash' ? 'كاش' : paymentMethod === 'bank_transfer' ? 'تحويل بنكي' : paymentMethod === 'fawry' ? 'فوري' : paymentMethod === 'card' ? 'بطاقة' : 'لسه ما دفعش'})`
-              : `First subscription invoice — ${planLabel} (${paymentMethod})`,
+              ? `أول فاتورة اشتراك — ${invoicePlanLabel} (${paymentMethod === 'cash' ? 'كاش' : paymentMethod === 'bank_transfer' ? 'تحويل بنكي' : paymentMethod === 'fawry' ? 'فوري' : paymentMethod === 'card' ? 'بطاقة' : 'لسه ما دفعش'})`
+              : `First subscription invoice — ${invoicePlanLabel} (${paymentMethod})`,
             items: [{
-              description: isRtl ? `اشتراك ${planLabel}` : `${planLabel} subscription`,
+              description: isRtl ? `اشتراك ${invoicePlanLabel}` : `${invoicePlanLabel} subscription`,
               quantity: 1,
               unit_price: amount,
             }],
@@ -733,9 +731,8 @@ export default function CreateGymWizard() {
               </p>
             </div>
             <div>
-              <label htmlFor="owner_password" className={labelCls}>{isRtl ? 'كلمة المرور المؤقتة' : 'Temporary Password'} *</label>
+              <label className={labelCls}>{isRtl ? 'كلمة المرور المؤقتة' : 'Temporary Password'} *</label>
               <PasswordField
-                id="owner_password"
                 dir="ltr"
                 value={form.owner_password}
                 onChange={(e) => update('owner_password', e.target.value)}
@@ -806,7 +803,8 @@ export default function CreateGymWizard() {
             {/* Subscription Expiry Date */}
             <div>
               <label className={labelCls}>{isRtl ? 'تاريخ انتهاء الاشتراك' : 'Subscription Expiry Date'}</label>
-              <DateField
+              <input
+                type="date"
                 value={form.subscription_expires_at}
                 onChange={(e) => update('subscription_expires_at', e.target.value)}
                 className={inputCls}
@@ -963,5 +961,4 @@ export default function CreateGymWizard() {
     </div>
   );
 }
-
 
