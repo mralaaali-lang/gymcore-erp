@@ -11,6 +11,7 @@ import { issueLoginCode, sendLoginCode } from '../services/loginCode';
 import { whatsapp } from '../services/whatsapp';
 import type { TokenPayload } from '../middleware/auth';
 import { defaultPermissionsFor, isStaffRole, STAFF_ROLES } from '../auth/permissions';
+import { demoEnabled, ensureDemoGym, refreshDemoGymIfDue, DEMO_SUBDOMAIN } from '../seed/seedDemoSmall';
 
 const JWT_SECRET = process.env.JWT_SECRET as string;
 const ACCESS_TOKEN_EXPIRY = '5m';
@@ -821,5 +822,103 @@ export const revokeAllOtherSessions = async (req: Request, res: Response): Promi
   } catch (error) {
     logger.error('Failed to revoke all sessions', { error: (error as Error).message });
     res.status(500).json({ error: 'Internal server error.' });
+  }
+};
+
+/**
+ * POST /api/demo/enter — the one-click way into the demo gym.
+ *
+ * No body, no password: it builds the demo gym if it is missing (or stale) and
+ * signs the caller in as its manager with the same cookies a normal login
+ * sets, so the console opens exactly as a gym owner sees it. This is the demo
+ * shown to a gym owner on a phone; a password field in front of it loses half
+ * the people who would have looked.
+ *
+ * Only the demo gym is ever touched — the staff user is found by the demo
+ * gym's subdomain, never by email alone — and DEMO_GYM=false 404s the route.
+ */
+export const enterDemo = async (_req: Request, res: Response): Promise<void> => {
+  if (!demoEnabled()) {
+    res.status(404).json({ error: 'Demo is disabled.' });
+    return;
+  }
+
+  try {
+    // Cheap check first: rebuild only when the demo is missing or stale.
+    const existing = await query(
+      `SELECT id FROM gyms WHERE subdomain = $1 AND is_active = true`,
+      [DEMO_SUBDOMAIN],
+    ).catch(() => ({ rows: [] as { id: string }[] }));
+
+    if (!existing.rows.length) {
+      await ensureDemoGym(true);
+    } else {
+      await refreshDemoGymIfDue();
+    }
+
+    const adminClient = await getAdminClient();
+    let staff;
+    try {
+      const result = await adminClient.query(
+        `SELECT s.id, s.gym_id, s.role, s.full_name
+           FROM staff_users s
+           JOIN gyms g ON g.id = s.gym_id
+          WHERE g.subdomain = $1 AND s.role = 'manager' AND s.is_active = true
+          ORDER BY s.created_at
+          LIMIT 1`,
+        [DEMO_SUBDOMAIN],
+      );
+      await adminClient.query('COMMIT');
+      staff = result.rows[0];
+    } catch (e) {
+      await adminClient.query('ROLLBACK').catch(() => {});
+      throw e;
+    } finally {
+      adminClient.release();
+    }
+
+    if (!staff) {
+      logger.error('Demo gym has no active manager after seeding');
+      res.status(500).json({ error: 'النسخة التجريبية لسه بتتجهز — جرّب تاني بعد لحظة.' });
+      return;
+    }
+
+    setTenantGymId(staff.gym_id);
+
+    const jti = crypto.randomUUID();
+    const payload: TokenPayload = {
+      staff_user_id: staff.id,
+      gym_id: staff.gym_id,
+      role: staff.role,
+      jti,
+    };
+
+    res.cookie('access_token', generateAccessToken(payload), cookieOptions(5 * 60 * 1000));
+    res.cookie(
+      'refresh_token',
+      generateRefreshToken({ staff_user_id: staff.id, gym_id: staff.gym_id }, jti),
+      cookieOptions(7 * 24 * 60 * 60 * 1000),
+    );
+
+    await query(
+      `INSERT INTO refresh_tokens (staff_user_id, gym_id, token_jti, expires_at)
+       VALUES ($1, $2, $3, NOW() + INTERVAL '7 days')`,
+      [staff.id, staff.gym_id, jti],
+    );
+
+    logger.info('Demo entry', { gymId: staff.gym_id, staffId: staff.id });
+
+    res.json({
+      data: {
+        demo: true,
+        role: staff.role,
+        gym_id: staff.gym_id,
+        full_name: staff.full_name,
+        redirect: '/admin/dashboard',
+      },
+    });
+  } catch (error) {
+    logger.error('Demo entry failed', { error: (error as Error).message });
+    res.status(500).json({ error: 'تعذّر تجهيز النسخة التجريبية. جرّب تاني بعد شوية.' });
   }
 };
