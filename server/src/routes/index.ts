@@ -209,7 +209,7 @@ import {
 } from '../controllers/training';
 import {
   listAnnouncements, createAnnouncement,
-  getSettings, updateSettings,
+  getSettings, updateSettings, setApprovalCode, clearApprovalCode,
 } from '../controllers/gym';
 import { resetGym } from '../controllers/gymReset';
 import { getSetupProgress } from '../controllers/setup';
@@ -611,6 +611,10 @@ router.get('/api/announcements', requireAnyPermission('members.view', 'portal.ac
 router.post('/api/announcements', requirePermission('notifications.send'), validate(createAnnouncementSchema), createAnnouncement);
 router.get('/api/settings', requirePermission('settings.view'), getSettings);
 router.put('/api/settings', requirePermission('settings.manage'), validate(updateSettingsSchema), updateSettings);
+// Owner approval code for money that leaves the drawer. Only a manager may set
+// or clear it; the check itself lives in the money controllers.
+router.post('/api/gym/approval-code', requirePermission('settings.manage'), requireRole('manager'), setApprovalCode);
+router.delete('/api/gym/approval-code', requirePermission('settings.manage'), requireRole('manager'), clearApprovalCode);
 router.post('/api/gym/reset', requirePermission('system.reset'), resetGym);
 
 // ====================================================================
