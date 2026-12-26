@@ -1,6 +1,77 @@
 import { Request, Response } from 'express';
+import bcrypt from 'bcrypt';
 import { query } from '../config/database';
 import logger from '../config/logger';
+
+/**
+ * Owner approval code (product decision 2026-12-26).
+ *
+ * Money that leaves the drawer — a refund, a voided payment, a frozen plan —
+ * is not a cashier's call. The owner sets a 4-6 digit code once; from then on
+ * anyone who is not the manager has to type it for those actions. The code is
+ * stored as a bcrypt hash in gym_settings and never returned by any endpoint.
+ */
+export const APPROVAL_CODE_KEY = 'owner_approval_code';
+
+export type ApprovalCheck = 'ok' | 'missing' | 'wrong' | 'not_set';
+
+export async function verifyOwnerApprovalCode(gymId: string, code: unknown): Promise<ApprovalCheck> {
+  const r = await query(
+    `SELECT setting_value FROM gym_settings WHERE gym_id = $1 AND setting_key = $2`,
+    [gymId, APPROVAL_CODE_KEY],
+  );
+  if (!r.rows.length) return 'not_set';
+  const supplied = String(code ?? '').trim();
+  if (!supplied) return 'missing';
+  const ok = await bcrypt.compare(supplied, String(r.rows[0].setting_value));
+  return ok ? 'ok' : 'wrong';
+}
+
+/** POST /api/gym/approval-code — the owner sets (or replaces) the code. */
+export const setApprovalCode = async (req: Request, res: Response): Promise<void> => {
+  const gym_id = req.staff?.gym_id;
+  const code = String((req.body as { code?: string })?.code ?? '').trim();
+  if (!/^\d{4,6}$/.test(code)) {
+    res.status(400).json({ error: 'كود الموافقة لازم يكون من ٤ لـ٦ أرقام.' });
+    return;
+  }
+  try {
+    const hash = await bcrypt.hash(code, 10);
+    await query(
+      `INSERT INTO gym_settings (gym_id, setting_key, setting_value, updated_at)
+       VALUES ($1, $2, $3, NOW())
+       ON CONFLICT (gym_id, setting_key)
+       DO UPDATE SET setting_value = EXCLUDED.setting_value, updated_at = NOW()`,
+      [gym_id, APPROVAL_CODE_KEY, hash],
+    );
+    await query(
+      `INSERT INTO activity_logs (gym_id, staff_user_id, action_description, ip_address)
+       VALUES ($1, $2, 'تعيين كود موافقة المالك', $3)`,
+      [gym_id, req.staff?.staff_user_id ?? null, req.ip ?? null],
+    );
+    res.json({ data: { approval_code_set: true } });
+  } catch (e) {
+    logger.error('setApprovalCode failed', { error: (e as Error).message });
+    res.status(500).json({ error: 'Internal error' });
+  }
+};
+
+/** DELETE /api/gym/approval-code — the owner removes it. */
+export const clearApprovalCode = async (req: Request, res: Response): Promise<void> => {
+  const gym_id = req.staff?.gym_id;
+  try {
+    await query(`DELETE FROM gym_settings WHERE gym_id = $1 AND setting_key = $2`, [gym_id, APPROVAL_CODE_KEY]);
+    await query(
+      `INSERT INTO activity_logs (gym_id, staff_user_id, action_description, ip_address)
+       VALUES ($1, $2, 'إلغاء كود موافقة المالك', $3)`,
+      [gym_id, req.staff?.staff_user_id ?? null, req.ip ?? null],
+    );
+    res.json({ data: { approval_code_set: false } });
+  } catch (e) {
+    logger.error('clearApprovalCode failed', { error: (e as Error).message });
+    res.status(500).json({ error: 'Internal error' });
+  }
+};
 
 // === ANNOUNCEMENTS ===
 export const listAnnouncements = async (req: Request, res: Response) => {
@@ -52,8 +123,15 @@ export const getSettings = async (req: Request, res: Response) => {
     }
     // gym_settings overrides any gyms column (more specific per-gym config)
     settingsRows.rows.forEach((row: any) => {
+      // The approval code is a hash; it never leaves the server. The screen
+      // only needs to know whether one is set.
+      if (row.setting_key === APPROVAL_CODE_KEY) {
+        settings.owner_approval_code_set = 'true';
+        return;
+      }
       settings[row.setting_key] = row.setting_value;
     });
+    if (!settings.owner_approval_code_set) settings.owner_approval_code_set = 'false';
     res.json({ data: settings });
   } catch (e: any) { logger.error('getSettings failed', { error: e.message }); res.status(500).json({ error: 'Internal error' }); }
 };
