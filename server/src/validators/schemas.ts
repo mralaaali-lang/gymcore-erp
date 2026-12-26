@@ -82,6 +82,8 @@ export const qrAttendanceSchema = z.object({
 export const manualCheckinSchema = z.object({
   member_phone: z.string().min(7).max(50).optional(),
   member_id: z.string().uuid('Invalid member ID').optional(),
+  // وقت الحضور الحقيقي — بيتبعت من طابور الأوفلاين في الاستقبال لما النت يرجع.
+  checked_in_at: z.string().datetime().optional(),
 }).refine((data) => data.member_phone || data.member_id, {
   message: 'Either member_phone or member_id is required',
 });
