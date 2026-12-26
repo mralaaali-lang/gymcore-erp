@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import jsQR from 'jsqr';
@@ -28,6 +28,56 @@ import { ActivityIcon as Activity, Camera, Scan } from '@phosphor-icons/react';
 // Used TWICE on purpose: first card of the dashboard and the top card of
 // /admin/attendance — one component so both stay identical.
 // ====================================================================
+
+
+// ====================================================================
+// Offline queue (§2026-12-26). The front desk is the one screen that cannot
+// stop when the internet drops: a member is standing there. A check-in that
+// fails for lack of a connection is written to localStorage with the moment it
+// happened and replayed when the connection returns, keeping that original
+// moment — the server records it against the right day and still refuses a
+// duplicate, so a replay can never book someone in twice.
+// ====================================================================
+const QUEUE_KEY = 'gymcore_offline_checkins';
+
+interface QueuedCheckIn {
+  id: string;
+  member_id?: string;
+  member_phone?: string;
+  at: string;
+  label?: string;
+}
+
+function readQueue(): QueuedCheckIn[] {
+  try {
+    const raw = localStorage.getItem(QUEUE_KEY);
+    const list = raw ? (JSON.parse(raw) as QueuedCheckIn[]) : [];
+    return Array.isArray(list) ? list : [];
+  } catch { return []; }
+}
+
+function writeQueue(list: QueuedCheckIn[]): void {
+  try { localStorage.setItem(QUEUE_KEY, JSON.stringify(list)); } catch { /* storage full/blocked */ }
+}
+
+function enqueue(item: Omit<QueuedCheckIn, 'id'>): void {
+  const list = readQueue();
+  // Same member, same minute: the receptionist double-tapped, not two people.
+  const minute = item.at.slice(0, 16);
+  const dup = list.some((q) => (q.member_id ?? q.member_phone) === (item.member_id ?? item.member_phone)
+    && q.at.slice(0, 16) === minute);
+  if (dup) return;
+  list.push({ ...item, id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}` });
+  writeQueue(list);
+}
+
+/** True when the request never reached the server (offline, DNS, timeout). */
+function isNetworkFailure(e: unknown): boolean {
+  const err = e as { response?: unknown; code?: string; message?: string };
+  if (err?.response) return false;
+  return err?.code === 'ERR_NETWORK' || err?.code === 'ECONNABORTED'
+    || /Network Error|timeout|Failed to fetch/i.test(String(err?.message ?? ''));
+}
 
 interface Feedback { ok: boolean; text: string }
 
@@ -93,6 +143,58 @@ export default function CheckInCard({ className = '', listTo }: { className?: st
     queryClient.invalidateQueries({ queryKey: ['nav', 'badges'] });
   };
 
+  // ── Replay check-ins taken while the connection was down ──────────
+  const [pendingOffline, setPendingOffline] = useState(0);
+  const flushingRef = useRef(false);
+
+  const flushQueue = useCallback(async () => {
+    if (flushingRef.current) return;
+    const list = readQueue();
+    setPendingOffline(list.length);
+    if (!list.length) return;
+    flushingRef.current = true;
+    const stillWaiting: QueuedCheckIn[] = [];
+    let sent = 0;
+    for (const item of list) {
+      try {
+        if (item.member_id) await manualCheckInById(item.member_id, item.at);
+        else if (item.member_phone) await manualCheckInByPhone(item.member_phone, item.at);
+        sent++;
+      } catch (e) {
+        // Offline again → keep it. Anything else (already checked in, member
+        // gone, subscription refused) is the server's answer: drop it, because
+        // replaying a rejected check-in forever would never succeed.
+        if (isNetworkFailure(e)) stillWaiting.push(item);
+        else sent++;
+      }
+    }
+    writeQueue(stillWaiting);
+    setPendingOffline(stillWaiting.length);
+    flushingRef.current = false;
+    if (sent) {
+      invalidate();
+      setLast({
+        ok: true,
+        text: rtl
+          ? `↑ اترفع ${sent} حضور كان متسجل أوفلاين`
+          : `↑ ${sent} offline check-in(s) synced`,
+      });
+    }
+  }, [rtl, queryClient]);
+
+  useEffect(() => {
+    void flushQueue();
+    const onOnline = () => { void flushQueue(); };
+    window.addEventListener('online', onOnline);
+    // A quiet retry while the tab stays open: the front desk should not have to
+    // reload the page for queued check-ins to land.
+    const timer = window.setInterval(() => { if (navigator.onLine) void flushQueue(); }, 60_000);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.clearInterval(timer);
+    };
+  }, [flushQueue]);
+
   const succeed = (name?: string) => {
     setLast({
       ok: true,
@@ -137,6 +239,12 @@ export default function CheckInCard({ className = '', listTo }: { className?: st
       if (res?.success) succeed(c.full_name);
       else fail(friendlyError(res?.error || '', rtl ? 'فشل تسجيل الحضور' : 'Check-in failed'));
     } catch (e) {
+      if (isNetworkFailure(e)) {
+        // No connection: keep the member's check-in here and replay it later.
+        enqueue({ member_id: c.id, at: new Date().toISOString(), label: c.full_name });
+        succeed(`${c.full_name} — ${rtl ? 'اتسجل محليًا وهيرتفع لما النت يرجع' : 'saved offline, will sync'}`);
+        return;
+      }
       fail(errorFrom(e, rtl ? 'فشل تسجيل الحضور' : 'Check-in failed'));
     } finally {
       busyRef.current = false;
@@ -196,6 +304,11 @@ export default function CheckInCard({ className = '', listTo }: { className?: st
         if (res?.success) succeed();
         else fail(friendlyError(res?.error || '', rtl ? 'لم يُعثر على عضو بهذا الرقم' : 'No member with this phone'));
       } catch (e) {
+        if (isNetworkFailure(e)) {
+          enqueue({ member_phone: raw, at: new Date().toISOString(), label: raw });
+          succeed(rtl ? 'اتسجل محليًا وهيرتفع لما النت يرجع' : 'saved offline, will sync');
+          return;
+        }
         fail(errorFrom(e, rtl ? 'لم يُعثر على عضو بهذا الرقم' : 'No member with this phone'));
       } finally {
         busyRef.current = false;
@@ -424,9 +537,16 @@ export default function CheckInCard({ className = '', listTo }: { className?: st
             {last.text}
           </p>
         ) : null}
+        {pendingOffline > 0 && (
+          <p className="text-xs font-semibold text-amber-600">
+            {rtl
+              ? `⏳ ${pendingOffline} حضور محفوظ على الجهاز — هيرتفع لوحده لما النت يرجع`
+              : `⏳ ${pendingOffline} check-in(s) saved on this device — they sync when the connection is back`}
+          </p>
+        )}
         {canCheckIn && sessionCount > 0 && (
           <span className="text-xs font-bold text-gray-500 bg-gray-100 rounded-full px-3 py-1">
-            {rtl ? `تم تسجيل ${sessionCount} حضور في هذه الجلسة` : `${sessionCount} check-ins this session`}
+            {rtl ? `معالَج في هذه الجلسة: ${sessionCount}` : `Processed this session: ${sessionCount}`}
           </span>
         )}
       </div>
