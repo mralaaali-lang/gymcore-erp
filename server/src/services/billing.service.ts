@@ -302,6 +302,8 @@ export async function getDashboardStats(gym_id?: string): Promise<DashboardStats
  * members they were already paying for.
  */
 export async function ensurePlanCatalog(): Promise<void> {
+  // features is read by gym_effective_features() as {"modules": {...flags}} —
+  // an array here yields an empty feature list and every gated screen 403s.
   const plans = [
     {
       name: 'Starter',
@@ -311,10 +313,11 @@ export async function ensurePlanCatalog(): Promise<void> {
       max_staff: 3,
       max_members: 200,
       max_gyms: 1,
-      features: [
-        'dashboard', 'members', 'subscriptions', 'attendance', 'class_booking',
-        'invoices', 'payments', 'reports', 'expenses', 'pos',
-      ],
+      modules: {
+        dashboard: true, members: true, subscriptions: true, attendance: true,
+        daily_reports: true, class_booking: true, products: true, inventory: false,
+        training: false, member_portal: false, multi_branch: false,
+      },
     },
     {
       name: 'Pro',
@@ -324,13 +327,11 @@ export async function ensurePlanCatalog(): Promise<void> {
       max_staff: 10,
       max_members: -1,
       max_gyms: 3,
-      features: [
-        'dashboard', 'members', 'subscriptions', 'attendance', 'member_portal',
-        'class_booking', 'invoices', 'payments', 'reports', 'expenses', 'pos',
-        'advanced_reports', 'export', 'multi_branch', 'roles_permissions',
-        'audit_log', 'training', 'products', 'inventory', 'whatsapp_marketing',
-        'priority_support',
-      ],
+      modules: {
+        dashboard: true, members: true, subscriptions: true, attendance: true,
+        daily_reports: true, class_booking: true, products: true, inventory: true,
+        training: true, member_portal: true, multi_branch: true,
+      },
     },
   ];
 
@@ -349,7 +350,7 @@ export async function ensurePlanCatalog(): Promise<void> {
          is_active = true`,
       [
         plan.name, plan.name_ar, plan.monthly, plan.yearly,
-        plan.max_staff, plan.max_members, plan.max_gyms, JSON.stringify(plan.features),
+        plan.max_staff, plan.max_members, plan.max_gyms, JSON.stringify({ modules: plan.modules }),
       ],
     );
   }
