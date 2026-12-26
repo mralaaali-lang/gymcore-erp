@@ -131,6 +131,21 @@ export const createPayment = async (req: Request, res: Response) => {
       `INSERT INTO financial_transactions (gym_id, type, amount, description, staff_user_id, member_id, payment_method, cash_session_id)
        VALUES ($1,'payment',$2,$3,$4,$5,$6,${OPEN_SESSION}) RETURNING *`,
       [gym_id, amount, description, staff_user_id, member_id, payment_method || 'cash']);
+    // Every movement of money leaves a named trace: who took it, from whom,
+    // how much and by which method. Same shape as voidPayment's entry, so the
+    // audit screen reads as one story instead of two dialects.
+    await writeAudit({
+      gymId: gym_id ?? null,
+      staffUserId: staff_user_id ?? null,
+      actorName: req.actorName ?? null,
+      actorRole: req.staff?.role ?? null,
+      action: `تحصيل دفعة ${amount} — ${description || 'بدون بيان'}`,
+      permission: 'payments.collect',
+      httpMethod: req.method,
+      route: typeof req.route?.path === 'string' ? req.route.path : null,
+      details: { transaction_id: r.rows[0].id, amount, member_id, payment_method: payment_method || 'cash' },
+      ip: req.ip ?? null,
+    });
     res.status(201).json({ data: r.rows[0] });
   } catch (e: any) { logger.error('createPayment failed', { error: e.message }); res.status(500).json({ error: 'Internal error' }); }
 };
@@ -210,10 +225,34 @@ export const createExpense = async (req: Request, res: Response) => {
         `INSERT INTO financial_transactions (gym_id, type, amount, description, category_id, staff_user_id, payment_method, cash_session_id, created_at)
          VALUES ($1,'expense',$2,$3,$4,$5,$6,${OPEN_SESSION}, ($7::date)::timestamp AT TIME ZONE $8) RETURNING *`,
         [gym_id, amount, description || null, category_id || null, staff_user_id, payment_method || 'cash', date, tz]);
+      await writeAudit({
+        gymId: gym_id ?? null,
+        staffUserId: staff_user_id ?? null,
+        actorName: req.actorName ?? null,
+        actorRole: req.staff?.role ?? null,
+        action: `مصروف ${amount} — ${description || 'بدون بيان'}`,
+        permission: 'expenses.manage',
+        httpMethod: req.method,
+        route: typeof req.route?.path === 'string' ? req.route.path : null,
+        details: { transaction_id: r.rows[0].id, amount, category_id: category_id || null, payment_method: payment_method || 'cash', date: date || null },
+        ip: req.ip ?? null,
+      });
       return res.status(201).json({ data: r.rows[0] });
     }
     const r = await query(`INSERT INTO financial_transactions (gym_id, type, amount, description, category_id, staff_user_id, payment_method, cash_session_id)
        VALUES ($1,'expense',$2,$3,$4,$5,$6,${OPEN_SESSION}) RETURNING *`, [gym_id, amount, description || null, category_id || null, staff_user_id, payment_method || 'cash']);
+    await writeAudit({
+      gymId: gym_id ?? null,
+      staffUserId: staff_user_id ?? null,
+      actorName: req.actorName ?? null,
+      actorRole: req.staff?.role ?? null,
+      action: `مصروف ${amount} — ${description || 'بدون بيان'}`,
+      permission: 'expenses.manage',
+      httpMethod: req.method,
+      route: typeof req.route?.path === 'string' ? req.route.path : null,
+      details: { transaction_id: r.rows[0].id, amount, category_id: category_id || null, payment_method: payment_method || 'cash' },
+      ip: req.ip ?? null,
+    });
     res.status(201).json({ data: r.rows[0] });
   } catch (e: any) { logger.error('createExpense failed', { error: e.message }); res.status(500).json({ error: 'Internal error' }); }
 };
@@ -485,6 +524,18 @@ export const payDebt = async (req: Request, res: Response) => {
        VALUES ($1,'payment',$2,$3,$4,$5,$6,${OPEN_SESSION}) RETURNING id`,
       [gym_id, paid, desc, staff_user_id, row.member_id, method]);
     await client.query('COMMIT');
+    await writeAudit({
+      gymId: gym_id ?? null,
+      staffUserId: staff_user_id ?? null,
+      actorName: req.actorName ?? null,
+      actorRole: req.staff?.role ?? null,
+      action: `سداد دين ${paid} — ${row.member_name}`,
+      permission: 'finance.debts',
+      httpMethod: req.method,
+      route: typeof req.route?.path === 'string' ? req.route.path : null,
+      details: { debt_id: id, amount: paid, remaining: newRemaining, payment_method: method },
+      ip: req.ip ?? null,
+    });
     res.json({ success: true, paid, remaining: newRemaining, status: newStatus });
   } catch (e: any) {
     try { await client.query('ROLLBACK'); } catch { /* already aborted */ }
