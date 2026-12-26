@@ -1649,8 +1649,8 @@ export async function createPayment(data: { member_id: string; amount: number; d
   return res.data as { data: any };
 }
 /** إلغاء دفعة مسجّلة بالغلط: الصف يفضل في السجل بحالة ملغاة، ويخرج من الإيراد والخزنة. */
-export async function voidPayment(id: string, reason: string) {
-  const res = await api.post(`/api/finance/payments/${id}/void`, { reason });
+export async function voidPayment(id: string, reason: string, approvalCode?: string) {
+  const res = await api.post(`/api/finance/payments/${id}/void`, { reason, approval_code: approvalCode || undefined });
   return res.data as { data: { id: string; amount: number; voided_at: string; void_reason: string } };
 }
 // §34ث — expenses now carry honest server-side totals (sum of all + this month),
@@ -2054,6 +2054,8 @@ export async function listMovements(params?: {
 
 export async function createRefund(input: {
   member_id?: string | null; amount: number; description: string; payment_method?: string;
+  /** Owner approval code — required when the actor is not the manager and one is set. */
+  approval_code?: string;
 }): Promise<{ data: CashMovement }> {
   const res = await api.post('/api/finance/refunds', input);
   return res.data;
@@ -2521,6 +2523,16 @@ export async function createAnnouncement(data: { title: string; content: string;
 // ====================================================================
 // SETTINGS
 // ====================================================================
+/** Owner approval code for refunds, voids and freezes (manager only). */
+export async function setApprovalCode(code: string) {
+  const res = await api.post('/api/gym/approval-code', { code });
+  return res.data as { data: { approval_code_set: boolean } };
+}
+export async function clearApprovalCode() {
+  const res = await api.delete('/api/gym/approval-code');
+  return res.data as { data: { approval_code_set: boolean } };
+}
+
 export async function getSettings() {
   const res = await api.get('/api/settings');
   return res.data as { data: Record<string, string> };
