@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { query, getClient } from '../config/database';
 import logger from '../config/logger';
 import { auditFromRequest } from '../services/audit';
+import { verifyOwnerApprovalCode } from './gym';
 
 export const bookFitnessClass = async (req: Request, res: Response): Promise<void> => {
   const { class_id } = req.body;
@@ -269,7 +270,20 @@ export const approveFreezeRequest = async (req: Request, res: Response): Promise
   const { id } = req.params;
   const gym_id = req.staff?.gym_id;
   const staff_user_id = req.staff?.staff_user_id;
+  const approvalCode = (req.body as { approval_code?: string })?.approval_code;
   try {
+    // Freezing a plan moves money in effect (it extends the contract for free),
+    // so it takes the owner's code when anyone else approves it.
+    if (req.staff?.role !== 'manager') {
+      const check = await verifyOwnerApprovalCode(gym_id as string, approvalCode);
+      if (check !== 'not_set' && check !== 'ok') {
+        res.status(403).json({
+          code: 'OWNER_APPROVAL_REQUIRED',
+          error: check === 'missing' ? 'تجميد الاشتراك محتاج كود موافقة المالك.' : 'كود موافقة المالك غلط.',
+        });
+        return;
+      }
+    }
     const reqRow = await query(
       `SELECT r.id, r.subscription_id, r.requested_days, r.status, r.member_id
          FROM subscription_freeze_requests r
