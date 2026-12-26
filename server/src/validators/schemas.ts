@@ -46,7 +46,7 @@ const memberPhotoUrl = z
   .string()
   .url()
   .or(z.literal(''))
-  .or(z.string().regex(/^\/uploads\/(members\/[A-Za-z0-9._-]+|[0-9a-fA-F-]{36})$/))
+  .or(z.string().regex(/^\/uploads\/members\/[A-Za-z0-9._-]+$/))
   .optional();
 
 export const createMemberSchema = z.object({
@@ -249,6 +249,8 @@ export const createRefundSchema = z.object({
   amount: z.number().positive(),
   description: sanitizedString({ min: 3, max: 500 }),
   payment_method: z.enum(['cash', 'card', 'bank', 'wallet', 'vodafone_cash', 'instapay', 'visa']).default('cash'),
+  // كود موافقة المالك — مطلوب من غير المالك لما الكود يكون مفعّل.
+  approval_code: z.string().trim().max(10).optional(),
 });
 
 // الملف الوظيفي — ثوابت الأنماط قبل الاستخدام (تفادي TDZ عند تحميل الموديول)
@@ -1026,6 +1028,8 @@ export const cancelInvoiceSchema = z.object({
 /** إلغاء دفعة: السبب إلزامي، والصف يفضل في السجل بحالة ملغاة. */
 export const voidPaymentSchema = z.object({
   reason: z.string().trim().min(3).max(500),
+  // كود موافقة المالك — مطلوب من غير المالك لما الكود يكون مفعّل.
+  approval_code: z.string().trim().max(10).optional(),
 });
 
 export const markInvoicePaidSchema = z.object({
