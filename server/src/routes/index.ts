@@ -6,18 +6,23 @@ import { requirePermission, requireAnyPermission } from '../middleware/permissio
 import { validate } from '../middleware/validate';
 import { passwordPolicyPayload } from '../validators/passwordPolicy';
 import { authRateLimit, qrRateLimit } from '../middleware/rateLimit';
-import { storeImage, MAX_UPLOAD_BYTES } from '../services/imageStore';
-import logger from '../config/logger';
 
-// الصور بقت في القاعدة (bytea) — الذاكرة بدل الـdisk المؤقت على Render Free.
+const photoStorage = multer.diskStorage({
+  destination: path.resolve(__dirname, '../../uploads/members'),
+  filename: (_req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase() || '.jpg';
+    cb(null, `photo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}${ext}`);
+  },
+});
 const uploadPhoto = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_UPLOAD_BYTES },
+  storage: photoStorage,
+  limits: { fileSize: 2 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    if (/^image\//.test(file.mimetype)) {
+    const allowed = /\.(jpg|jpeg|png|gif|webp)$/i;
+    if (allowed.test(path.extname(file.originalname))) {
       cb(null, true);
     } else {
-      cb(new Error('الملف لازم يكون صورة (jpg, png, webp, gif)'));
+      cb(new Error('Only image files (jpg, jpeg, png, gif, webp) are allowed.'));
     }
   },
 });
@@ -59,6 +64,7 @@ import {
 } from '../controllers/members';
 import {
   staffLogin,
+  enterDemo,
   staffLoginByCode,
   forgotLoginCode,
   refreshAccessToken,
@@ -246,6 +252,14 @@ router.post('/auth/staff-login', authRateLimit, validate(staffLoginByCodeSchema)
 router.post('/auth/forgot-code', authRateLimit, validate(forgotLoginCodeSchema), forgotLoginCode);
 
 // ====================================================================
+// DEMO GYM — Public, one click, no password
+// ====================================================================
+// Signs the caller in as the demo gym's manager so the console can be shown
+// on a phone without an account. Only the demo gym (subdomain from
+// DEMO_GYM_SUBDOMAIN) is ever touched; DEMO_GYM=false turns it off.
+router.post('/api/demo/enter', authRateLimit, enterDemo);
+
+// ====================================================================
 // PAYMENT WEBHOOKS — Public (signed by payment providers)
 // ====================================================================
 router.post('/api/webhooks/payments', verifyPaymentWebhookSignature, webhookIdempotency({ gateway: 'paymob' }), handlePaymentWebhook);
@@ -362,7 +376,7 @@ router.post('/api/attendance/checkout', requirePermission('attendance.checkin'),
 // PHOTO UPLOAD — Staff-accessible member photo upload
 // ====================================================================
 router.post('/api/upload/photo', requirePermission('members.edit'), (req, res) => {
-  uploadPhoto.single('photo')(req, res, async (err) => {
+  uploadPhoto.single('photo')(req, res, (err) => {
     if (err) {
       res.status(400).json({ error: err.message || 'Upload failed.' });
       return;
@@ -371,16 +385,7 @@ router.post('/api/upload/photo', requirePermission('members.edit'), (req, res) =
       res.status(400).json({ error: 'No file uploaded.' });
       return;
     }
-    try {
-      const saved = await storeImage(req.file.buffer, {
-        gymId: (req as { user?: { gym_id?: string } }).user?.gym_id ?? null,
-        maxDim: 512,
-      });
-      res.json({ data: { url: saved.url } });
-    } catch (e) {
-      logger.error(`member photo store failed: ${(e as Error).message}`);
-      res.status(500).json({ error: 'تعذّر حفظ الصورة — حاول تاني' });
-    }
+    res.json({ data: { url: `/uploads/members/${req.file.filename}` } });
   });
 });
 
@@ -650,4 +655,3 @@ router.get('/api/roles', requirePermission('roles.view'), getRolesMatrix);
 router.get('/api/audit/logs', requirePermission('audit.view'), listAuditLogs);
 
 export default router;
-
