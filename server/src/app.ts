@@ -165,6 +165,15 @@ async function start() {
 
   await runMigrations();
 
+  // The plan catalogue the platform sells (two plans, by limits). Idempotent:
+  // it only ever upserts the same two rows and retires the rest.
+  try {
+    const { ensurePlanCatalog } = require('./services/billing.service');
+    await ensurePlanCatalog();
+  } catch (error) {
+    logger.error('Plan catalogue bootstrap failed', { error: (error as Error).message });
+  }
+
   // Optional demo data (staging only): one gym + manager + 20 members with
   // subscriptions, and the first platform super admin when none exists.
   // Guarded by SEED_DEMO so a normal deploy never touches data.
