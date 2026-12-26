@@ -2956,7 +2956,7 @@ export async function getBillingSummary(): Promise<{ data: BillingSummary }> {
 // ====================================================================
 // PLATFORM ADMIN — §40 عقود المنصة (مصدر الحقيقة التعاقدية)
 // ====================================================================
-export type ContractCycle = 'monthly' | 'yearly';
+export type ContractCycle = 'monthly' | 'quarterly' | 'yearly';
 
 export interface PlatformContract {
   id: string;
