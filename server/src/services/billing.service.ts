@@ -6,6 +6,7 @@
 import { Pool } from 'pg';
 import { v4 as uuidv4 } from 'uuid';
 import { query } from '../config/database';
+import logger from '../config/logger';
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 
@@ -366,6 +367,24 @@ export async function ensurePlanCatalog(): Promise<void> {
       WHERE g.plan_id IS NULL
          OR g.plan_id IN (SELECT id FROM billing_plans WHERE name NOT IN ('Starter','Pro'))`,
   );
+
+  // Contracts can be signed for three months as well as monthly/yearly.
+  for (const table of ['platform_contracts', 'billing_contracts']) {
+    await query(`
+      DO $$
+      BEGIN
+        IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = '${table}') THEN
+          EXECUTE 'ALTER TABLE ${table} DROP CONSTRAINT IF EXISTS ${table}_cycle_check';
+          BEGIN
+            EXECUTE 'ALTER TABLE ${table} ADD CONSTRAINT ${table}_cycle_check CHECK (cycle IN (''monthly'',''quarterly'',''yearly''))';
+          EXCEPTION WHEN duplicate_object THEN NULL;
+          END;
+        END IF;
+      END $$;
+    `).catch((error: Error) =>
+      logger.warn(`cycle constraint update skipped for ${table}`, { error: error.message }),
+    );
+  }
 
   // 'readonly' is the state a gym lands in when the grace period runs out: it
   // keeps reading everything and stops writing. Widen the check constraint once.
