@@ -281,6 +281,12 @@ export async function ensureDemoGym(forceReset = false): Promise<{ gymId: string
     // then set as the tenant for the rest of this transaction so the RLS
     // policies on the tenant tables see the right gym.
     await client.query(`SELECT set_config('app.gym_id', NULL, true)`);
+    // Members' phones are encrypted by a trigger that reads this key; without
+    // it the numbers land as NULL and every member shows a blank phone.
+    const encKey = process.env.ENCRYPTION_KEY || '';
+    if (encKey) {
+      await client.query(`SELECT set_config('app.encryption_key', $1, true)`, [encKey]);
+    }
 
     let gymId = await findDemoGymId(client);
     let branchId: string | null = null;
