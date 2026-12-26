@@ -112,6 +112,20 @@ export const authenticateAndIsolateTenant = async (req: Request, res: Response, 
       ).catch(() => {});
     }
 
+    // Read-only gym: everything is readable, nothing is writable.
+    if (
+      req.staff?.gym_id &&
+      WRITE_METHODS.has(req.method) &&
+      !READ_ONLY_ALLOWED.some((re) => re.test(req.path)) &&
+      (await gymIsReadOnly(req.staff.gym_id))
+    ) {
+      res.status(403).json({
+        code: 'READ_ONLY_MODE',
+        error: 'الاشتراك منتهي والمهلة خلصت — بياناتك كلها متاحة للقراءة، والكتابة بترجع أول ما تجدد الاشتراك.',
+      });
+      return;
+    }
+
     next();
   } catch (error) {
     // 401 (not 403): invalid/expired token means "not authenticated" — this
@@ -121,6 +135,31 @@ export const authenticateAndIsolateTenant = async (req: Request, res: Response, 
     res.status(401).json({ error: 'Invalid or expired token.' });
   }
 };
+
+
+/**
+ * Read-only mode (product decision 2026-12-26): when a gym's subscription is
+ * past its grace period the gym keeps reading everything and stops writing.
+ * The state lives on gyms.subscription_status = 'readonly' and is set by
+ * cron/subscriptionEnforcement.ts. Cached for a minute so this check does not
+ * add a query to every request, and flipped back the moment a gym renews.
+ */
+const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+// Writes a read-only gym must still be able to make: signing in and out, and
+// anything that lets it pay us and come back.
+const READ_ONLY_ALLOWED = [/^\/auth\//, /^\/platform\//, /^\/api\/billing/, /^\/api\/demo\//];
+
+const readOnlyCache = new Map<string, { readonly: boolean; at: number }>();
+const READ_ONLY_TTL_MS = 60_000;
+
+async function gymIsReadOnly(gymId: string): Promise<boolean> {
+  const hit = readOnlyCache.get(gymId);
+  if (hit && Date.now() - hit.at < READ_ONLY_TTL_MS) return hit.readonly;
+  const r = await pool.query(`SELECT subscription_status FROM gyms WHERE id = $1`, [gymId]);
+  const readonly = r.rows[0]?.subscription_status === 'readonly';
+  readOnlyCache.set(gymId, { readonly, at: Date.now() });
+  return readonly;
+}
 
 export const requireRole = (...roles: string[]) => {
   return (req: Request, res: Response, next: NextFunction): void => {
