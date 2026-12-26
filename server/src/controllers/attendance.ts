@@ -96,7 +96,14 @@ async function performCheckIn(
   gym_id: string,
   entry_method: 'qr_code' | 'manual_phone',
   verified_by_staff_id: string | undefined,
-  res: Response
+  res: Response,
+  /**
+   * When the check-in really happened. Set only by the offline queue on the
+   * front desk: a check-in taken while the internet was down is replayed later
+   * and must keep its original time (and its original day for the "already
+   * checked in today" rule), not the replay time.
+   */
+  happenedAt?: Date,
 ): Promise<void> {
   const statusCheck = await query(
     `SELECT m.id, m.full_name, decrypt_sensitive(m.phone_encrypted) as phone_number, m.is_blacklisted, m.allowed_days, s.status, s.end_date
@@ -203,22 +210,35 @@ async function performCheckIn(
     }
   }
 
-  const todayCheck = await query(
-    `SELECT id FROM attendance_logs
-     WHERE member_id = $1 AND gym_id = $2 AND check_in_time::date = CURRENT_DATE`,
-    [member_id, gym_id]
-  );
+  const dayOf = happenedAt ? happenedAt.toISOString().slice(0, 10) : null;
+  const todayCheck = dayOf
+    ? await query(
+        `SELECT id FROM attendance_logs
+         WHERE member_id = $1 AND gym_id = $2 AND check_in_time::date = $3::date`,
+        [member_id, gym_id, dayOf],
+      )
+    : await query(
+        `SELECT id FROM attendance_logs
+         WHERE member_id = $1 AND gym_id = $2 AND check_in_time::date = CURRENT_DATE`,
+        [member_id, gym_id]
+      );
 
   if (todayCheck.rows.length > 0) {
     res.status(400).json({ error: 'Member has already checked in today.' });
     return;
   }
 
-  const attendanceResult = await query(
-    `INSERT INTO attendance_logs (gym_id, member_id, entry_method, verified_by_staff_id)
-     VALUES ($1, $2, $3, $4) RETURNING id, check_in_time`,
-    [gym_id, member_id, entry_method, verified_by_staff_id || null]
-  );
+  const attendanceResult = happenedAt
+    ? await query(
+        `INSERT INTO attendance_logs (gym_id, member_id, entry_method, verified_by_staff_id, check_in_time)
+         VALUES ($1, $2, $3, $4, $5) RETURNING id, check_in_time`,
+        [gym_id, member_id, entry_method, verified_by_staff_id || null, happenedAt.toISOString()],
+      )
+    : await query(
+        `INSERT INTO attendance_logs (gym_id, member_id, entry_method, verified_by_staff_id)
+         VALUES ($1, $2, $3, $4) RETURNING id, check_in_time`,
+        [gym_id, member_id, entry_method, verified_by_staff_id || null]
+      );
 
   if (verified_by_staff_id) {
     await query(
@@ -395,7 +415,16 @@ export const getTodayAttendance = async (req: Request, res: Response): Promise<v
 };
 
 export const manualCheckIn = async (req: Request, res: Response): Promise<void> => {
-  const { member_phone, member_id } = req.body;
+  const { member_phone, member_id, checked_in_at } = req.body;
+  // A replayed offline check-in keeps its own moment, but never one from the
+  // future and never one older than two days (a stale queue is a mistake, not
+  // history worth writing).
+  let happenedAt: Date | undefined;
+  if (checked_in_at) {
+    const t = new Date(String(checked_in_at));
+    const ageMs = Date.now() - t.getTime();
+    if (!Number.isNaN(t.getTime()) && ageMs >= 0 && ageMs <= 48 * 60 * 60 * 1000) happenedAt = t;
+  }
   const gym_id = req.staff?.gym_id;
   const verified_by_staff_id = req.staff?.staff_user_id;
 
@@ -416,7 +445,7 @@ export const manualCheckIn = async (req: Request, res: Response): Promise<void> 
       resolvedMemberId = lookup.rows[0].id;
     }
 
-    await performCheckIn(resolvedMemberId!, gym_id, 'manual_phone', verified_by_staff_id, res);
+    await performCheckIn(resolvedMemberId!, gym_id, 'manual_phone', verified_by_staff_id, res, happenedAt);
   } catch (error) {
     logger.error('Manual check-in failed', { requestId: (req as any).requestId, error: (error as Error).message });
     res.status(500).json({ error: 'Internal server error.' });
