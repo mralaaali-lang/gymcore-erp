@@ -17,7 +17,6 @@ import billingEngineRoutes from './routes/billing.routes';
 import cookieParser from 'cookie-parser';
 import { testConnection } from './config/database';
 import { runMigrations } from './config/migrate';
-import { serveUpload, importLegacyUploads } from './services/imageStore';
 import { scheduleDailyCron } from './cron/subscriptionCleanup';
 import { scheduleSubscriptionEnforcement } from './cron/subscriptionEnforcement';
 import { scheduleAutoBackups } from './cron/autoBackup';
@@ -126,8 +125,7 @@ app.use('/admin', adminRoutes);
 app.use('/platform', platformRoutes);
 app.use('/platform/billing-engine', billingEngineRoutes);
 
-// الصور من القاعدة أولًا (/uploads/:id) — والـstatic باقي كاحتياط للملفات القديمة.
-app.get('/uploads/:id', serveUpload);
+// Serve uploaded files (gym logos etc.)
 app.use('/uploads', express.static('uploads', { maxAge: '30d' }));
 
 // Health check (overrides the simple one in routes)
@@ -166,7 +164,6 @@ async function start() {
   }
 
   await runMigrations();
-  await importLegacyUploads();
 
   // Optional demo data (staging only): one gym + manager + 20 members with
   // subscriptions, and the first platform super admin when none exists.
@@ -183,6 +180,23 @@ async function start() {
   scheduleDailyCron();
   scheduleSubscriptionEnforcement();
   scheduleAutoBackups();
+
+  // Demo gym: built on first boot, then rebuilt every DEMO_GYM_RESET_HOURS so
+  // whatever a visitor does in the demo disappears on its own. Runs in the
+  // background so a cold start is not held up by seeding. DEMO_GYM=false
+  // turns it off entirely.
+  if (process.env.DEMO_GYM !== 'false') {
+    const { refreshDemoGymIfDue, DEMO_RESET_HOURS } = require('./seed/seedDemoSmall');
+    const everyMs = Math.max(1, Number(DEMO_RESET_HOURS) || 6) * 60 * 60 * 1000;
+    refreshDemoGymIfDue().catch((error: Error) =>
+      logger.error('Demo gym bootstrap failed', { error: error.message }),
+    );
+    setInterval(() => {
+      refreshDemoGymIfDue().catch((error: Error) =>
+        logger.error('Demo gym scheduled reset failed', { error: error.message }),
+      );
+    }, everyMs).unref();
+  }
 
   // HTTP server (required for graceful shutdown)
   const httpServer = http.createServer(app);
@@ -290,4 +304,3 @@ if (process.env.NODE_ENV !== 'test') {
 }
 
 export default app;
-
