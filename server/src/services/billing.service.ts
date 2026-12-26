@@ -5,6 +5,7 @@
 
 import { Pool } from 'pg';
 import { v4 as uuidv4 } from 'uuid';
+import { query } from '../config/database';
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 
@@ -277,4 +278,107 @@ export async function getDashboardStats(gym_id?: string): Promise<DashboardStats
     month_over_month_growth: 0, // TODO: implement month-over-month comparison
     collection_rate: collectionRate,
   };
+}
+
+/**
+ * The plan catalogue, applied at boot (idempotent).
+ *
+ * Product decision 2026-12-26 (the owner): two plans, sold by the limits they
+ * carry rather than by name.
+ *   صالة صغيرة — 5,500 EGP/year or 1,900 EGP for 3 months
+ *                 200 members, 1 branch, 3 staff (owner + 2 trainers),
+ *                 member portal NOT included.
+ *   صالة كبيرة — 9,000 EGP/year or 3,200 EGP for 3 months
+ *                 unlimited members, 3 branches, 10 staff, member portal on,
+ *                 and the room to agree a custom deal on top.
+ * The internal names stay 'Starter'/'Pro': the gyms.plan_tier trigger maps
+ * tiers by name, so renaming the rows would break every insert into gyms.
+ * What the customer reads is name_ar, which is what the screens show.
+ *
+ * price_monthly carries the 3-month instalment (1,900 / 3 and 3,200 / 3) so a
+ * quarterly term totals the price the owner quoted; price_yearly is the yearly
+ * price. Anything else in the catalogue is switched off, and every gym that was
+ * on a retired plan moves to the large one so nobody silently loses branches or
+ * members they were already paying for.
+ */
+export async function ensurePlanCatalog(): Promise<void> {
+  const plans = [
+    {
+      name: 'Starter',
+      name_ar: 'صالة صغيرة',
+      monthly: 633.33,
+      yearly: 5500,
+      max_staff: 3,
+      max_members: 200,
+      max_gyms: 1,
+      features: [
+        'dashboard', 'members', 'subscriptions', 'attendance', 'class_booking',
+        'invoices', 'payments', 'reports', 'expenses', 'pos',
+      ],
+    },
+    {
+      name: 'Pro',
+      name_ar: 'صالة كبيرة',
+      monthly: 1066.67,
+      yearly: 9000,
+      max_staff: 10,
+      max_members: -1,
+      max_gyms: 3,
+      features: [
+        'dashboard', 'members', 'subscriptions', 'attendance', 'member_portal',
+        'class_booking', 'invoices', 'payments', 'reports', 'expenses', 'pos',
+        'advanced_reports', 'export', 'multi_branch', 'roles_permissions',
+        'audit_log', 'training', 'products', 'inventory', 'whatsapp_marketing',
+        'priority_support',
+      ],
+    },
+  ];
+
+  for (const plan of plans) {
+    await query(
+      `INSERT INTO billing_plans (name, name_ar, price_monthly, price_yearly, max_staff, max_members, max_gyms, features, is_active)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, true)
+       ON CONFLICT (name) DO UPDATE SET
+         name_ar = EXCLUDED.name_ar,
+         price_monthly = EXCLUDED.price_monthly,
+         price_yearly = EXCLUDED.price_yearly,
+         max_staff = EXCLUDED.max_staff,
+         max_members = EXCLUDED.max_members,
+         max_gyms = EXCLUDED.max_gyms,
+         features = EXCLUDED.features,
+         is_active = true`,
+      [
+        plan.name, plan.name_ar, plan.monthly, plan.yearly,
+        plan.max_staff, plan.max_members, plan.max_gyms, JSON.stringify(plan.features),
+      ],
+    );
+  }
+
+  // Only these two are sellable; the rest stay as rows so old references keep
+  // resolving, but no screen offers them.
+  await query(`UPDATE billing_plans SET is_active = false WHERE name NOT IN ('Starter','Pro')`);
+
+  // Nobody loses what they already pay for: everyone else moves to the large plan.
+  await query(
+    `UPDATE gyms g
+        SET plan_id = (SELECT id FROM billing_plans WHERE name = 'Pro')
+      WHERE g.plan_id IS NULL
+         OR g.plan_id IN (SELECT id FROM billing_plans WHERE name NOT IN ('Starter','Pro'))`,
+  );
+
+  // 'readonly' is the state a gym lands in when the grace period runs out: it
+  // keeps reading everything and stops writing. Widen the check constraint once.
+  await query(`
+    DO $$
+    BEGIN
+      IF EXISTS (
+        SELECT 1 FROM pg_constraint
+         WHERE conrelid = 'gyms'::regclass AND conname = 'chk_subscription_status'
+      ) THEN
+        ALTER TABLE gyms DROP CONSTRAINT chk_subscription_status;
+      END IF;
+      ALTER TABLE gyms ADD CONSTRAINT chk_subscription_status
+        CHECK (subscription_status IN ('active','suspended','expired','trial','readonly'));
+    END $$;
+  `);
 }
