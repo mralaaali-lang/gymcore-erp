@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApp, DEFAULT_BRAND_COLOR } from '../../../context/GymBrandContext';
-import { getSettings, updateSettings, uploadGymLogo } from '../../../services/api';
+import { getSettings, updateSettings, uploadGymLogo, setApprovalCode, clearApprovalCode } from '../../../services/api';
 import { useToast } from '../../../context/ToastContext';
 import { Buildings as Building2, MapPin, Phone, GlobeSimple as Globe, Clock, Palette } from '@phosphor-icons/react';
 import Button from '../../../components/ui/Button';
@@ -48,6 +48,45 @@ export default function GymTab() {
   const setField = (k: string, v: string) => setForm((prev) => ({ ...prev, [k]: v }));
   const toggleDay = (c: string) =>
     setWorkDays((prev) => (prev.includes(c) ? prev.filter((d) => d !== c) : [...prev, c]));
+
+  // ── Owner approval code ─────────────────────────────────────────
+  // Money that leaves the drawer (refund, voided payment, approved freeze)
+  // needs this code from anyone who is not the owner. Stored hashed on the
+  // server; the screen only ever learns whether one is set.
+  const [codeInput, setCodeInput] = useState('');
+  const [codeBusy, setCodeBusy] = useState(false);
+  const codeIsSet = (data as Record<string, string> | undefined)?.owner_approval_code_set === 'true';
+
+  const handleSaveCode = async () => {
+    if (!/^\d{4,6}$/.test(codeInput.trim())) {
+      showToast(rtl ? 'الكود لازم يكون من ٤ لـ٦ أرقام' : 'The code must be 4-6 digits', 'error');
+      return;
+    }
+    setCodeBusy(true);
+    try {
+      await setApprovalCode(codeInput.trim());
+      setCodeInput('');
+      queryClient.invalidateQueries({ queryKey: ['settings'] });
+      showToast(rtl ? 'كود الموافقة اتحفظ' : 'Approval code saved', 'success');
+    } catch {
+      showToast(rtl ? 'فشل حفظ الكود' : 'Could not save the code', 'error');
+    } finally {
+      setCodeBusy(false);
+    }
+  };
+
+  const handleClearCode = async () => {
+    setCodeBusy(true);
+    try {
+      await clearApprovalCode();
+      queryClient.invalidateQueries({ queryKey: ['settings'] });
+      showToast(rtl ? 'كود الموافقة اتشال' : 'Approval code removed', 'success');
+    } catch {
+      showToast(rtl ? 'فشل إلغاء الكود' : 'Could not remove the code', 'error');
+    } finally {
+      setCodeBusy(false);
+    }
+  };
 
   const handleSave = () => {
     mutation.mutate({
@@ -285,6 +324,39 @@ export default function GymTab() {
           <Icon name={mutation.isPending ? 'sync' : 'save'} size={18} className="" />
           {rtl ? 'حفظ' : 'Save'}
         </Button>
+      </div>
+
+      {/* ── كود موافقة المالك ─────────────────────────────────────── */}
+      <div className="mt-6 pt-6 border-t border-gray-100">
+        <h3 className="text-sm font-bold text-gray-900 mb-1">
+          {rtl ? 'كود موافقة المالك' : 'Owner approval code'}
+        </h3>
+        <p className="text-xs text-gray-500 mb-3 leading-relaxed">
+          {rtl
+            ? 'كود من ٤ لـ٦ أرقام بيتطلب من أي حد غير المالك قبل الاسترداد أو إلغاء دفعة أو الموافقة على تجميد اشتراك. المالك نفسه مش بيتطلب منه.'
+            : 'A 4-6 digit code required from anyone other than the owner before a refund, a voided payment or an approved freeze. The owner never needs it.'}
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            value={codeInput}
+            onChange={(e) => setCodeInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            inputMode="numeric"
+            placeholder={codeIsSet ? (rtl ? '•••• — كود محفوظ' : '•••• — saved') : (rtl ? 'اكتب ٤-٦ أرقام' : '4-6 digits')}
+            className={inputCls + ' max-w-[200px]'}
+            dir="ltr"
+          />
+          <Button variant="primary" onClick={handleSaveCode} disabled={codeBusy} className="!bg-orange-500 hover:!bg-orange-600">
+            {codeIsSet ? (rtl ? 'تغيير الكود' : 'Change code') : (rtl ? 'حفظ الكود' : 'Save code')}
+          </Button>
+          {codeIsSet && (
+            <Button variant="secondary" onClick={handleClearCode} disabled={codeBusy}>
+              {rtl ? 'إلغاء الكود' : 'Remove'}
+            </Button>
+          )}
+          <span className={`text-xs font-semibold ${codeIsSet ? 'text-emerald-600' : 'text-gray-400'}`}>
+            {codeIsSet ? (rtl ? 'مفعّل' : 'Active') : (rtl ? 'غير مفعّل' : 'Not set')}
+          </span>
+        </div>
       </div>
     </div>
   );
