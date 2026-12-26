@@ -109,6 +109,13 @@ async function createDemoShell(client: Client): Promise<{ gymId: string; branchI
      VALUES ($1, $2, $3, 'premium', true)`,
     [gymId, DEMO_GYM_NAME, DEMO_SUBDOMAIN],
   );
+  // Put the demo on the large plan so every screen (member portal, classes,
+  // products, training) is open — a demo with half its screens locked by the
+  // plan guard would sell nothing.
+  await client.query(
+    `UPDATE gyms SET plan_id = (SELECT id FROM billing_plans WHERE name = 'Pro') WHERE id = $1`,
+    [gymId],
+  );
 
   const branchId = uuidv4();
   await client.query(
