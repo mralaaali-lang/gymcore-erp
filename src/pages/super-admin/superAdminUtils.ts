@@ -20,13 +20,14 @@ export const PLAN_BADGE: Record<string, string> = {
   enterprise: 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300',
 };
 
-// Plan labels follow the billing page vocabulary (billing_plans):
-// الانطلاق / الاحترافية / الشركات — 'professional' kept as legacy alias of premium.
+// 2026-12-26: two plans, named by size. The old tiers are kept as aliases so
+// rows signed before the change still read correctly instead of showing a raw
+// tier string in an Arabic screen.
 export const PLAN_LABELS: Record<string, Record<string, string>> = {
-  basic: { ar: 'الانطلاق', en: 'Starter' },
-  premium: { ar: 'الاحترافية', en: 'Professional' },
-  professional: { ar: 'الاحترافية', en: 'Professional' },
-  enterprise: { ar: 'الشركات', en: 'Enterprise' },
+  basic: { ar: 'صالة صغيرة', en: 'Small gym' },
+  premium: { ar: 'صالة كبيرة', en: 'Large gym' },
+  professional: { ar: 'صالة كبيرة', en: 'Large gym' },
+  enterprise: { ar: 'صالة كبيرة', en: 'Large gym' },
 };
 
 export function planLabel(tier: string, isRtl: boolean): string {
@@ -100,4 +101,3 @@ export function formatNumber(n: number): string {
   if (n >= 1_000) return (n / 1_000).toFixed(1) + 'K';
   return String(n);
 }
-
