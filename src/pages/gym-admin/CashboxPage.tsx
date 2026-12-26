@@ -1,5 +1,4 @@
-﻿import DateField from '../../components/ui/DateField';
-import { useMemo, useState } from 'react';
+﻿import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApp } from '../../context/GymBrandContext';
@@ -207,7 +206,8 @@ export default function CashboxPage() {
       <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-4 flex items-center gap-3 flex-wrap">
         <label className="flex items-center gap-2 text-sm font-semibold text-gray-700">
           {rtl ? 'اختر التاريخ:' : 'Pick a date:'}
-          <DateField
+          <input
+            type="date"
             value={selectedDate}
             max={today}
             onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
@@ -605,10 +605,10 @@ function SearchModal({ onClose, currency, rtl }: {
       <div className="space-y-4">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
           <label className="block text-xs font-semibold text-gray-500">{rtl ? 'من' : 'From'}
-            <DateField value={from} max={today} onChange={(e) => setFrom(e.target.value)} className="mt-1 w-full h-11 px-2 rounded-xl border border-gray-200 text-sm" />
+            <input type="date" value={from} max={today} onChange={(e) => setFrom(e.target.value)} className="mt-1 w-full h-11 px-2 rounded-xl border border-gray-200 text-sm" />
           </label>
           <label className="block text-xs font-semibold text-gray-500">{rtl ? 'إلى' : 'To'}
-            <DateField value={to} max={today} onChange={(e) => setTo(e.target.value)} className="mt-1 w-full h-11 px-2 rounded-xl border border-gray-200 text-sm" />
+            <input type="date" value={to} max={today} onChange={(e) => setTo(e.target.value)} className="mt-1 w-full h-11 px-2 rounded-xl border border-gray-200 text-sm" />
           </label>
           <label className="block text-xs font-semibold text-gray-500 col-span-2">{rtl ? 'النوع' : 'Type'}
             <select value={type} onChange={(e) => setType(e.target.value)} className="mt-1 w-full h-11 px-2 rounded-xl border border-gray-200 text-sm bg-white">
@@ -771,6 +771,9 @@ function RefundModal({ onClose, onDone, currency, rtl }: {
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
   const [method, setMethod] = useState('cash');
+  // Owner approval code: the server asks for it from anyone but the owner once
+  // the gym has set one. Sending it empty is fine when no code is configured.
+  const [approvalCode, setApprovalCode] = useState('');
   const [busy, setBusy] = useState(false);
 
   const search = async (v: string) => {
@@ -788,7 +791,13 @@ function RefundModal({ onClose, onDone, currency, rtl }: {
     if (reason.trim().length < 3) { showToast(rtl ? 'اكتب سبب المرتجع (3 أحرف على الأقل)' : 'Refund reason required (min 3 chars)', 'error'); return; }
     setBusy(true);
     try {
-      await createRefund({ member_id: member?.id ?? null, amount: amt, description: reason.trim(), payment_method: method });
+      await createRefund({
+        member_id: member?.id ?? null,
+        amount: amt,
+        description: reason.trim(),
+        payment_method: method,
+        approval_code: approvalCode.trim() || undefined,
+      });
       showToast(rtl ? 'تم تسجيل المرتجع' : 'Refund recorded', 'success');
       onDone();
     } catch (e: unknown) {
@@ -868,6 +877,17 @@ function RefundModal({ onClose, onDone, currency, rtl }: {
           <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2}
             placeholder={rtl ? 'مثال: إلغاء حصة مدفوعة مقدما' : 'e.g. cancelled prepaid session'}
             className="w-full px-4 py-2.5 text-base md:text-sm rounded-xl border border-gray-200 focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500 outline-none resize-none" />
+        </div>
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-1">
+            {rtl ? 'كود موافقة المالك (لو مفعّل)' : 'Owner approval code (if set)'}
+          </label>
+          <input value={approvalCode} onChange={(e) => setApprovalCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            inputMode="numeric" dir="ltr" placeholder="••••"
+            className="w-full h-12 md:h-11 px-3 text-base md:text-sm rounded-xl border border-gray-200 bg-white focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500 outline-none" />
+          <p className="mt-1 text-xs text-gray-400">
+            {rtl ? 'بيتطلب من أي حد غير المالك لما يكون الكود مفعّل.' : 'Required from anyone but the owner once a code is set.'}
+          </p>
         </div>
         {amount && Number(amount) > 0 && (
           <p className="text-sm text-gray-600 rounded-xl bg-orange-50 border border-orange-100 px-3.5 py-2.5">
