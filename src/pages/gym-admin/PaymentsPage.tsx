@@ -1,4 +1,3 @@
-import DateField from '../../components/ui/DateField';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApp } from '../../context/GymBrandContext';
@@ -36,10 +35,7 @@ import {
 // The seven methods the screen knows. Real usage today is cash/transfer/
 // vodafone; the rest are wired and waiting — the server enum
 // (createPaymentSchema) accepts exactly these values (§43).
-// قائمة واحدة بلا تكرار: «بطاقة/فيزا» و«تحويل/انستاباي» كانوا بيظهروا كأنهم
-// طرق منفصلة و«تطبيق» كان مكرر. القيم القديمة (visa, bank_transfer) لسه
-// بتتعرض في السجلات القديمة من METHOD_LABELS، بس مش بتتعرض كخيار جديد.
-const PAYMENT_METHODS = ['cash', 'card', 'instapay', 'vodafone_cash', 'wallet'] as const;
+const PAYMENT_METHODS = ['cash', 'card', 'instapay', 'bank', 'visa', 'vodafone_cash', 'wallet'] as const;
 type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
 const METHOD_LABELS: Record<string, { ar: string; en: string }> = {
@@ -50,7 +46,7 @@ const METHOD_LABELS: Record<string, { ar: string; en: string }> = {
   bank_transfer: { ar: 'تحويل', en: 'Transfer' }, // legacy seed value — same label
   visa: { ar: 'فيزا', en: 'Visa' },
   vodafone_cash: { ar: 'فودافون كاش', en: 'Vodafone Cash' },
-  wallet: { ar: 'محفظة إلكترونية', en: 'E-wallet' },
+  wallet: { ar: 'تطبيق', en: 'App' },
 };
 
 interface PaymentRow {
@@ -92,6 +88,9 @@ export default function PaymentsPage() {
   const [page, setPage] = useState(1);
   const [showModal, setShowModal] = useState(false);
   const [voidTarget, setVoidTarget] = useState<PaymentRow | null>(null);
+  // Owner approval code — only needed when a code is set and the actor is not
+  // the owner; the server decides, so the field is always offered.
+  const [voidApprovalCode, setVoidApprovalCode] = useState('');
   const [voidReason, setVoidReason] = useState('');
   const canVoid = can('payments.void');
 
@@ -122,11 +121,12 @@ export default function PaymentsPage() {
   });
 
   const voidMutation = useMutation({
-    mutationFn: (payload: { id: string; reason: string }) => voidPayment(payload.id, payload.reason),
+    mutationFn: (payload: { id: string; reason: string; approvalCode?: string }) => voidPayment(payload.id, payload.reason, payload.approvalCode),
     onSuccess: () => {
       showToast(rtl ? 'تم إلغاء الدفعة' : 'Payment voided', 'success');
       setVoidTarget(null);
       setVoidReason('');
+      setVoidApprovalCode('');
       queryClient.invalidateQueries({ queryKey: ['payments-screen'] });
       queryClient.invalidateQueries({ queryKey: ['billing-payments'] });
       queryClient.invalidateQueries({ queryKey: ['reports-financial'] });
@@ -296,7 +296,8 @@ export default function PaymentsPage() {
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex flex-col gap-1">
             <label className="text-xs font-semibold text-gray-500">{rtl ? 'من تاريخ' : 'From date'}</label>
-            <DateField
+            <input
+              type="date"
               value={draftFrom}
               max={draftTo}
               onChange={(e) => setDraftFrom(e.target.value)}
@@ -305,7 +306,8 @@ export default function PaymentsPage() {
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-xs font-semibold text-gray-500">{rtl ? 'إلى تاريخ' : 'To date'}</label>
-            <DateField
+            <input
+              type="date"
               value={draftTo}
               min={draftFrom}
               max={today}
@@ -422,7 +424,7 @@ export default function PaymentsPage() {
               </button>
               <button
                 type="button"
-                onClick={() => voidMutation.mutate({ id: voidTarget.id, reason: voidReason.trim() })}
+                onClick={() => voidMutation.mutate({ id: voidTarget.id, reason: voidReason.trim(), approvalCode: voidApprovalCode.trim() || undefined })}
                 disabled={voidReason.trim().length < 3 || voidMutation.isPending}
                 className="rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50"
               >
@@ -446,6 +448,23 @@ export default function PaymentsPage() {
             className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-200"
             placeholder={rtl ? 'مثال: اتدفعت على العضو الغلط' : 'e.g. recorded on the wrong member'}
           />
+          <label className="mt-3 mb-1.5 block text-xs font-semibold text-gray-600" htmlFor="void-approval-code">
+            {rtl ? 'كود موافقة المالك (لو مفعّل)' : 'Owner approval code (if set)'}
+          </label>
+          <input
+            id="void-approval-code"
+            value={voidApprovalCode}
+            onChange={(e) => setVoidApprovalCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            inputMode="numeric"
+            dir="ltr"
+            className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-200"
+            placeholder="••••"
+          />
+          <p className="mt-1.5 text-[11px] text-gray-400">
+            {rtl
+              ? 'بيتطلب من أي حد غير المالك لما يكون الكود مفعّل في الإعدادات.'
+              : 'Required from anyone but the owner once a code is set in settings.'}
+          </p>
         </Modal>
       )}
     </div>
