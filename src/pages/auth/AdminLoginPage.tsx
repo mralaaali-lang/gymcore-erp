@@ -58,6 +58,7 @@ export default function AdminLoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const isRtl = language === 'ar';
   const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
@@ -178,6 +179,24 @@ export default function AdminLoginPage() {
       showToast(msg, 'error');
     } finally {
       setLoading(false);
+    }
+  };
+
+  /**
+   * One-click demo: the server signs us in as the demo gym's manager and sets
+   * the same cookies a normal login does, so the console opens with real data
+   * and no account. Used to show the product on a phone.
+   */
+  const handleDemo = async () => {
+    setDemoLoading(true);
+    try {
+      const data = await fetchJson('/api/demo/enter', {});
+      login('gym-admin', data?.data?.gym_id || '');
+      navigate('/admin/dashboard');
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'تعذّر فتح النسخة التجريبية', 'error');
+    } finally {
+      setDemoLoading(false);
     }
   };
 
@@ -309,7 +328,7 @@ export default function AdminLoginPage() {
                     onClick={() => setShowPassword(!showPassword)}
                     className="text-white/30 hover:text-white/60 transition-colors p-1 focus:outline-none"
                     tabIndex={-1}
-                    aria-label={showPassword ? (isRtl ? 'إخفاء كلمة المرور' : 'Hide password') : (isRtl ? 'إظهار كلمة المرور' : 'Show password')}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
@@ -366,28 +385,37 @@ export default function AdminLoginPage() {
                   </span>
                 </button>
               </motion.div>
+
+              {/* ── Demo entry ── */}
+              <motion.div {...rise(0.46)} className="space-y-2">
+                <div className="flex items-center gap-3 pt-1">
+                  <span className="h-px flex-1 bg-white/10" />
+                  <span className="text-[10px] tracking-[0.2em] text-white/25">أو</span>
+                  <span className="h-px flex-1 bg-white/10" />
+                </div>
+                <button
+                  type="button"
+                  onClick={handleDemo}
+                  disabled={demoLoading}
+                  className="w-full py-3 rounded-2xl text-sm font-semibold text-white/80 border border-white/15 bg-white/5 hover:bg-white/10 hover:text-white transition-all duration-200 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {demoLoading ? 'بنجهّز الصالة التجريبية…' : 'دخول النسخة التجريبية — من غير باسورد'}
+                </button>
+                <p className="text-[11px] text-white/30 text-center leading-relaxed">
+                  صالة كاملة ببيانات حقيقية الشكل — الأعضاء والاشتراكات والمدفوعات والحضور. البيانات بترجع زي ما كانت كل ٦ ساعات.
+                </p>
+              </motion.div>
             </form>
 
             {/* ═══ FOOTER ═══ */}
             <motion.div className="mt-7 pt-5 border-t border-white/5 flex items-center justify-between" {...rise(0.5)}>
-              {/* رابطين مش واحد: بوابة الفريق + بوابة الأعضاء — العضو اللي يفتح /login
-                  كان مش لاقي طريقه لبوابة الأعضاء غير لو كتب الرابط بنفسه. */}
-              <div className="flex flex-col items-start gap-2">
-                <Link
-                  to="/team-login"
-                  className="group inline-flex items-center gap-1.5 text-xs text-white/40 hover:text-white/70 transition-colors"
-                >
-                  <Users size={14} className="transition-transform duration-200 group-hover:-translate-x-0.5" />
-                  {t('auth.teamLinkFromAdmin')}
-                </Link>
-                <Link
-                  to="/player-login"
-                  className="group inline-flex items-center gap-1.5 text-xs text-white/40 hover:text-white/70 transition-colors"
-                >
-                  <Users size={14} className="transition-transform duration-200 group-hover:-translate-x-0.5" />
-                  {isRtl ? 'عضو في الصالة؟ ادخل من بوابة الأعضاء' : 'A gym member? Open the member portal'}
-                </Link>
-              </div>
+              <Link
+                to="/team-login"
+                className="group inline-flex items-center gap-1.5 text-xs text-white/40 hover:text-white/70 transition-colors"
+              >
+                <Users size={14} className="transition-transform duration-200 group-hover:-translate-x-0.5" />
+                {t('auth.teamLinkFromAdmin')}
+              </Link>
               <button
                 onClick={() => setLanguage(isRtl ? 'en' : 'ar')}
                 className="text-xs text-white/30 hover:text-auth-accent/70 transition-colors"
