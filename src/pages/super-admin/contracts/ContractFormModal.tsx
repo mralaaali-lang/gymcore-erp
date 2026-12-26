@@ -1,4 +1,3 @@
-import DateField from '../../../components/ui/DateField';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../../../context/ToastContext';
@@ -48,7 +47,15 @@ export default function ContractFormModal({ mode, contract, gyms, plans, isRtl, 
   const [formError, setFormError] = useState<string | null>(null);
 
   const selectedPlan = plans.find((p) => p.id === planId);
-  const catalogPrice = selectedPlan ? Number(selectedPlan[cycle === 'yearly' ? 'price_yearly' : 'price_monthly']) : null;
+  const catalogPrice = selectedPlan
+    ? Number(
+        cycle === 'yearly'
+          ? selectedPlan.price_yearly
+          : cycle === 'quarterly'
+            ? Number(selectedPlan.price_monthly) * 3
+            : selectedPlan.price_monthly,
+      )
+    : null;
 
   const applyPlanDefaults = (nextPlanId: string, nextCycle: ContractCycle) => {
     const p = plans.find((x) => x.id === nextPlanId);
@@ -190,6 +197,7 @@ export default function ContractFormModal({ mode, contract, gyms, plans, isRtl, 
                 className={FIELD_CLASS}
               >
                 <option value="monthly">{t('Monthly', 'شهري')}</option>
+                <option value="quarterly">{t('3 months', '٣ شهور')}</option>
                 <option value="yearly">{t('Yearly', 'سنوي')}</option>
               </select>
             </div>
@@ -208,6 +216,16 @@ export default function ContractFormModal({ mode, contract, gyms, plans, isRtl, 
                   {t(`Catalog price: ${fmtMoney(catalogPrice, currency)}`, `سعر الكتالوج: ${fmtMoney(catalogPrice, currency)}`)}
                 </p>
               )}
+              {/* Terms the owner set on 2026-12-26: the large plan is open to a
+                  custom agreement (type any price above), and a refund is only
+                  possible inside the first two weeks. Said on the screen so the
+                  person signing reads it before, not after. */}
+              <p className="text-[11px] leading-relaxed text-gray-400 mt-2">
+                {t(
+                  'Large plan: any price can be agreed here. No refund after two weeks from activation.',
+                  'الباقة الكبيرة: السعر مفتوح لأي اتفاق مخصص تكتبه فوق. مفيش استرداد بعد أسبوعين من التفعيل.',
+                )}
+              </p>
             </div>
             <div>
               <label className={LABEL_CLASS}>{t('Currency', 'العملة')}</label>
@@ -223,12 +241,12 @@ export default function ContractFormModal({ mode, contract, gyms, plans, isRtl, 
             {mode === 'create' ? (
               <div>
                 <label className={LABEL_CLASS}>{t('Start date', 'تاريخ البداية')}</label>
-                <DateField value={startDate} onChange={(e) => setStartDate(e.target.value)} className={FIELD_CLASS} dir="ltr" />
+                <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={FIELD_CLASS} dir="ltr" />
               </div>
             ) : (
               <div>
                 <label className={LABEL_CLASS}>{t('Renewal date (YYYY-MM-DD)', 'تاريخ التجديد (YYYY-MM-DD)')}</label>
-                <DateField value={renewalDate} onChange={(e) => setRenewalDate(e.target.value)} className={FIELD_CLASS} dir="ltr" />
+                <input type="date" value={renewalDate} onChange={(e) => setRenewalDate(e.target.value)} className={FIELD_CLASS} dir="ltr" />
               </div>
             )}
             <label className="flex items-center gap-3 p-3 rounded-2xl bg-gray-50 border border-gray-100 self-end">
