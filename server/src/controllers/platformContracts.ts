@@ -18,11 +18,15 @@ function getErrorMessage(error: unknown): string {
  * بقيم old/new، (3) تُحدِّث مرآة gyms.plan_id عبر trigger العقد (068).
  */
 
-const CYCLES = ['monthly', 'yearly'] as const;
+// 2026-12-26: the owner sells three-month terms as well as yearly ones, so the
+// cycle list carries 'quarterly'. A quarterly term bills price_monthly × 3.
+const CYCLES = ['monthly', 'quarterly', 'yearly'] as const;
 type Cycle = (typeof CYCLES)[number];
 
 function cycleInterval(cycle: Cycle): string {
-  return cycle === 'yearly' ? '1 year' : '1 month';
+  if (cycle === 'yearly') return '1 year';
+  if (cycle === 'quarterly') return '3 months';
+  return '1 month';
 }
 
 /**
@@ -32,7 +36,7 @@ function cycleInterval(cycle: Cycle): string {
  */
 async function planPrice(client: PoolClient, planId: string, cycle: Cycle): Promise<number | null> {
   const r = await client.query(
-    `SELECT ${cycle === 'yearly' ? 'price_yearly' : 'price_monthly'} AS price, is_active
+    `SELECT ${cycle === 'yearly' ? 'price_yearly' : cycle === 'quarterly' ? '(price_monthly * 3)' : 'price_monthly'} AS price, is_active
      FROM billing_plans WHERE id = $1 AND deleted_at IS NULL`,
     [planId]
   );
@@ -158,7 +162,7 @@ export const createContract = async (req: Request, res: Response): Promise<void>
       gym_id: string; plan_id: string; cycle?: Cycle; price?: number; currency?: string;
       auto_renew?: boolean; start_date?: string; notes?: string;
     };
-    if (!CYCLES.includes(cycle)) { bad(res, 400, 'cycle must be monthly or yearly.', 'INVALID_CYCLE'); await client.query('COMMIT'); return; }
+    if (!CYCLES.includes(cycle)) { bad(res, 400, 'cycle must be monthly, quarterly or yearly.', 'INVALID_CYCLE'); await client.query('COMMIT'); return; }
 
     const gym = await client.query('SELECT id, name, currency FROM gyms WHERE id = $1', [gym_id]);
     if (!gym.rows.length) { bad(res, 404, 'Gym not found.', 'GYM_NOT_FOUND'); await client.query('COMMIT'); return; }
@@ -219,7 +223,7 @@ export const updateContract = async (req: Request, res: Response): Promise<void>
     const { price, renewal_date, auto_renew, notes, cycle } = req.body as {
       price?: number; renewal_date?: string; auto_renew?: boolean; notes?: string; cycle?: Cycle;
     };
-    if (cycle && !CYCLES.includes(cycle)) { bad(res, 400, 'cycle must be monthly or yearly.', 'INVALID_CYCLE'); await client.query('COMMIT'); return; }
+    if (cycle && !CYCLES.includes(cycle)) { bad(res, 400, 'cycle must be monthly, quarterly or yearly.', 'INVALID_CYCLE'); await client.query('COMMIT'); return; }
     if (price !== undefined && (!Number.isFinite(Number(price)) || Number(price) < 0)) {
       bad(res, 400, 'price must be a non-negative number.', 'INVALID_PRICE'); await client.query('COMMIT'); return;
     }
@@ -306,7 +310,8 @@ export const renewContract = async (req: Request, res: Response): Promise<void> 
     const renewed = await client.query(
       `UPDATE platform_contracts SET
          renewal_date = (coalesce(renewal_date, start_date)::date
-           + make_interval(months => CASE WHEN cycle = 'monthly' THEN $2::int ELSE 0 END,
+           + make_interval(months => CASE WHEN cycle = 'monthly' THEN $2::int
+                                          WHEN cycle = 'quarterly' THEN $2::int * 3 ELSE 0 END,
                            years  => CASE WHEN cycle = 'yearly'  THEN $2::int ELSE 0 END))::date
        WHERE id = $1
        RETURNING id, renewal_date`,
@@ -467,7 +472,7 @@ export const addContractItem = async (req: Request, res: Response): Promise<void
     const q = parseInt(String(quantity), 10) || 1;
     if (q < 1 || q > 100) { bad(res, 400, 'quantity must be between 1 and 100.', 'INVALID_QUANTITY'); await client.query('COMMIT'); return; }
     const itemCycle: Cycle = cycle || c.rows[0].cycle;
-    if (!CYCLES.includes(itemCycle)) { bad(res, 400, 'cycle must be monthly or yearly.', 'INVALID_CYCLE'); await client.query('COMMIT'); return; }
+    if (!CYCLES.includes(itemCycle)) { bad(res, 400, 'cycle must be monthly, quarterly or yearly.', 'INVALID_CYCLE'); await client.query('COMMIT'); return; }
 
     const addon = await client.query(
       `SELECT id, name, is_active, price_monthly, price_yearly FROM billing_addons WHERE id = $1`, [addon_id]
