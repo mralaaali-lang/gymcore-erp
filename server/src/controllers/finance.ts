@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { query, getClient } from '../config/database';
 import logger from '../config/logger';
 import { writeAudit } from '../services/audit';
+import { verifyOwnerApprovalCode } from './gym';
 
 // §34ث (UTC): every "today / this-month" money figure used to be bucketed by
 // UTC CURRENT_DATE while gyms.timezone is 'Africa/Cairo' — the first three
@@ -808,10 +809,23 @@ export const listMovements = async (req: Request, res: Response) => {
 };
 
 // === المرتجعات: رد مبلغ لعضو (نوع مستقل بلا خلط مع المصروفات) ===
-export const createRefund = async (req: Request, res: Response) => {  const { member_id, amount, description, payment_method } = req.body;
+export const createRefund = async (req: Request, res: Response) => {  const { member_id, amount, description, payment_method, approval_code } = req.body;
   const gym_id = req.staff?.gym_id;
   const staff_user_id = req.staff?.staff_user_id;
   try {
+    // Money leaving the drawer needs the owner's code — unless the owner is
+    // the one doing it, or no code has been set yet.
+    if (req.staff?.role !== 'manager') {
+      const check = await verifyOwnerApprovalCode(gym_id as string, approval_code);
+      if (check === 'not_set') { /* no code configured: nothing to check */ }
+      else if (check !== 'ok') {
+        res.status(403).json({
+          code: 'OWNER_APPROVAL_REQUIRED',
+          error: check === 'missing' ? 'الاسترداد محتاج كود موافقة المالك.' : 'كود موافقة المالك غلط.',
+        });
+        return;
+      }
+    }
     if (member_id) {
       const member = await query(`SELECT id FROM members WHERE id=$1 AND gym_id=$2 AND deleted_at IS NULL`, [member_id, gym_id]);
       if (member.rows.length === 0) {
@@ -917,7 +931,18 @@ export const voidPayment = async (req: Request, res: Response): Promise<void> =>
   const gym_id = req.staff?.gym_id;
   const staff_user_id = req.staff?.staff_user_id;
   const reason = String((req.body as { reason: string }).reason).trim();
+  const approvalCode = (req.body as { approval_code?: string }).approval_code;
   try {
+    if (req.staff?.role !== 'manager') {
+      const check = await verifyOwnerApprovalCode(gym_id as string, approvalCode);
+      if (check !== 'not_set' && check !== 'ok') {
+        res.status(403).json({
+          code: 'OWNER_APPROVAL_REQUIRED',
+          error: check === 'missing' ? 'إلغاء الدفعة محتاج كود موافقة المالك.' : 'كود موافقة المالك غلط.',
+        });
+        return;
+      }
+    }
     const before = await query(
       `SELECT id, amount, payment_method, member_id, created_at, voided_at
          FROM financial_transactions
