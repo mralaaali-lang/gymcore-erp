@@ -31,7 +31,7 @@ export default function FreezeRequestsPage() {
   };
 
   const approve = useMutation({
-    mutationFn: (id: string) => approveFreezeRequest(id),
+    mutationFn: (p: { id: string; code?: string }) => approveFreezeRequest(p.id, p.code),
     onSuccess: () => done(ar ? 'تمت الموافقة وتجميد الاشتراك' : 'Approved — subscription frozen'),
     onError: (e: unknown) => {
       const msg = (e as { response?: { data?: { error?: string } } })?.response?.data?.error;
@@ -79,7 +79,15 @@ export default function FreezeRequestsPage() {
                   <button
                     type="button"
                     disabled={approve.isPending || reject.isPending}
-                    onClick={() => approve.mutate(r.id)}
+                    onClick={() => {
+                      // A freeze extends the contract for free, so anyone but the
+                      // owner needs the approval code when one is configured.
+                      const code = window.prompt(
+                        ar ? 'كود موافقة المالك (سيبه فاضي لو مش مفعّل)' : 'Owner approval code (leave empty if not set)',
+                        '',
+                      ) ?? '';
+                      approve.mutate({ id: r.id, code: code.trim() || undefined });
+                    }}
                     className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-xl disabled:opacity-50 min-h-[40px]"
                   >
                     <Check size={14} />{ar ? 'موافقة وتجميد' : 'Approve'}
